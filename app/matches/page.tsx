@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { ProfileEditorPopover } from "@/components/profile-editor-popover";
 import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { DraftEmailButton } from "@/components/ui/draft-email-button";
+import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { OverlapChip } from "@/components/ui/overlap-chip";
 import { requireUser } from "@/lib/auth/session";
 import { listEnrichedMatchesForUser } from "@/lib/matches-service";
@@ -120,6 +121,13 @@ async function MatchesContent() {
                       <span className="clay-pill px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-secondary)]">
                         {match.score} pts
                       </span>
+                      <EmailConfidenceBadge
+                        personId={match.person.id}
+                        confidence={match.person.emailConfidence}
+                        email={match.person.email}
+                        compact
+                        autoLoad={false}
+                      />
                     </div>
 
                     <p className="text-sm text-[var(--text-secondary)]">

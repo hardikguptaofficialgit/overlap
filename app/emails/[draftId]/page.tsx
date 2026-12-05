@@ -10,7 +10,6 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { DraftEditor } from "@/components/draft-editor";
 import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
-import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { OverlapChip } from "@/components/ui/overlap-chip";
 import { requireUser } from "@/lib/auth/session";
 import { buildAllowedFacts } from "@/lib/draft/facts";
@@ -92,10 +91,6 @@ async function DraftDetailContent({
                   <MapPin size={12} aria-hidden="true" />
                   <span>{person.location}</span>
                 </span>
-                <EmailConfidenceBadge
-                  confidence={person.emailConfidence}
-                  email={person.email}
-                />
               </div>
             </div>
           </div>
@@ -133,8 +128,9 @@ async function DraftDetailContent({
 
       <DraftEditor
         initialDraft={draft}
+        personId={person.id}
         allowedFacts={allowedFacts}
-        recipientEmail={person.email ?? null}
+        recipientEmail={draft.toEmail ?? person.email ?? null}
       />
     </div>
   );

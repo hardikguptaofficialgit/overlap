@@ -232,12 +232,22 @@ export const matchesRefreshSchema = z
 
 export const draftToneSchema = z.enum(["short", "warm", "bold"]);
 
+export const draftToEmailSchema = z
+  .union([
+    z.literal(null),
+    z.literal(""),
+    z.string().trim().email("Please enter a valid recipient email.").max(200),
+  ])
+  .optional()
+  .transform((val) => (val && val.length > 0 ? val : null));
+
 export const draftCreateSchema = z.object({
   personId: routeIdSchema,
   subject: z.string().trim().max(300).optional().default(""),
   body: z.string().max(10_000).optional().default(""),
   tone: draftToneSchema.optional(),
   generate: z.boolean().optional(),
+  toEmail: draftToEmailSchema,
 });
 
 export const draftUpdateSchema = z
@@ -245,13 +255,15 @@ export const draftUpdateSchema = z
     subject: z.string().trim().max(300).optional(),
     body: z.string().max(10_000).optional(),
     tone: draftToneSchema.optional(),
+    toEmail: draftToEmailSchema,
   })
   .refine(
     (data) =>
       data.subject !== undefined ||
       data.body !== undefined ||
-      data.tone !== undefined,
-    { message: "Provide subject, body, or tone to update." }
+      data.tone !== undefined ||
+      data.toEmail !== undefined,
+    { message: "Provide subject, body, tone, or toEmail to update." }
   );
 
 export const draftGenerateSchema = z.object({
@@ -259,6 +271,43 @@ export const draftGenerateSchema = z.object({
   seed: z.number().int().min(0).max(10_000).optional(),
   save: z.boolean().optional().default(true),
 });
+
+export const emailConfidenceQuerySchema = z.object({
+  recheck: z
+    .enum(["true", "false", "1", "0"])
+    .optional()
+    .transform((val) => val === "true" || val === "1"),
+});
+
+export const trackNoteSchema = z
+  .string()
+  .trim()
+  .max(280, "Note must be 280 characters or fewer.")
+  .optional()
+  .default("");
+
+export const trackCardPatchSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("mark_sent"),
+    note: trackNoteSchema,
+  }),
+  z.object({
+    action: z.literal("mark_replied"),
+    note: trackNoteSchema,
+  }),
+  z.object({
+    action: z.literal("back_to_drafted"),
+    note: trackNoteSchema,
+  }),
+  z.object({
+    action: z.literal("add_note"),
+    note: z
+      .string()
+      .trim()
+      .min(1, "Enter a short note.")
+      .max(280, "Note must be 280 characters or fewer."),
+  }),
+]);
 
 export function parseBrowseParams(
   raw: Record<string, string | string[] | undefined>

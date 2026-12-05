@@ -211,6 +211,7 @@ export const drafts = pgTable(
     companyId: text("company_id")
       .notNull()
       .references(() => companies.id, { onDelete: "cascade" }),
+    toEmail: text("to_email"),
     subject: text("subject").notNull(),
     body: text("body").notNull(),
     status: text("status").$type<DraftStatus>().notNull().default("draft"),
@@ -220,6 +221,9 @@ export const drafts = pgTable(
     generatedSubject: text("generated_subject"),
     generatedBody: text("generated_body"),
     generatedSentences: jsonb("generated_sentences").$type<DraftSentence[]>(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    followUpOfDraftId: text("follow_up_of_draft_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -230,7 +234,7 @@ export const drafts = pgTable(
   (draft) => [index("drafts_user_id_idx").on(draft.userId)]
 );
 
-/** Outreach lifecycle events (drafted, scheduled, sent, replied, bounced), scoped to user. */
+/** Outreach lifecycle events (drafted, scheduled, sent, replied, bounced, note, followup_drafted), scoped to user. */
 export const outreachEvents = pgTable(
   "outreach_events",
   {

@@ -17,6 +17,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { diffWords } from "@/lib/draft/diff";
 import { factCheckDraft } from "@/lib/draft/factcheck";
 import type { AllowedFact } from "@/lib/draft/facts";
@@ -29,6 +30,7 @@ import type {
 
 interface DraftEditorProps {
   initialDraft: Draft;
+  personId: string;
   allowedFacts: AllowedFact[];
   recipientEmail: string | null;
 }
@@ -47,9 +49,13 @@ const TONE_OPTIONS: Array<{ id: DraftTone; label: string; hint: string }> = [
  */
 export function DraftEditor({
   initialDraft,
+  personId,
   allowedFacts,
   recipientEmail,
 }: DraftEditorProps) {
+  const [toEmail, setToEmail] = useState(
+    initialDraft.toEmail ?? recipientEmail ?? ""
+  );
   const [subject, setSubject] = useState(initialDraft.subject);
   const [body, setBody] = useState(initialDraft.body);
   const [status, setStatus] = useState(initialDraft.status);
@@ -96,7 +102,10 @@ export function DraftEditor({
   const hasAnyDiff = bodyDiff.hasChanges || subjectChanged;
 
   const mailtoHref = useMemo(() => {
-    const recipient = recipientEmail ? encodeURIComponent(recipientEmail) : "";
+    const activeRecipient = toEmail.trim() || recipientEmail || "";
+    const recipient = activeRecipient
+      ? encodeURIComponent(activeRecipient)
+      : "";
     const params = new URLSearchParams({
       subject,
       body,
@@ -104,7 +113,7 @@ export function DraftEditor({
     // URLSearchParams encodes spaces as '+'; mailto expects '%20'
     const encodedParams = params.toString().replace(/\+/g, "%20");
     return `mailto:${recipient}?${encodedParams}`;
-  }, [recipientEmail, subject, body]);
+  }, [toEmail, recipientEmail, subject, body]);
 
   useEffect(() => {
     if (!activeDrawer) return;
@@ -187,7 +196,12 @@ export function DraftEditor({
       const res = await fetch(`/api/drafts/${initialDraft.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, body, tone }),
+        body: JSON.stringify({
+          toEmail: toEmail.trim() || null,
+          subject,
+          body,
+          tone,
+        }),
       });
       const data = (await res.json()) as {
         draft?: Draft;
@@ -197,6 +211,7 @@ export function DraftEditor({
         setError(data.error?.message ?? "Could not save draft.");
         return;
       }
+      setToEmail(data.draft.toEmail ?? "");
       setSubject(data.draft.subject);
       setBody(data.draft.body);
       setStatus(data.draft.status);
@@ -368,6 +383,38 @@ export function DraftEditor({
           </div>
         ) : null}
 
+        {/* To */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="draft-to"
+              className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+            >
+              To
+            </label>
+            <EmailConfidenceBadge
+              personId={personId}
+              draftId={initialDraft.id}
+              selectedEmail={toEmail.trim() || null}
+              onSelectEmail={(addr) => {
+                setToEmail(addr);
+                setError(null);
+                setNotice(`Selected ${addr} for this draft.`);
+              }}
+              autoLoad
+              align="right"
+            />
+          </div>
+          <input
+            id="draft-to"
+            type="email"
+            value={toEmail}
+            onChange={(e) => setToEmail(e.target.value)}
+            placeholder="Pick a pattern guess above or paste recipient email..."
+            className="clay-inset clay-focus w-full px-4 py-2.5 font-mono text-sm text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)]"
+          />
+        </div>
+
         {/* Subject */}
         <div className="space-y-2">
           <label
@@ -466,38 +513,43 @@ export function DraftEditor({
         ) : null}
 
         {/* Action Row: Single Primary Action "Save" + Copy + Mailto */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-clay)] pt-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-2 border-t border-[var(--border-clay)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+              >
+                {copied ? (
+                  <Check size={14} weight="bold" aria-hidden="true" />
+                ) : (
+                  <Copy size={14} weight="bold" aria-hidden="true" />
+                )}
+                <span>{copied ? "Copied" : "Copy email"}</span>
+              </button>
+
+              <a
+                href={mailtoHref}
+                className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+              >
+                <EnvelopeOpen size={14} weight="bold" aria-hidden="true" />
+                <span>Open in mail app</span>
+              </a>
+            </div>
+
             <button
-              type="button"
-              onClick={() => void handleCopy()}
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+              type="submit"
+              disabled={saving || generating}
+              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {copied ? (
-                <Check size={14} weight="bold" aria-hidden="true" />
-              ) : (
-                <Copy size={14} weight="bold" aria-hidden="true" />
-              )}
-              <span>{copied ? "Copied" : "Copy email"}</span>
+              <FloppyDisk size={16} weight="bold" aria-hidden="true" />
+              <span>{saving ? "Saving..." : "Save"}</span>
             </button>
-
-            <a
-              href={mailtoHref}
-              className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
-            >
-              <EnvelopeOpen size={14} weight="bold" aria-hidden="true" />
-              <span>Open in mail app</span>
-            </a>
           </div>
-
-          <button
-            type="submit"
-            disabled={saving || generating}
-            className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-            <span>{saving ? "Saving..." : "Save"}</span>
-          </button>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Test send to yourself arrives with email setup.
+          </p>
         </div>
       </form>
 

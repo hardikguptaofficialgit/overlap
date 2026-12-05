@@ -13,6 +13,7 @@ import { type AllowedFact, buildAllowedFacts } from "./facts";
 import {
   formatSentencesToBody,
   generateTemplateDraft,
+  type PreviousDraftRef,
 } from "./template";
 
 const GEMINI_API_URL =
@@ -49,6 +50,8 @@ export interface GenerateDraftWithOptionalLlmInput {
   tone: DraftTone;
   seed?: number;
   allowedFacts?: AllowedFact[];
+  isFollowUp?: boolean;
+  previousDraft?: PreviousDraftRef | null;
   /** Optional dependency overrides for deterministic unit tests. */
   apiKey?: string | null;
   fetchFn?: typeof fetch;
@@ -86,7 +89,8 @@ function toneInstruction(tone: DraftTone): string {
 export function buildStrictLlmPrompt(
   allowedFacts: AllowedFact[],
   tone: DraftTone,
-  seed: number
+  seed: number,
+  options?: { isFollowUp?: boolean; previousSubject?: string }
 ): string {
   const minimalFacts = allowedFacts.map((f) => ({
     id: f.id,
@@ -94,9 +98,13 @@ export function buildStrictLlmPrompt(
     source: f.source,
   }));
 
+  const modeLine = options?.isFollowUp
+    ? `Follow-up nudge mode: write a brief, low-pressure follow-up referencing the previous email${options.previousSubject ? ` ("${options.previousSubject}")` : ""}, citing ONE grounded fact only.`
+    : toneInstruction(tone);
+
   return [
     "You draft concise, honest cold outreach emails from a student/candidate to an Indian startup founder.",
-    toneInstruction(tone),
+    modeLine,
     `Variation seed: ${seed} (vary phrasing naturally across seeds while keeping every fact accurate).`,
     "Strict rules:",
     "1. Use ONLY the facts listed in ALLOWED_FACTS below. Never invent any company, college, city, skill, year, or metric.",
@@ -135,6 +143,8 @@ export async function generateDraftWithOptionalLlm({
   tone,
   seed = 0,
   allowedFacts: providedAllowedFacts,
+  isFollowUp = false,
+  previousDraft = null,
   apiKey: apiKeyOverride,
   fetchFn = fetch,
   timeoutMs = GEMINI_TIMEOUT_MS,
@@ -152,6 +162,8 @@ export async function generateDraftWithOptionalLlm({
       tone,
       seed,
       allowedFacts,
+      isFollowUp,
+      previousDraft,
     });
     return {
       ...generated,
@@ -171,7 +183,10 @@ export async function generateDraftWithOptionalLlm({
   }
 
   try {
-    const prompt = buildStrictLlmPrompt(allowedFacts, tone, seed);
+    const prompt = buildStrictLlmPrompt(allowedFacts, tone, seed, {
+      isFollowUp,
+      previousSubject: previousDraft?.subject,
+    });
     const response = await fetchFn(GEMINI_API_URL, {
       method: "POST",
       headers: {

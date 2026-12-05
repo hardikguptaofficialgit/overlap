@@ -1,0 +1,558 @@
+import { randomUUID } from "node:crypto";
+import { generateDraftWithOptionalLlm } from "@/lib/draft/llm";
+import type { OverlapStore, PersonWithCompany } from "@/lib/store";
+import type { Draft, OutreachEvent } from "@/lib/types";
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const FOLLOW_UP_DAY_1 = 3;
+export const FOLLOW_UP_DAY_2 = 7;
+
+export type BoardColumnId = "drafted" | "sent" | "replied";
+
+export interface FollowUpSchedule {
+  step: 3 | 7;
+  day3At: string;
+  day7At: string;
+  nextDueAt: string;
+  isDue: boolean;
+  isOverdue: boolean;
+  daysUntil: number;
+  overdueDays: number;
+  tag: string;
+  completed: boolean;
+}
+
+export interface BoardNoteItem {
+  id: string;
+  status: OutreachEvent["status"];
+  note: string;
+  occurredAt: string;
+}
+
+export interface BoardCard {
+  draftId: string;
+  column: BoardColumnId;
+  personId: string;
+  companyId: string;
+  personName: string;
+  personRole: string;
+  companyName: string;
+  toEmail: string | null;
+  subject: string;
+  tone: Draft["tone"] | null;
+  followUpOfDraftId: string | null;
+  followUpDraftIds: string[];
+  sentAt: string | null;
+  repliedAt: string | null;
+  updatedAt: string;
+  followUp: FollowUpSchedule | null;
+  latestNote: string | null;
+  notes: BoardNoteItem[];
+}
+
+export interface BoardState {
+  columns: {
+    drafted: BoardCard[];
+    sent: BoardCard[];
+    replied: BoardCard[];
+  };
+  counts: {
+    drafted: number;
+    sent: number;
+    replied: number;
+    total: number;
+  };
+}
+
+function toMs(value: Date | string | number | undefined): number {
+  if (value === undefined) return Date.now();
+  if (typeof value === "number") return value;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? Date.now() : date.getTime();
+}
+
+function toIso(value: Date | string | number | undefined): string {
+  return new Date(toMs(value)).toISOString();
+}
+
+/**
+ * Computes Day-3 and Day-7 follow-up due status for a Sent outreach card.
+ * Pure function with injectable `now` clock for deterministic testing.
+ */
+export function computeFollowUpStatus({
+  sentAt,
+  now,
+  followUpCount = 0,
+}: {
+  sentAt: string | null | undefined;
+  now?: Date | string | number;
+  followUpCount?: number;
+}): FollowUpSchedule | null {
+  if (!sentAt) return null;
+  const sentMs = new Date(sentAt).getTime();
+  if (Number.isNaN(sentMs)) return null;
+
+  const nowMs = toMs(now);
+  const day3Ms = sentMs + FOLLOW_UP_DAY_1 * DAY_MS;
+  const day7Ms = sentMs + FOLLOW_UP_DAY_2 * DAY_MS;
+  const day3At = new Date(day3Ms).toISOString();
+  const day7At = new Date(day7Ms).toISOString();
+
+  if (followUpCount >= 2) {
+    return {
+      step: 7,
+      day3At,
+      day7At,
+      nextDueAt: day7At,
+      isDue: false,
+      isOverdue: false,
+      daysUntil: 0,
+      overdueDays: 0,
+      tag: "Follow-ups drafted",
+      completed: true,
+    };
+  }
+
+  const step: 3 | 7 = followUpCount === 1 ? 7 : 3;
+  const targetMs = step === 7 ? day7Ms : day3Ms;
+  const nextDueAt = step === 7 ? day7At : day3At;
+
+  if (nowMs >= targetMs) {
+    const overdueDays = Math.max(0, Math.floor((nowMs - targetMs) / DAY_MS));
+    return {
+      step,
+      day3At,
+      day7At,
+      nextDueAt,
+      isDue: true,
+      isOverdue: true,
+      daysUntil: 0,
+      overdueDays,
+      tag: "Follow-up due",
+      completed: false,
+    };
+  }
+
+  const daysUntil = Math.max(1, Math.ceil((targetMs - nowMs) / DAY_MS));
+  return {
+    step,
+    day3At,
+    day7At,
+    nextDueAt,
+    isDue: false,
+    isOverdue: false,
+    daysUntil,
+    overdueDays: 0,
+    tag: daysUntil === 1 ? "Due in 1 day" : `Due in ${daysUntil} days`,
+    completed: false,
+  };
+}
+
+function resolveColumnForDraft(
+  draft: Draft,
+  draftEvents: OutreachEvent[]
+): BoardColumnId {
+  if (draft.status === "replied") return "replied";
+  if (draft.status === "sent") return "sent";
+
+  // Fallback if an event recorded sent/replied without updating draft.status
+  const stateEvents = draftEvents.filter(
+    (e) => e.status === "drafted" || e.status === "sent" || e.status === "replied"
+  );
+  const latest = stateEvents[stateEvents.length - 1];
+  if (latest && latest.occurredAt > draft.updatedAt) {
+    if (latest.status === "replied") return "replied";
+    if (latest.status === "sent") return "sent";
+  }
+  return "drafted";
+}
+
+/**
+ * Builds the 3-column outreach board (Drafted, Sent, Replied) from user drafts
+ * and outreach events, sorting overdue Sent follow-ups first.
+ */
+export function buildBoardState({
+  drafts,
+  events,
+  peopleMap,
+  now,
+}: {
+  drafts: Draft[];
+  events: OutreachEvent[];
+  peopleMap: Map<string, PersonWithCompany>;
+  now?: Date | string | number;
+}): BoardState {
+  const eventsByDraft = new Map<string, OutreachEvent[]>();
+  const childFollowUpsByParent = new Map<string, string[]>();
+
+  for (const draft of drafts) {
+    if (draft.followUpOfDraftId) {
+      const list = childFollowUpsByParent.get(draft.followUpOfDraftId) ?? [];
+      list.push(draft.id);
+      childFollowUpsByParent.set(draft.followUpOfDraftId, list);
+    }
+  }
+
+  for (const event of events) {
+    if (!event.draftId) continue;
+    const list = eventsByDraft.get(event.draftId) ?? [];
+    list.push(event);
+    eventsByDraft.set(event.draftId, list);
+  }
+
+  for (const list of eventsByDraft.values()) {
+    list.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  }
+
+  const drafted: BoardCard[] = [];
+  const sent: BoardCard[] = [];
+  const replied: BoardCard[] = [];
+
+  for (const draft of drafts) {
+    const draftEvents = eventsByDraft.get(draft.id) ?? [];
+    const column = resolveColumnForDraft(draft, draftEvents);
+    const personRecord = peopleMap.get(draft.personId);
+
+    const sentEvents = draftEvents.filter((e) => e.status === "sent");
+    const repliedEvents = draftEvents.filter((e) => e.status === "replied");
+    const followUpEvents = draftEvents.filter(
+      (e) => e.status === "followup_drafted"
+    );
+
+    const sentAt =
+      draft.sentAt ??
+      (sentEvents.length > 0
+        ? sentEvents[sentEvents.length - 1]!.occurredAt
+        : null);
+    const repliedAt =
+      draft.repliedAt ??
+      (repliedEvents.length > 0
+        ? repliedEvents[repliedEvents.length - 1]!.occurredAt
+        : null);
+
+    const followUpDraftIds = childFollowUpsByParent.get(draft.id) ?? [];
+    const followUpCount = Math.max(
+      followUpDraftIds.length,
+      followUpEvents.length
+    );
+
+    const followUp =
+      column === "sent"
+        ? computeFollowUpStatus({ sentAt, now, followUpCount })
+        : null;
+
+    const notes: BoardNoteItem[] = draftEvents
+      .filter((e) => e.note.trim().length > 0)
+      .map((e) => ({
+        id: e.id,
+        status: e.status,
+        note: e.note.trim(),
+        occurredAt: e.occurredAt,
+      }))
+      .reverse();
+
+    const card: BoardCard = {
+      draftId: draft.id,
+      column,
+      personId: draft.personId,
+      companyId: draft.companyId,
+      personName: personRecord?.person.name ?? draft.personId,
+      personRole: personRecord?.person.role ?? "",
+      companyName: personRecord?.company.name ?? draft.companyId,
+      toEmail: draft.toEmail ?? personRecord?.person.email ?? null,
+      subject: draft.subject.trim() || "Untitled draft",
+      tone: draft.tone ?? null,
+      followUpOfDraftId: draft.followUpOfDraftId ?? null,
+      followUpDraftIds,
+      sentAt,
+      repliedAt,
+      updatedAt: draft.updatedAt,
+      followUp,
+      latestNote: notes[0]?.note ?? null,
+      notes,
+    };
+
+    if (column === "sent") {
+      sent.push(card);
+    } else if (column === "replied") {
+      replied.push(card);
+    } else {
+      drafted.push(card);
+    }
+  }
+
+  drafted.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+  // Overdue Sent cards sort first, then soonest upcoming due date
+  sent.sort((a, b) => {
+    const aDue = a.followUp?.isDue ? 0 : 1;
+    const bDue = b.followUp?.isDue ? 0 : 1;
+    if (aDue !== bDue) return aDue - bDue;
+
+    const aNext = a.followUp?.nextDueAt ?? a.sentAt ?? a.updatedAt;
+    const bNext = b.followUp?.nextDueAt ?? b.sentAt ?? b.updatedAt;
+    const dueCmp = aNext.localeCompare(bNext);
+    if (dueCmp !== 0) return dueCmp;
+
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
+
+  replied.sort((a, b) =>
+    (b.repliedAt ?? b.updatedAt).localeCompare(a.repliedAt ?? a.updatedAt)
+  );
+
+  return {
+    columns: { drafted, sent, replied },
+    counts: {
+      drafted: drafted.length,
+      sent: sent.length,
+      replied: replied.length,
+      total: drafted.length + sent.length + replied.length,
+    },
+  };
+}
+
+/**
+ * Marks a user's draft as user-reported Sent and logs a `sent` OutreachEvent.
+ * Note: `now` parameter is for internal/test clock injection only (not public API).
+ */
+export async function markDraftSent({
+  store,
+  userId,
+  draftId,
+  note = "",
+  now,
+}: {
+  store: OverlapStore;
+  userId: string;
+  draftId: string;
+  note?: string;
+  now?: Date | string | number;
+}): Promise<{ draft: Draft; event: OutreachEvent } | null> {
+  const existing = await store.getDraft(userId, draftId);
+  if (!existing) return null;
+
+  const iso = toIso(now);
+  const updated: Draft = {
+    ...existing,
+    status: "sent",
+    sentAt: iso,
+    repliedAt: null,
+    updatedAt: iso,
+  };
+  await store.saveDraft(userId, updated);
+
+  const event: OutreachEvent = {
+    id: randomUUID(),
+    userId,
+    draftId: updated.id,
+    personId: updated.personId,
+    companyId: updated.companyId,
+    status: "sent",
+    note: note.trim(),
+    occurredAt: iso,
+  };
+  await store.saveOutreachEvent(userId, event);
+
+  return { draft: updated, event };
+}
+
+/**
+ * Marks a user's draft as Replied and logs a `replied` OutreachEvent.
+ */
+export async function markDraftReplied({
+  store,
+  userId,
+  draftId,
+  note = "",
+  now,
+}: {
+  store: OverlapStore;
+  userId: string;
+  draftId: string;
+  note?: string;
+  now?: Date | string | number;
+}): Promise<{ draft: Draft; event: OutreachEvent } | null> {
+  const existing = await store.getDraft(userId, draftId);
+  if (!existing) return null;
+
+  const iso = toIso(now);
+  const updated: Draft = {
+    ...existing,
+    status: "replied",
+    sentAt: existing.sentAt ?? iso,
+    repliedAt: iso,
+    updatedAt: iso,
+  };
+  await store.saveDraft(userId, updated);
+
+  const event: OutreachEvent = {
+    id: randomUUID(),
+    userId,
+    draftId: updated.id,
+    personId: updated.personId,
+    companyId: updated.companyId,
+    status: "replied",
+    note: note.trim(),
+    occurredAt: iso,
+  };
+  await store.saveOutreachEvent(userId, event);
+
+  return { draft: updated, event };
+}
+
+/**
+ * Moves a draft back to Drafted status and logs a `drafted` OutreachEvent.
+ */
+export async function moveDraftBackToDrafted({
+  store,
+  userId,
+  draftId,
+  note = "",
+  now,
+}: {
+  store: OverlapStore;
+  userId: string;
+  draftId: string;
+  note?: string;
+  now?: Date | string | number;
+}): Promise<{ draft: Draft; event: OutreachEvent } | null> {
+  const existing = await store.getDraft(userId, draftId);
+  if (!existing) return null;
+
+  const iso = toIso(now);
+  const updated: Draft = {
+    ...existing,
+    status: "draft",
+    sentAt: null,
+    repliedAt: null,
+    updatedAt: iso,
+  };
+  await store.saveDraft(userId, updated);
+
+  const event: OutreachEvent = {
+    id: randomUUID(),
+    userId,
+    draftId: updated.id,
+    personId: updated.personId,
+    companyId: updated.companyId,
+    status: "drafted",
+    note: note.trim(),
+    occurredAt: iso,
+  };
+  await store.saveOutreachEvent(userId, event);
+
+  return { draft: updated, event };
+}
+
+/**
+ * Appends a `note` OutreachEvent on a draft without changing its column.
+ */
+export async function addDraftNote({
+  store,
+  userId,
+  draftId,
+  note,
+  now,
+}: {
+  store: OverlapStore;
+  userId: string;
+  draftId: string;
+  note: string;
+  now?: Date | string | number;
+}): Promise<OutreachEvent | null> {
+  const existing = await store.getDraft(userId, draftId);
+  if (!existing) return null;
+
+  const iso = toIso(now);
+  const event: OutreachEvent = {
+    id: randomUUID(),
+    userId,
+    draftId: existing.id,
+    personId: existing.personId,
+    companyId: existing.companyId,
+    status: "note",
+    note: note.trim(),
+    occurredAt: iso,
+  };
+  await store.saveOutreachEvent(userId, event);
+  return event;
+}
+
+/**
+ * Generates and saves a follow-up draft linked to `draftId` and logs a
+ * `followup_drafted` OutreachEvent on the parent draft.
+ */
+export async function createFollowUpDraft({
+  store,
+  userId,
+  draftId,
+  now,
+}: {
+  store: OverlapStore;
+  userId: string;
+  draftId: string;
+  now?: Date | string | number;
+}): Promise<{ followUpDraft: Draft; event: OutreachEvent } | null> {
+  const parentDraft = await store.getDraft(userId, draftId);
+  if (!parentDraft) return null;
+
+  const personRecord = await store.getPerson(parentDraft.personId);
+  if (!personRecord) return null;
+
+  const [profile, allFacts] = await Promise.all([
+    store.getProfile(userId),
+    store.listFacts(userId),
+  ]);
+
+  const generated = await generateDraftWithOptionalLlm({
+    profile,
+    facts: allFacts,
+    person: personRecord.person,
+    company: personRecord.company,
+    tone: parentDraft.tone ?? "short",
+    seed: 0,
+    isFollowUp: true,
+    previousDraft: {
+      subject: parentDraft.subject,
+      sentAt: parentDraft.sentAt ?? null,
+    },
+  });
+
+  const iso = toIso(now);
+  const followUpDraft: Draft = {
+    id: randomUUID(),
+    userId,
+    personId: personRecord.person.id,
+    companyId: personRecord.company.id,
+    toEmail: parentDraft.toEmail ?? personRecord.person.email ?? null,
+    subject: generated.subject,
+    body: generated.body,
+    status: "draft",
+    tone: parentDraft.tone ?? "short",
+    engine: generated.engine,
+    seed: 0,
+    generatedSubject: generated.subject,
+    generatedBody: generated.body,
+    generatedSentences: generated.sentences,
+    followUpOfDraftId: parentDraft.id,
+    createdAt: iso,
+    updatedAt: iso,
+  };
+
+  await store.saveDraft(userId, followUpDraft);
+
+  const event: OutreachEvent = {
+    id: randomUUID(),
+    userId,
+    draftId: parentDraft.id,
+    personId: parentDraft.personId,
+    companyId: parentDraft.companyId,
+    status: "followup_drafted",
+    note: `Follow-up draft created (${followUpDraft.subject})`,
+    occurredAt: iso,
+  };
+  await store.saveOutreachEvent(userId, event);
+
+  return { followUpDraft, event };
+}

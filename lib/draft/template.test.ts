@@ -281,4 +281,39 @@ describe("generateTemplateDraft & generateDraftWithOptionalLlm", () => {
     assert.ok(prompt.includes("ALLOWED_FACTS"));
     assert.equal(prompt.includes("rohan@example.com"), false);
   });
+
+  it("generates a low-pressure follow-up referencing the first email and one fact only", () => {
+    const allowed = buildAllowedFacts({
+      profile: profileWithOverlap,
+      facts: overlapFacts,
+      person,
+      company,
+    });
+    const followUp = generateTemplateDraft({
+      profile: profileWithOverlap,
+      facts: overlapFacts,
+      person,
+      company,
+      tone: "short",
+      seed: 0,
+      allowedFacts: allowed,
+      isFollowUp: true,
+      previousDraft: {
+        subject: "Razorpay + IIT Roorkee",
+        sentAt: "2026-12-01T00:00:00.000Z",
+      },
+    });
+
+    assert.equal(followUp.subject, "Re: Razorpay + IIT Roorkee");
+    assert.equal(followUp.sentences.length, 4);
+    assert.ok(followUp.body.toLowerCase().includes("no pressure"));
+    assert.ok(followUp.body.includes("IIT Roorkee"));
+
+    const check = factCheckDraft({
+      body: followUp.body,
+      allowedFacts: allowed,
+      generatedSentences: followUp.sentences,
+    });
+    assert.equal(check.allBacked, true);
+  });
 });

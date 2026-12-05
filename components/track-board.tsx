@@ -1,0 +1,590 @@
+"use client";
+
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUUpLeft,
+  CalendarBlank,
+  CheckCircle,
+  CheckSquareOffset,
+  Clock,
+  EnvelopeSimple,
+  Intersect,
+  NotePencil,
+  PaperPlaneTilt,
+  Sparkle,
+  WarningCircle,
+} from "@phosphor-icons/react";
+import Link from "next/link";
+import { useState } from "react";
+import type { BoardCard, BoardColumnId, BoardState } from "@/lib/outreach/board";
+
+interface TrackBoardProps {
+  initialBoard: BoardState;
+}
+
+const COLUMNS: Array<{
+  id: BoardColumnId;
+  title: string;
+  emptyHint: string;
+  chipClass: string;
+}> = [
+  {
+    id: "drafted",
+    title: "Drafted",
+    emptyHint: "No drafts waiting here.",
+    chipClass: "clay-chip-lilac",
+  },
+  {
+    id: "sent",
+    title: "Sent",
+    emptyHint: "Mark a drafted email as sent after you send it.",
+    chipClass: "clay-chip-sky",
+  },
+  {
+    id: "replied",
+    title: "Replied",
+    emptyHint: "Mark replies as founders write back.",
+    chipClass: "clay-chip-sage",
+  },
+];
+
+function formatShortDate(iso: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    day: "numeric",
+  }).format(date);
+}
+
+function followUpChipClass(card: BoardCard): string {
+  if (!card.followUp) return "clay-pill";
+  if (card.followUp.isDue) return "clay-chip-peach";
+  if (card.followUp.completed) return "clay-chip-sage";
+  return "clay-chip-butter";
+}
+
+/**
+ * Interactive 3-column Clay Kanban outreach board (Drafted, Sent, Replied)
+ * with keyboard-accessible move buttons, drag-and-drop, and Day-3/7 follow-ups.
+ */
+export function TrackBoard({ initialBoard }: TrackBoardProps) {
+  const [board, setBoard] = useState<BoardState>(initialBoard);
+  const [notesByDraft, setNotesByDraft] = useState<Record<string, string>>({});
+  const [busyDraftId, setBusyDraftId] = useState<string | null>(null);
+  const [draggedCard, setDraggedCard] = useState<{
+    draftId: string;
+    from: BoardColumnId;
+  } | null>(null);
+  const [dragOverColumn, setDragOverColumn] = useState<BoardColumnId | null>(
+    null
+  );
+  const [notice, setNotice] = useState<{
+    text: string;
+    href?: string;
+    linkLabel?: string;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (board.counts.total === 0) {
+    return (
+      <section className="clay-card space-y-4 p-8 text-center sm:p-10">
+        <span className="clay-chip-lilac mx-auto inline-flex h-11 w-11 items-center justify-center">
+          <CheckSquareOffset size={22} weight="duotone" aria-hidden="true" />
+        </span>
+        <div className="space-y-1.5">
+          <h2 className="text-xl font-semibold tracking-tight">
+            Nothing drafted yet. Pick someone from Matches.
+          </h2>
+          <p className="mx-auto max-w-md text-sm text-[var(--text-secondary)]">
+            Create a cold email draft from your ranked matches, then move it
+            across Drafted, Sent, and Replied here.
+          </p>
+        </div>
+        <div className="pt-2">
+          <Link
+            href="/matches"
+            className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+          >
+            <Intersect size={16} weight="bold" aria-hidden="true" />
+            <span>Pick someone from Matches</span>
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  // Enforce strictly one primary action on screen: move button of the first actionable card
+  const primaryDraftId =
+    board.columns.drafted[0]?.draftId ??
+    board.columns.sent[0]?.draftId ??
+    null;
+
+  async function runCardAction(
+    draftId: string,
+    action: "mark_sent" | "mark_replied" | "back_to_drafted" | "add_note",
+    overrideNote?: string
+  ) {
+    if (busyDraftId) return;
+    setBusyDraftId(draftId);
+    setError(null);
+    setNotice(null);
+
+    const noteValue = (overrideNote ?? notesByDraft[draftId] ?? "").trim();
+
+    try {
+      const res = await fetch(`/api/track/${encodeURIComponent(draftId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          note: noteValue,
+        }),
+      });
+      const json = (await res.json()) as {
+        board?: BoardState;
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.board) {
+        setError(json.error?.message ?? "Could not update outreach card.");
+        return;
+      }
+
+      setBoard(json.board);
+      if (noteValue) {
+        setNotesByDraft((prev) => ({ ...prev, [draftId]: "" }));
+      }
+      const message =
+        action === "mark_sent"
+          ? "Marked as sent (user-reported)."
+          : action === "mark_replied"
+            ? "Marked as replied."
+            : action === "back_to_drafted"
+              ? "Moved back to Drafted."
+              : "Note saved.";
+      setNotice({ text: message });
+    } catch {
+      setError("Could not update outreach card.");
+    } finally {
+      setBusyDraftId(null);
+    }
+  }
+
+  async function handleDraftFollowUp(card: BoardCard) {
+    if (busyDraftId) return;
+    setBusyDraftId(card.draftId);
+    setError(null);
+    setNotice(null);
+
+    try {
+      const res = await fetch(
+        `/api/track/${encodeURIComponent(card.draftId)}/follow-up`,
+        {
+          method: "POST",
+        }
+      );
+      const json = (await res.json()) as {
+        followUpDraft?: { id: string };
+        board?: BoardState;
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.board || !json.followUpDraft) {
+        setError(json.error?.message ?? "Could not create follow-up draft.");
+        return;
+      }
+
+      setBoard(json.board);
+      setNotice({
+        text: `Follow-up draft created for ${card.personName} and added to Drafted.`,
+        href: `/emails/${json.followUpDraft.id}`,
+        linkLabel: "Open follow-up draft",
+      });
+    } catch {
+      setError("Could not create follow-up draft.");
+    } finally {
+      setBusyDraftId(null);
+    }
+  }
+
+  function handleDrop(targetColumn: BoardColumnId) {
+    setDragOverColumn(null);
+    if (!draggedCard || draggedCard.from === targetColumn) {
+      setDraggedCard(null);
+      return;
+    }
+
+    const { draftId } = draggedCard;
+    setDraggedCard(null);
+
+    if (targetColumn === "sent") {
+      void runCardAction(draftId, "mark_sent");
+    } else if (targetColumn === "replied") {
+      void runCardAction(draftId, "mark_replied");
+    } else {
+      void runCardAction(draftId, "back_to_drafted");
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {error ? (
+        <div
+          role="alert"
+          className="clay-chip-peach flex items-center gap-2 rounded-2xl px-4 py-3 text-xs font-medium"
+        >
+          <WarningCircle size={16} weight="bold" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      {notice ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="clay-chip-sage flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs font-medium"
+        >
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle size={15} weight="bold" aria-hidden="true" />
+            <span>{notice.text}</span>
+          </span>
+          {notice.href && notice.linkLabel ? (
+            <Link
+              href={notice.href}
+              className="clay-btn-secondary clay-focus inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold"
+            >
+              <span>{notice.linkLabel}</span>
+              <ArrowRight size={12} weight="bold" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {COLUMNS.map((column) => {
+          const cards = board.columns[column.id];
+          const count = board.counts[column.id];
+          const isDropTarget = dragOverColumn === column.id;
+
+          return (
+            <section
+              key={column.id}
+              aria-label={`${column.title} column (${count})`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (dragOverColumn !== column.id) {
+                  setDragOverColumn(column.id);
+                }
+              }}
+              onDragLeave={() => {
+                if (dragOverColumn === column.id) {
+                  setDragOverColumn(null);
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleDrop(column.id);
+              }}
+              className={`clay-card flex min-h-[16rem] flex-col gap-4 p-4 sm:p-5 ${
+                isDropTarget ? "ring-2 ring-[var(--text-primary)]" : ""
+              }`}
+            >
+              <header className="flex items-center justify-between gap-2 border-b border-[var(--border-clay)] pb-3">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`${column.chipClass} px-3 py-1 text-xs font-semibold`}
+                  >
+                    {column.title}
+                  </span>
+                </div>
+                <span
+                  aria-label={`${column.title} count`}
+                  className="clay-inset px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--text-secondary)]"
+                >
+                  {count}
+                </span>
+              </header>
+
+              {cards.length === 0 ? (
+                <p className="clay-inset px-4 py-6 text-center text-xs text-[var(--text-muted)]">
+                  {column.emptyHint}
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {cards.map((card) => {
+                    const isBusy = busyDraftId === card.draftId;
+                    const isPrimaryCard = primaryDraftId === card.draftId;
+                    const noteDraft = notesByDraft[card.draftId] ?? "";
+                    const latestFollowUpId =
+                      card.followUpDraftIds[card.followUpDraftIds.length - 1] ??
+                      null;
+
+                    return (
+                      <li
+                        key={card.draftId}
+                        draggable={!isBusy}
+                        onDragStart={() =>
+                          setDraggedCard({
+                            draftId: card.draftId,
+                            from: column.id,
+                          })
+                        }
+                        onDragEnd={() => {
+                          setDraggedCard(null);
+                          setDragOverColumn(null);
+                        }}
+                        className="clay-card-soft space-y-3 p-4"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <Link
+                              href={`/emails/${card.draftId}`}
+                              className="clay-focus rounded-md text-sm font-semibold hover:underline"
+                            >
+                              {card.personName}
+                            </Link>
+                            {card.followUpOfDraftId ? (
+                              <span className="clay-chip-lilac px-2 py-0.5 text-[10px] font-semibold">
+                                Follow-up
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <p className="text-xs text-[var(--text-secondary)]">
+                            {card.companyName}
+                            {card.personRole ? ` · ${card.personRole}` : ""}
+                          </p>
+
+                          <p className="truncate text-xs font-medium text-[var(--text-primary)]">
+                            {card.subject}
+                          </p>
+
+                          {card.toEmail ? (
+                            <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
+                              To: {card.toEmail}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        {/* Column metadata: Sent follow-up timing / Replied date / Notes */}
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          {column.id === "sent" && card.followUp ? (
+                            <span
+                              className={`${followUpChipClass(card)} inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold`}
+                            >
+                              <Clock
+                                size={12}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>{card.followUp.tag}</span>
+                              <span className="opacity-75">
+                                · Day {card.followUp.step}
+                              </span>
+                            </span>
+                          ) : null}
+
+                          {column.id === "sent" && card.sentAt ? (
+                            <span className="clay-pill inline-flex items-center gap-1 px-2.5 py-0.5 text-[var(--text-secondary)]">
+                              <CalendarBlank size={11} aria-hidden="true" />
+                              <span>Sent {formatShortDate(card.sentAt)}</span>
+                            </span>
+                          ) : null}
+
+                          {column.id === "replied" && card.repliedAt ? (
+                            <span className="clay-chip-sage inline-flex items-center gap-1 px-2.5 py-0.5 font-medium">
+                              <CheckCircle
+                                size={11}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                Replied {formatShortDate(card.repliedAt)}
+                              </span>
+                            </span>
+                          ) : null}
+
+                          {latestFollowUpId ? (
+                            <Link
+                              href={`/emails/${latestFollowUpId}`}
+                              className="clay-pill clay-focus inline-flex items-center gap-1 px-2.5 py-0.5 font-medium text-[var(--text-secondary)] hover:underline"
+                            >
+                              <EnvelopeSimple size={11} aria-hidden="true" />
+                              <span>Open follow-up</span>
+                            </Link>
+                          ) : null}
+                        </div>
+
+                        {card.latestNote ? (
+                          <p className="clay-inset px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+                            Note: {card.latestNote}
+                          </p>
+                        ) : null}
+
+                        {/* Optional one-line note field for Drafted / Sent cards */}
+                        {column.id !== "replied" ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={noteDraft}
+                              disabled={isBusy}
+                              onChange={(e) =>
+                                setNotesByDraft((prev) => ({
+                                  ...prev,
+                                  [card.draftId]: e.target.value,
+                                }))
+                              }
+                              aria-label={`Optional note for ${card.personName}`}
+                              placeholder={
+                                column.id === "drafted"
+                                  ? "Optional note..."
+                                  : "One-line reply or follow-up note..."
+                              }
+                              className="clay-inset clay-focus min-w-0 flex-1 px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                            />
+                            {noteDraft.trim().length > 0 ? (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void runCardAction(card.draftId, "add_note")
+                                }
+                                className="clay-btn-secondary clay-focus inline-flex shrink-0 cursor-pointer items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                                title="Save note without moving card"
+                              >
+                                <NotePencil
+                                  size={12}
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                                <span>Save</span>
+                              </button>
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {/* Keyboard-accessible move & follow-up buttons */}
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          {column.id === "drafted" ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              aria-label={`Mark ${card.personName} as sent`}
+                              onClick={() =>
+                                void runCardAction(card.draftId, "mark_sent")
+                              }
+                              className={`${
+                                isPrimaryCard
+                                  ? "clay-btn-primary"
+                                  : "clay-btn-secondary"
+                              } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+                            >
+                              <PaperPlaneTilt
+                                size={13}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {isBusy ? "Updating..." : "Mark as sent"}
+                              </span>
+                            </button>
+                          ) : null}
+
+                          {column.id === "sent" ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                aria-label={`Mark ${card.personName} replied`}
+                                onClick={() =>
+                                  void runCardAction(
+                                    card.draftId,
+                                    "mark_replied"
+                                  )
+                                }
+                                className={`${
+                                  isPrimaryCard
+                                    ? "clay-btn-primary"
+                                    : "clay-btn-secondary"
+                                } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+                              >
+                                <CheckCircle
+                                  size={13}
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                                <span>Mark replied</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                aria-label={`Draft follow-up for ${card.personName}`}
+                                onClick={() => void handleDraftFollowUp(card)}
+                                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <Sparkle
+                                  size={13}
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                                <span>Draft follow-up</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                aria-label={`Move ${card.personName} back to drafted`}
+                                onClick={() =>
+                                  void runCardAction(
+                                    card.draftId,
+                                    "back_to_drafted"
+                                  )
+                                }
+                                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <ArrowLeft
+                                  size={12}
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                                <span>Back to drafted</span>
+                              </button>
+                            </>
+                          ) : null}
+
+                          {column.id === "replied" ? (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              aria-label={`Move ${card.personName} back to drafted`}
+                              onClick={() =>
+                                void runCardAction(
+                                  card.draftId,
+                                  "back_to_drafted"
+                                )
+                              }
+                              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <ArrowUUpLeft
+                                size={13}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>Back to drafted</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -79,3 +79,9 @@ export const draftRegenerateRateLimiter = createRateLimiter({
   windowMs: 60_000,
   maxRequests: 30,
 });
+
+/** Shared rate limiter for GET /api/people/[id]/email-confidence (20 requests per 60s per user). */
+export const emailConfidenceRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+});

@@ -11,6 +11,11 @@ import type {
 } from "@/lib/types";
 import { type AllowedFact, buildAllowedFacts } from "./facts";
 
+export interface PreviousDraftRef {
+  subject: string;
+  sentAt?: string | null;
+}
+
 export interface GenerateTemplateInput {
   profile: Profile | null;
   facts: Fact[];
@@ -19,6 +24,8 @@ export interface GenerateTemplateInput {
   tone: DraftTone;
   seed?: number;
   allowedFacts?: AllowedFact[];
+  isFollowUp?: boolean;
+  previousDraft?: PreviousDraftRef | null;
 }
 
 export interface GeneratedTemplateDraft {
@@ -407,6 +414,8 @@ export function generateTemplateDraft({
   tone,
   seed = 0,
   allowedFacts: providedAllowedFacts,
+  isFollowUp = false,
+  previousDraft = null,
 }: GenerateTemplateInput): GeneratedTemplateDraft {
   const allowedFacts =
     providedAllowedFacts ??
@@ -439,6 +448,121 @@ export function generateTemplateDraft({
   const companyStageId = allowedFacts.find(
     (f) => f.role === "company_stage"
   )?.id;
+
+  if (isFollowUp) {
+    const prevSubject = previousDraft?.subject?.trim()
+      ? sanitizeNoEmDash(previousDraft.subject.trim())
+      : "";
+    const followUpSubject = prevSubject
+      ? /^re:/i.test(prevSubject)
+        ? prevSubject
+        : `Re: ${prevSubject}`
+      : `Following up: ${company.name}`;
+
+    const greeting: DraftSentence = {
+      text: `Hi ${firstName},`,
+      factIds: [],
+      neutral: true,
+    };
+
+    const topReason = matchResult.reasons[0];
+    const proofFact = allowedFacts.find((f) => f.role === "user_proof");
+    let nudgeSentence: DraftSentence;
+
+    if (topReason) {
+      const userFactId = findUserFactId(allowedFacts, topReason.userFact);
+      const targetFactIds = findTargetFactIdsForReason(
+        topReason,
+        allowedFacts,
+        company.id,
+        person
+      );
+      const singleFactIds = dedupeIds([
+        userFactId,
+        ...targetFactIds,
+        companyNameId,
+      ]);
+
+      let nudgeText: string;
+      switch (topReason.kind) {
+        case "education":
+          nudgeText = `Just nudging my earlier note on ${company.name}, since our shared ${topReason.userFact} background made me keen to connect.`;
+          break;
+        case "company":
+          nudgeText = `Just nudging my earlier note on ${company.name}, given my prior time at ${topReason.userFact}.`;
+          break;
+        case "location":
+          nudgeText = `Just nudging my earlier note on ${company.name}, since I am also based in ${topReason.userFact}.`;
+          break;
+        case "skill":
+          nudgeText = `Just nudging my earlier note on ${company.name}, as I build regularly with ${topReason.userFact}.`;
+          break;
+        case "interest":
+          nudgeText = `Just nudging my earlier note on ${company.name}, given our shared interest in ${topReason.userFact}.`;
+          break;
+        case "sector":
+        default:
+          nudgeText = `Just nudging my earlier note on ${company.name}, since I am focused on ${company.sector}.`;
+          break;
+      }
+
+      nudgeSentence = {
+        text: sanitizeNoEmDash(nudgeText),
+        factIds: singleFactIds,
+        neutral: false,
+      };
+    } else if (proofFact && profile?.proofOfWork?.trim()) {
+      const cleanProof = stripTrailingPeriod(
+        sanitizeNoEmDash(profile.proofOfWork.trim())
+      );
+      nudgeSentence = {
+        text: sanitizeNoEmDash(
+          `Just nudging my earlier note on ${company.name}, where ${lowercaseLeading(cleanProof)}.`
+        ),
+        factIds: dedupeIds([proofFact.id, companyNameId]),
+        neutral: false,
+      };
+    } else {
+      nudgeSentence = {
+        text: sanitizeNoEmDash(
+          `Just nudging my earlier note on ${company.name}'s work in ${company.sector}.`
+        ),
+        factIds: dedupeIds([companyNameId, companySectorId]),
+        neutral: false,
+      };
+    }
+
+    const noPressure: DraftSentence = {
+      text: pickVariant(
+        [
+          "No pressure at all if your week is packed, just keeping this near the top in case timing works better soon.",
+          "Completely understand if things are busy right now, so no pressure at all on a reply.",
+          "If timing is not right this week, no worries at all, happy to reconnect whenever things open up.",
+        ],
+        seed
+      ),
+      factIds: [],
+      neutral: true,
+    };
+
+    const followUpSignOff: DraftSentence = {
+      text: senderName ? `Best, ${senderName}` : "Best,",
+      factIds: [],
+      neutral: true,
+    };
+
+    const followUpSentences = [
+      greeting,
+      nudgeSentence,
+      noPressure,
+      followUpSignOff,
+    ];
+    return {
+      subject: sanitizeNoEmDash(followUpSubject),
+      sentences: followUpSentences,
+      body: formatSentencesToBody(followUpSentences),
+    };
+  }
 
   const cleanOneLiner = stripTrailingPeriod(
     sanitizeNoEmDash(company.oneLiner)

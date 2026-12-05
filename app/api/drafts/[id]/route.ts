@@ -96,6 +96,10 @@ export async function PATCH(
 
   const updated: Draft = {
     ...existing,
+    toEmail:
+      parsed.data.toEmail !== undefined
+        ? parsed.data.toEmail
+        : existing.toEmail,
     subject:
       parsed.data.subject !== undefined
         ? parsed.data.subject

@@ -122,7 +122,7 @@ export interface Match {
   computedAt: string;
 }
 
-export type DraftStatus = "draft" | "approved" | "sent";
+export type DraftStatus = "draft" | "approved" | "sent" | "replied";
 
 export type DraftTone = "short" | "warm" | "bold";
 
@@ -139,6 +139,7 @@ export interface Draft {
   userId: string;
   personId: string;
   companyId: string;
+  toEmail?: string | null;
   subject: string;
   body: string;
   status: DraftStatus;
@@ -148,6 +149,9 @@ export interface Draft {
   generatedSubject?: string;
   generatedBody?: string;
   generatedSentences?: DraftSentence[];
+  sentAt?: string | null;
+  repliedAt?: string | null;
+  followUpOfDraftId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -157,7 +161,9 @@ export type OutreachEventStatus =
   | "scheduled"
   | "sent"
   | "replied"
-  | "bounced";
+  | "bounced"
+  | "note"
+  | "followup_drafted";
 
 export interface OutreachEvent {
   id: string;

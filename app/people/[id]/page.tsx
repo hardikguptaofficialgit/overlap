@@ -108,8 +108,10 @@ async function PersonProfileContent({
                 <span>{company.stage}</span>
               </span>
               <EmailConfidenceBadge
+                personId={person.id}
                 confidence={person.emailConfidence}
                 email={person.email}
+                autoLoad
               />
             </div>
           </div>
