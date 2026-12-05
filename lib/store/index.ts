@@ -48,6 +48,8 @@ export interface OverlapStore {
   saveProfile(profile: Profile): Promise<Profile>;
   listFacts(personId?: string): Promise<Fact[]>;
   saveFact(fact: Fact): Promise<Fact>;
+  replaceProfileFacts(facts: Fact[]): Promise<Fact[]>;
+  deleteFact(id: string): Promise<boolean>;
   listMatches(): Promise<Match[]>;
   saveMatches(matches: Match[]): Promise<Match[]>;
   listDrafts(): Promise<Draft[]>;
@@ -264,6 +266,24 @@ class FileOverlapStore implements OverlapStore {
     const next = upsertById(facts, fact);
     await atomicWriteJson(this.filePath("facts.json"), next);
     return fact;
+  }
+
+  async replaceProfileFacts(profileFacts: Fact[]): Promise<Fact[]> {
+    const existing = await this.listFacts();
+    const otherFacts = existing.filter(
+      (fact) => fact.personId !== null || fact.companyId !== null
+    );
+    const next = [...otherFacts, ...profileFacts];
+    await atomicWriteJson(this.filePath("facts.json"), next);
+    return profileFacts;
+  }
+
+  async deleteFact(id: string): Promise<boolean> {
+    const existing = await this.listFacts();
+    const next = existing.filter((fact) => fact.id !== id);
+    if (next.length === existing.length) return false;
+    await atomicWriteJson(this.filePath("facts.json"), next);
+    return true;
   }
 
   async listMatches(): Promise<Match[]> {

@@ -41,6 +41,30 @@ export interface Person {
   verified: boolean;
 }
 
+export type FactKind =
+  | "education"
+  | "company"
+  | "skill"
+  | "interest"
+  | "location"
+  | "other";
+
+export type FactSource = "cv" | "answer" | "manual";
+
+export interface ExtractedFact {
+  kind: FactKind;
+  value: string;
+  source: "cv" | "answer";
+}
+
+export interface ProfileAnswers {
+  hometown: string;
+  collegeCity: string;
+  activities: string;
+  interests: string;
+  targetSectors: string[];
+}
+
 export interface Fact {
   id: string;
   personId: string | null;
@@ -63,6 +87,8 @@ export interface Profile {
   targetCities: string[];
   proofOfWork: string;
   cvFileName: string | null;
+  cvText?: string;
+  answers?: ProfileAnswers;
   updatedAt: string;
 }
 

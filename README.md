@@ -36,6 +36,21 @@ To extend `data/startups.json`, add a startup entry with unique slug IDs for the
 npm run validate:data
 ```
 
+Run extraction unit tests:
+
+```bash
+npm test
+```
+
+## Background Flow & CV Parsing
+
+The `/background` page lets you build a single-user demo profile without external AI APIs or API keys:
+
+1. **Upload a PDF or paste CV text** (or click **Try sample CV** to load a fictional student profile). `POST /api/parse-cv` accepts `.pdf` uploads up to 4 MB and extracts plain text in memory using `unpdf`. **Uploaded CV PDF files are never stored on disk or in the database** — only the extracted plain text and structured facts are returned.
+2. **Add short-answer context** (hometown, college city, outside-class activities, interests, and target startup sectors from `data/startups.json`).
+3. **Deterministic extraction**: `lib/extract.ts` runs rule-based and dictionary-based extraction (education institutions, experience/startup companies, ~125 boundary-safe tech/product skills, locations, and interests) with zero network or LLM calls.
+4. **Review & persist**: Edit facts inline, remove items, or add custom facts in the **What we read** panel. Saving calls `PUT /api/profile` (and individual chip edits/adds/removals after saving use `POST /api/profile/facts`), persisting the demo profile and facts under `.data/profile.json` and `.data/facts.json` so reloads keep your state.
+
 ## Environment Variables & Secrets
 
 Future milestones will introduce environment variables (for example, database URLs or email provider keys). Keep all `.env*` files, API keys, and secrets out of git — `.env*` is ignored in `.gitignore`.

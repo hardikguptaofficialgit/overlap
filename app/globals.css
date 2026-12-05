@@ -12,11 +12,17 @@
   --text-muted: #7a7a76;
   --border-clay: rgba(17, 17, 17, 0.08);
 
-  /* Two muted pastel accents (no neon, no rainbow) */
+  /* Muted pastel accents (no neon, no gradients, no glow) */
   --pastel-sage-bg: #dff0e6;
   --pastel-sage-ink: #173a29;
   --pastel-lilac-bg: #e7e5f6;
   --pastel-lilac-ink: #2c2654;
+  --pastel-sky-bg: #e2eef7;
+  --pastel-sky-ink: #1a3548;
+  --pastel-peach-bg: #f6e7df;
+  --pastel-peach-ink: #4a2818;
+  --pastel-butter-bg: #f4efd8;
+  --pastel-butter-ink: #423712;
 
   /* Neutral claymorphism shadows (raised & inset, zero glow) */
   --shadow-clay-card:
@@ -48,6 +54,12 @@
   --pastel-sage-ink: #bfe4cf;
   --pastel-lilac-bg: #1c1a2e;
   --pastel-lilac-ink: #ccc7f4;
+  --pastel-sky-bg: #16232e;
+  --pastel-sky-ink: #bed8ec;
+  --pastel-peach-bg: #2a1d17;
+  --pastel-peach-ink: #edc7b4;
+  --pastel-butter-bg: #262214;
+  --pastel-butter-ink: #e8dcab;
 
   /* Matte dark clay bevels on #000 without any outer glow */
   --shadow-clay-card:
@@ -148,6 +160,30 @@ main {
 .clay-chip-lilac {
   background-color: var(--pastel-lilac-bg);
   color: var(--pastel-lilac-ink);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+}
+
+.clay-chip-sky {
+  background-color: var(--pastel-sky-bg);
+  color: var(--pastel-sky-ink);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+}
+
+.clay-chip-peach {
+  background-color: var(--pastel-peach-bg);
+  color: var(--pastel-peach-ink);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+}
+
+.clay-chip-butter {
+  background-color: var(--pastel-butter-bg);
+  color: var(--pastel-butter-ink);
   border: 1px solid var(--border-clay);
   border-radius: 9999px;
   box-shadow: var(--shadow-clay-pill);
