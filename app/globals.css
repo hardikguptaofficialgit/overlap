@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-page: #fbfbfa;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #f5f5f3;
+  --bg-inset: #f2f2ef;
+  --text-primary: #111111;
+  --text-secondary: #5a5a58;
+  --text-muted: #7a7a76;
+  --border-clay: rgba(17, 17, 17, 0.08);
+
+  /* Two muted pastel accents (no neon, no rainbow) */
+  --pastel-sage-bg: #dff0e6;
+  --pastel-sage-ink: #173a29;
+  --pastel-lilac-bg: #e7e5f6;
+  --pastel-lilac-ink: #2c2654;
+
+  /* Neutral claymorphism shadows (raised & inset, zero glow) */
+  --shadow-clay-card:
+    0 10px 24px rgba(17, 17, 17, 0.06),
+    0 2px 6px rgba(17, 17, 17, 0.04),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(17, 17, 17, 0.04);
+  --shadow-clay-pill:
+    0 4px 10px rgba(17, 17, 17, 0.06),
+    0 1px 2px rgba(17, 17, 17, 0.04),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -2px 4px rgba(17, 17, 17, 0.05);
+  --shadow-clay-inset:
+    inset 0 2px 5px rgba(17, 17, 17, 0.08),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.85);
+}
+
+.dark {
+  --bg-page: #000000;
+  --bg-surface: #121212;
+  --bg-surface-soft: #171717;
+  --bg-inset: #080808;
+  --text-primary: #f5f5f4;
+  --text-secondary: #a3a3a0;
+  --text-muted: #787874;
+  --border-clay: rgba(255, 255, 255, 0.09);
+
+  --pastel-sage-bg: #182b21;
+  --pastel-sage-ink: #bfe4cf;
+  --pastel-lilac-bg: #1c1a2e;
+  --pastel-lilac-ink: #ccc7f4;
+
+  /* Matte dark clay bevels on #000 without any outer glow */
+  --shadow-clay-card:
+    0 12px 26px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.65);
+  --shadow-clay-pill:
+    0 4px 10px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+  --shadow-clay-inset:
+    inset 0 3px 6px rgba(0, 0, 0, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@theme inline {
+  --color-background: var(--bg-page);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body,
+main {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+.clay-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-clay);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-clay-card);
+}
+
+.clay-card-soft {
+  background-color: var(--bg-surface-soft);
+  border: 1px solid var(--border-clay);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-clay-pill);
+}
+
+.clay-pill {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+}
+
+.clay-inset {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-clay);
+  border-radius: 1.125rem;
+  box-shadow: var(--shadow-clay-inset);
+}
+
+.clay-btn-primary {
+  background-color: var(--text-primary);
+  color: var(--bg-page);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.clay-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.clay-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.clay-btn-secondary {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.clay-btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: var(--bg-surface-soft);
+}
+
+.clay-chip-sage {
+  background-color: var(--pastel-sage-bg);
+  color: var(--pastel-sage-ink);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+}
+
+.clay-chip-lilac {
+  background-color: var(--pastel-lilac-bg);
+  color: var(--pastel-lilac-ink);
+  border: 1px solid var(--border-clay);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-clay-pill);
+}
+
+.clay-focus:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}

@@ -1,0 +1,54 @@
+import { Intersect } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { ShellNav } from "./shell-nav";
+import { ThemeToggle } from "./theme-toggle";
+
+function NavFallback({ variant }: { variant: "desktop" | "mobile" }) {
+  if (variant === "desktop") {
+    return (
+      <div
+        aria-hidden="true"
+        className="hidden md:flex h-11 w-80 items-center clay-pill p-1.5"
+      />
+    );
+  }
+  return <div aria-hidden="true" className="flex md:hidden h-10 px-4 pb-3" />;
+}
+
+/** Shared navigation shell for Overlap routes with persistent theme toggle. */
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-clay)] bg-[var(--bg-page)]">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <Link
+            href="/"
+            className="clay-focus inline-flex items-center gap-2.5 rounded-full px-1 py-0.5"
+          >
+            <span className="clay-chip-sage inline-flex h-9 w-9 items-center justify-center">
+              <Intersect size={20} weight="bold" aria-hidden="true" />
+            </span>
+            <span className="text-lg font-semibold tracking-tight">Overlap</span>
+          </Link>
+
+          <Suspense fallback={<NavFallback variant="desktop" />}>
+            <ShellNav variant="desktop" />
+          </Suspense>
+
+          <ThemeToggle />
+        </div>
+
+        <Suspense fallback={<NavFallback variant="mobile" />}>
+          <ShellNav variant="mobile" />
+        </Suspense>
+      </header>
+
+      <main className="flex-1 bg-background">
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
