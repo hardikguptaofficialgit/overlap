@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
 
-  const limit = parseCvRateLimiter.check(`${user.id}:parse-cv`);
+  const limit = await parseCvRateLimiter.check(`${user.id}:parse-cv`);
   if (!limit.allowed) {
     return apiError(
       429,

@@ -1,0 +1,318 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { inArray } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import * as schema from "@/lib/schema";
+import { createDrizzleStore, DrizzleOverlapStore } from "./drizzle";
+import { createFileStore, createStore, type OverlapStore } from "./index";
+
+function runStoreContractSuite(
+  name: string,
+  setup: () => Promise<{
+    store: OverlapStore;
+    userA: string;
+    userB: string;
+    cleanup: () => Promise<void>;
+  }>,
+  options?: { skip?: boolean }
+) {
+  describe(`OverlapStore contract (${name})`, { skip: options?.skip }, () => {
+    let store: OverlapStore;
+    let userA: string;
+    let userB: string;
+    let cleanup: () => Promise<void>;
+
+    before(async () => {
+      const ctx = await setup();
+      store = ctx.store;
+      userA = ctx.userA;
+      userB = ctx.userB;
+      cleanup = ctx.cleanup;
+    });
+
+    after(async () => {
+      await cleanup();
+    });
+
+    it("serves read-only startup companies and founders", async () => {
+      const meta = await store.getDatasetMeta();
+      assert.ok(meta.count >= 40);
+
+      const companies = await store.listCompanies();
+      assert.ok(companies.length >= 40);
+
+      const firstCompany = companies[0]!;
+      const byId = await store.getCompany(firstCompany.id);
+      assert.equal(byId?.id, firstCompany.id);
+
+      const withFounders = await store.getCompanyWithFounders(firstCompany.id);
+      assert.ok(withFounders);
+      assert.ok(withFounders.founders.length >= 1);
+
+      const people = await store.listPeople();
+      assert.ok(people.length >= 40);
+      const firstPerson = people[0]!;
+      const fetchedPerson = await store.getPerson(firstPerson.person.id);
+      assert.equal(fetchedPerson?.person.id, firstPerson.person.id);
+
+      const searched = await store.searchPeople(firstPerson.person.name);
+      assert.ok(
+        searched.some((entry) => entry.person.id === firstPerson.person.id)
+      );
+
+      assert.ok((await store.listSectors()).length > 0);
+      assert.ok((await store.listCities()).length > 0);
+      assert.ok((await store.listStages()).length > 0);
+    });
+
+    it("persists and isolates profiles, facts, matches, drafts, and outreach events per user", async () => {
+      const now = new Date("2026-12-05T10:00:00.000Z").toISOString();
+
+      await store.saveProfile(userA, {
+        id: `prof-${userA}`,
+        userId: userA,
+        name: "Alice",
+        email: "alice@example.com",
+        headline: "IIT Bombay · Fintech",
+        summary: "Payments infra",
+        skills: ["TypeScript", "Postgres"],
+        targetSectors: ["Fintech"],
+        targetCities: ["Bengaluru"],
+        proofOfWork: "Built UPI reconciliation engine",
+        cvFileName: null,
+        cvText: "IIT Bombay\nTypeScript\nPostgres",
+        answers: {
+          hometown: "Pune",
+          collegeCity: "Mumbai",
+          activities: "Open source",
+          interests: "Payments",
+          targetSectors: ["Fintech"],
+        },
+        updatedAt: now,
+      });
+
+      const savedProfileA = await store.getProfile(userA);
+      assert.equal(savedProfileA?.name, "Alice");
+      assert.equal(savedProfileA?.answers?.hometown, "Pune");
+      assert.equal(savedProfileA?.cvText, "IIT Bombay\nTypeScript\nPostgres");
+      assert.equal(await store.getProfile(userB), null);
+
+      const profileFactId = `fact-prof-${userA}`;
+      const personFactId = `fact-person-${userA}`;
+      await store.saveFact(userA, {
+        id: profileFactId,
+        userId: userA,
+        personId: null,
+        companyId: null,
+        label: "skill",
+        value: "TypeScript",
+        source: "cv",
+        verified: true,
+        createdAt: now,
+      });
+      await store.saveFact(userA, {
+        id: personFactId,
+        userId: userA,
+        personId: "harshil-mathur",
+        companyId: "razorpay",
+        label: "other",
+        value: "Met at demo day",
+        source: "manual",
+        verified: true,
+        createdAt: now,
+      });
+
+      assert.equal((await store.listFacts(userA)).length, 2);
+      assert.equal((await store.listFacts(userA, "harshil-mathur")).length, 1);
+      assert.deepEqual(await store.listFacts(userB), []);
+      assert.equal(await store.deleteFact(userB, profileFactId), false);
+
+      const replacementId = `fact-replaced-${userA}`;
+      await store.replaceProfileFacts(userA, [
+        {
+          id: replacementId,
+          userId: userA,
+          personId: null,
+          companyId: null,
+          label: "skill",
+          value: "Postgres",
+          source: "manual",
+          verified: true,
+          createdAt: now,
+        },
+      ]);
+      const factsAfterReplace = await store.listFacts(userA);
+      assert.deepEqual(
+        factsAfterReplace.map((f) => f.id).sort(),
+        [personFactId, replacementId].sort()
+      );
+      assert.equal(await store.deleteFact(userA, replacementId), true);
+      assert.equal(await store.deleteFact(userA, replacementId), false);
+
+      await store.saveMatches(userA, [
+        {
+          id: `${userA}::harshil-mathur`,
+          userId: userA,
+          personId: "harshil-mathur",
+          companyId: "razorpay",
+          score: 25,
+          reasons: [
+            {
+              kind: "location",
+              userFact: "Bengaluru",
+              personFact: "Bengaluru",
+              label: "Same city: Bengaluru",
+              weight: 15,
+              source: "Your profile: Bengaluru",
+            },
+          ],
+          sharedPoints: ["Same city: Bengaluru"],
+          computedAt: now,
+        },
+      ]);
+      assert.equal((await store.listMatches(userA)).length, 1);
+      assert.deepEqual(await store.listMatches(userB), []);
+
+      // Re-saving matches replaces the user's prior match set
+      await store.saveMatches(userA, []);
+      assert.deepEqual(await store.listMatches(userA), []);
+
+      const draftId = `draft-${userA}`;
+      await store.saveDraft(userA, {
+        id: draftId,
+        userId: userA,
+        personId: "harshil-mathur",
+        companyId: "razorpay",
+        toEmail: null,
+        subject: "Quick note",
+        body: "Hi Harshil, saw Razorpay's recent launch.",
+        status: "draft",
+        tone: "short",
+        engine: "template",
+        seed: 1,
+        generatedSubject: "Quick note",
+        generatedBody: "Hi Harshil, saw Razorpay's recent launch.",
+        generatedSentences: [
+          {
+            text: "Hi Harshil, saw Razorpay's recent launch.",
+            factIds: ["f1"],
+            neutral: false,
+          },
+        ],
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const fetchedDraft = await store.getDraft(userA, draftId);
+      assert.equal(fetchedDraft?.subject, "Quick note");
+      assert.equal(fetchedDraft?.tone, "short");
+      assert.equal(fetchedDraft?.seed, 1);
+      assert.equal(await store.getDraft(userB, draftId), null);
+      assert.deepEqual(await store.listDrafts(userB), []);
+
+      const updatedTime = new Date("2026-12-05T11:00:00.000Z").toISOString();
+      await store.saveDraft(userA, {
+        ...fetchedDraft!,
+        status: "sent",
+        sentAt: updatedTime,
+        providerMessageId: "msg-123",
+        updatedAt: updatedTime,
+      });
+      const updatedDraft = await store.getDraft(userA, draftId);
+      assert.equal(updatedDraft?.status, "sent");
+      assert.equal(updatedDraft?.providerMessageId, "msg-123");
+
+      const eventId = `evt-${userA}`;
+      await store.saveOutreachEvent(userA, {
+        id: eventId,
+        userId: userA,
+        draftId,
+        personId: "harshil-mathur",
+        companyId: "razorpay",
+        status: "sent",
+        note: "Sent test email",
+        occurredAt: updatedTime,
+      });
+      assert.equal((await store.listOutreachEvents(userA)).length, 1);
+      assert.deepEqual(await store.listOutreachEvents(userB), []);
+    });
+
+    it("rejects empty userId", async () => {
+      await assert.rejects(() => store.getProfile(""));
+      await assert.rejects(() => store.listFacts("   "));
+    });
+  });
+}
+
+runStoreContractSuite("FileOverlapStore", async () => {
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), "overlap-contract-"));
+  const suffix = randomUUID();
+  return {
+    store: createFileStore(tmpDir),
+    userA: `contract-a-${suffix}`,
+    userB: `contract-b-${suffix}`,
+    cleanup: async () => {
+      await rm(tmpDir, { recursive: true, force: true });
+    },
+  };
+});
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+
+runStoreContractSuite(
+  "DrizzleOverlapStore",
+  async () => {
+    const url = testDatabaseUrl!;
+    const db = getDb(url);
+    const suffix = randomUUID();
+    const userA = `contract-pg-a-${suffix}`;
+    const userB = `contract-pg-b-${suffix}`;
+
+    await db
+      .insert(schema.users)
+      .values([
+        { id: userA, email: `${userA}@example.test`, name: "Contract A" },
+        { id: userB, email: `${userB}@example.test`, name: "Contract B" },
+      ])
+      .onConflictDoNothing();
+
+    return {
+      store: createDrizzleStore(url),
+      userA,
+      userB,
+      cleanup: async () => {
+        await db
+          .delete(schema.users)
+          .where(inArray(schema.users.id, [userA, userB]));
+      },
+    };
+  },
+  { skip: !testDatabaseUrl }
+);
+
+describe("createStore factory selection", () => {
+  it("selects DrizzleOverlapStore lazily when DATABASE_URL is set, else FileOverlapStore", () => {
+    const previous = process.env.DATABASE_URL;
+    try {
+      delete process.env.DATABASE_URL;
+      const localStore = createStore();
+      assert.equal(localStore instanceof DrizzleOverlapStore, false);
+
+      // Unreachable port proves construction is lazy and opens no socket.
+      process.env.DATABASE_URL =
+        "postgresql://postgres:postgres@127.0.0.1:59999/overlap_unused";
+      const pgStore = createStore();
+      assert.equal(pgStore instanceof DrizzleOverlapStore, true);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.DATABASE_URL;
+      } else {
+        process.env.DATABASE_URL = previous;
+      }
+    }
+  });
+});

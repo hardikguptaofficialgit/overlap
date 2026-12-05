@@ -12,7 +12,9 @@ export async function POST(request: Request) {
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
 
-  const limit = matchesRefreshRateLimiter.check(`${user.id}:matches-refresh`);
+  const limit = await matchesRefreshRateLimiter.check(
+    `${user.id}:matches-refresh`
+  );
   if (!limit.allowed) {
     return apiError(
       429,

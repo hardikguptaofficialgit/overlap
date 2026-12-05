@@ -22,6 +22,7 @@ import type {
   ExperienceEntry,
   MatchReason,
   OutreachEventStatus,
+  ProfileAnswers,
 } from "./types";
 
 /** Auth.js users table matching @auth/drizzle-adapter pg-core schema. */
@@ -134,12 +135,8 @@ export const facts = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    personId: text("person_id").references(() => people.id, {
-      onDelete: "cascade",
-    }),
-    companyId: text("company_id").references(() => companies.id, {
-      onDelete: "cascade",
-    }),
+    personId: text("person_id"),
+    companyId: text("company_id"),
     label: text("label").notNull(),
     value: text("value").notNull(),
     source: text("source").notNull(),
@@ -168,6 +165,8 @@ export const profiles = pgTable(
     targetCities: jsonb("target_cities").$type<string[]>().notNull().default([]),
     proofOfWork: text("proof_of_work").notNull(),
     cvFileName: text("cv_file_name"),
+    cvText: text("cv_text"),
+    answers: jsonb("answers").$type<ProfileAnswers>(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -183,12 +182,8 @@ export const matches = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    personId: text("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
-    companyId: text("company_id")
-      .notNull()
-      .references(() => companies.id, { onDelete: "cascade" }),
+    personId: text("person_id").notNull(),
+    companyId: text("company_id").notNull(),
     score: doublePrecision("score").notNull(),
     reasons: jsonb("reasons").$type<MatchReason[]>().notNull().default([]),
     sharedPoints: jsonb("shared_points").$type<string[]>().notNull().default([]),
@@ -207,12 +202,8 @@ export const drafts = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    personId: text("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
-    companyId: text("company_id")
-      .notNull()
-      .references(() => companies.id, { onDelete: "cascade" }),
+    personId: text("person_id").notNull(),
+    companyId: text("company_id").notNull(),
     toEmail: text("to_email"),
     subject: text("subject").notNull(),
     body: text("body").notNull(),
@@ -248,12 +239,8 @@ export const outreachEvents = pgTable(
     draftId: text("draft_id").references(() => drafts.id, {
       onDelete: "set null",
     }),
-    personId: text("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
-    companyId: text("company_id")
-      .notNull()
-      .references(() => companies.id, { onDelete: "cascade" }),
+    personId: text("person_id").notNull(),
+    companyId: text("company_id").notNull(),
     status: text("status").$type<OutreachEventStatus>().notNull(),
     note: text("note").notNull().default(""),
     occurredAt: timestamp("occurred_at", { withTimezone: true })
@@ -262,3 +249,12 @@ export const outreachEvents = pgTable(
   },
   (event) => [index("outreach_events_user_id_idx").on(event.userId)]
 );
+
+/** Sliding-window rate limit buckets for multi-instance production persistence. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  timestamps: jsonb("timestamps").$type<number[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

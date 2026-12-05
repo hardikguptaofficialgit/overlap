@@ -8,8 +8,7 @@ import type {
   VerificationToken,
 } from "@auth/core/adapters";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { getDatabaseUrl, getDb } from "@/lib/db";
 import * as schema from "@/lib/schema";
 import { DEFAULT_RUNTIME_DATA_DIR } from "@/lib/store";
 import { atomicWriteJson, readJsonOrDefault } from "@/lib/store/json-file";
@@ -373,31 +372,32 @@ export function createFileAuthAdapter(
   };
 }
 
-let cachedPool: Pool | null = null;
-let cachedAdapter: Adapter | null = null;
+let cachedAdapter: { key: string; adapter: Adapter } | null = null;
 
 /**
  * Single Auth.js adapter factory.
  * Returns DrizzleAdapter(pg) when DATABASE_URL is set, else the file adapter.
  */
 export function getAuthAdapter(): Adapter {
-  if (cachedAdapter) return cachedAdapter;
+  const databaseUrl = getDatabaseUrl();
+  const key = databaseUrl ? `pg:${databaseUrl}` : "file";
+  if (cachedAdapter?.key === key) {
+    return cachedAdapter.adapter;
+  }
 
-  const databaseUrl = process.env.DATABASE_URL?.trim();
   if (databaseUrl) {
-    if (!cachedPool) {
-      cachedPool = new Pool({ connectionString: databaseUrl });
-    }
-    const db = drizzle(cachedPool, { schema });
-    cachedAdapter = DrizzleAdapter(db, {
+    const db = getDb(databaseUrl);
+    const adapter = DrizzleAdapter(db, {
       usersTable: schema.users,
       accountsTable: schema.accounts,
       sessionsTable: schema.sessions,
       verificationTokensTable: schema.verificationTokens,
     });
-    return cachedAdapter;
+    cachedAdapter = { key, adapter };
+    return adapter;
   }
 
-  cachedAdapter = createFileAuthAdapter();
-  return cachedAdapter;
+  const adapter = createFileAuthAdapter();
+  cachedAdapter = { key, adapter };
+  return adapter;
 }

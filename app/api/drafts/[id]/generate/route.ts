@@ -15,7 +15,7 @@ export async function POST(
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
 
-  const limit = draftRegenerateRateLimiter.check(user.id);
+  const limit = await draftRegenerateRateLimiter.check(user.id);
   if (!limit.allowed) {
     return apiError(
       429,

@@ -1,6 +1,5 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { filterCompanies } from "@/lib/filters";
+import { getDatabaseUrl } from "@/lib/db";
 import type {
   Company,
   Draft,
@@ -9,35 +8,22 @@ import type {
   OutreachEvent,
   Person,
   Profile,
-  StartupDataset,
   StartupDatasetMeta,
 } from "@/lib/types";
+import {
+  ReadOnlyDatasetStore,
+  type CompanyFilter,
+  type PeopleFilter,
+  type PersonWithCompany,
+} from "./dataset";
+import { createDrizzleStore } from "./drizzle";
 import {
   atomicWriteJson,
   readJsonOrDefault,
   safePathSegment,
 } from "./json-file";
 
-export interface CompanyFilter {
-  query?: string;
-  sector?: string;
-  city?: string;
-  stage?: string;
-  hiring?: boolean;
-  recentFunding?: boolean;
-}
-
-export interface PeopleFilter {
-  query?: string;
-  sector?: string;
-  city?: string;
-  companyId?: string;
-}
-
-export interface PersonWithCompany {
-  person: Person;
-  company: Company;
-}
+export type { CompanyFilter, PeopleFilter, PersonWithCompany };
 
 /** Persistence contract for Overlap. Swap implementations in createStore(). */
 export interface OverlapStore {
@@ -71,14 +57,7 @@ export interface OverlapStore {
   ): Promise<OutreachEvent>;
 }
 
-const STARTUPS_DATA_PATH = path.join(process.cwd(), "data", "startups.json");
 export const DEFAULT_RUNTIME_DATA_DIR = path.join(process.cwd(), ".data");
-
-function matchesText(haystack: string[], needle: string): boolean {
-  const q = needle.trim().toLowerCase();
-  if (!q) return true;
-  return haystack.some((field) => field.toLowerCase().includes(q));
-}
 
 function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
   const index = items.findIndex((existing) => existing.id === item.id);
@@ -88,61 +67,12 @@ function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
   return next;
 }
 
-class FileOverlapStore implements OverlapStore {
+class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
   private readonly runtimeDataDir: string;
 
-  private datasetPromise: Promise<{
-    meta: StartupDatasetMeta;
-    companies: Company[];
-    companyMap: Map<string, Company>;
-    people: PersonWithCompany[];
-    personMap: Map<string, PersonWithCompany>;
-    foundersByCompany: Map<string, Person[]>;
-  }> | null = null;
-
   constructor(runtimeDataDir = DEFAULT_RUNTIME_DATA_DIR) {
+    super();
     this.runtimeDataDir = runtimeDataDir;
-  }
-
-  private loadDataset() {
-    if (!this.datasetPromise) {
-      this.datasetPromise = readFile(STARTUPS_DATA_PATH, "utf8").then((raw) => {
-        const parsed = JSON.parse(raw) as StartupDataset;
-        const companies: Company[] = [];
-        const companyMap = new Map<string, Company>();
-        const people: PersonWithCompany[] = [];
-        const personMap = new Map<string, PersonWithCompany>();
-        const foundersByCompany = new Map<string, Person[]>();
-
-        for (const entry of parsed.startups) {
-          const { founders, ...company } = entry;
-          companies.push(company);
-          companyMap.set(company.id, company);
-
-          const normalizedFounders = founders.map((founder) => ({
-            ...founder,
-            companyId: founder.companyId || company.id,
-          }));
-          foundersByCompany.set(company.id, normalizedFounders);
-
-          for (const person of normalizedFounders) {
-            const record: PersonWithCompany = { person, company };
-            people.push(record);
-            personMap.set(person.id, record);
-          }
-        }
-
-        return {
-          meta: parsed.meta,
-          companies,
-          companyMap,
-          people,
-          personMap,
-          foundersByCompany,
-        };
-      });
-    }
-    return this.datasetPromise;
   }
 
   private userFilePath(userId: string, name: string): string {
@@ -153,99 +83,6 @@ class FileOverlapStore implements OverlapStore {
       throw new Error("Invalid user storage path.");
     }
     return resolved;
-  }
-
-  async getDatasetMeta(): Promise<StartupDatasetMeta> {
-    const { meta } = await this.loadDataset();
-    return meta;
-  }
-
-  async listCompanies(filter?: CompanyFilter): Promise<Company[]> {
-    const { companies } = await this.loadDataset();
-    return filterCompanies(companies, {
-      q: filter?.query,
-      sector: filter?.sector,
-      city: filter?.city,
-      stage: filter?.stage,
-      hiring: filter?.hiring,
-      recentFunding: filter?.recentFunding,
-    });
-  }
-
-  async getCompany(id: string): Promise<Company | null> {
-    const { companyMap } = await this.loadDataset();
-    return companyMap.get(id) ?? null;
-  }
-
-  async getCompanyWithFounders(
-    id: string
-  ): Promise<{ company: Company; founders: Person[] } | null> {
-    const { companyMap, foundersByCompany } = await this.loadDataset();
-    const company = companyMap.get(id);
-    if (!company) return null;
-    return {
-      company,
-      founders: foundersByCompany.get(id) ?? [],
-    };
-  }
-
-  async listPeople(filter?: PeopleFilter): Promise<PersonWithCompany[]> {
-    const { people } = await this.loadDataset();
-    const sector = filter?.sector?.trim();
-    const city = filter?.city?.trim();
-    const companyId = filter?.companyId?.trim();
-    const query = filter?.query?.trim() ?? "";
-
-    return people.filter(({ person, company }) => {
-      if (companyId && person.companyId !== companyId) {
-        return false;
-      }
-      if (sector && company.sector.toLowerCase() !== sector.toLowerCase()) {
-        return false;
-      }
-      if (
-        city &&
-        company.city.toLowerCase() !== city.toLowerCase() &&
-        person.location.toLowerCase() !== city.toLowerCase()
-      ) {
-        return false;
-      }
-      return matchesText(
-        [
-          person.name,
-          person.role,
-          person.location,
-          company.name,
-          company.sector,
-          company.city,
-        ],
-        query
-      );
-    });
-  }
-
-  async getPerson(id: string): Promise<PersonWithCompany | null> {
-    const { personMap } = await this.loadDataset();
-    return personMap.get(id) ?? null;
-  }
-
-  async searchPeople(query: string): Promise<PersonWithCompany[]> {
-    return this.listPeople({ query });
-  }
-
-  async listSectors(): Promise<string[]> {
-    const { companies } = await this.loadDataset();
-    return Array.from(new Set(companies.map((c) => c.sector))).sort();
-  }
-
-  async listCities(): Promise<string[]> {
-    const { companies } = await this.loadDataset();
-    return Array.from(new Set(companies.map((c) => c.city))).sort();
-  }
-
-  async listStages(): Promise<string[]> {
-    const { companies } = await this.loadDataset();
-    return Array.from(new Set(companies.map((c) => c.stage))).sort();
   }
 
   async getProfile(userId: string): Promise<Profile | null> {
@@ -366,7 +203,7 @@ class FileOverlapStore implements OverlapStore {
   }
 }
 
-let storeInstance: OverlapStore | null = null;
+let cachedStore: { key: string; store: OverlapStore } | null = null;
 
 /** Creates a file-backed OverlapStore rooted at the provided directory. */
 export function createFileStore(runtimeDataDir?: string): OverlapStore {
@@ -374,16 +211,22 @@ export function createFileStore(runtimeDataDir?: string): OverlapStore {
 }
 
 /**
- * Single store factory. Replace FileOverlapStore with a Drizzle/Neon
- * implementation backed by lib/schema.ts when connecting PostgreSQL.
+ * Single store factory.
+ * Returns DrizzleOverlapStore (PostgreSQL) when DATABASE_URL is set,
+ * otherwise falls back to the local `.data/` JSON file store.
  */
-function createStore(): OverlapStore {
+export function createStore(): OverlapStore {
+  const databaseUrl = getDatabaseUrl();
+  if (databaseUrl) {
+    return createDrizzleStore(databaseUrl);
+  }
   return createFileStore();
 }
 
 export function getStore(): OverlapStore {
-  if (!storeInstance) {
-    storeInstance = createStore();
+  const key = getDatabaseUrl() ?? "file";
+  if (cachedStore?.key !== key) {
+    cachedStore = { key, store: createStore() };
   }
-  return storeInstance;
+  return cachedStore.store;
 }

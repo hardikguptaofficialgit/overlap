@@ -1,6 +1,14 @@
+import { eq, like } from "drizzle-orm";
+import { getDatabaseUrl, getDb } from "./db";
+import { rateLimits } from "./schema";
+
 export interface RateLimiterOptions {
   windowMs: number;
   maxRequests: number;
+}
+
+export interface PersistentRateLimiterOptions extends RateLimiterOptions {
+  namespace: string;
 }
 
 export interface RateLimitResult {
@@ -8,6 +16,43 @@ export interface RateLimitResult {
   remaining: number;
   resetAt: number;
   retryAfterSeconds: number;
+}
+
+function evaluateSlidingWindow(
+  existing: number[],
+  windowMs: number,
+  maxRequests: number,
+  now: number
+): { result: RateLimitResult; nextTimestamps: number[] } {
+  const cutoff = now - windowMs;
+  const active = existing.filter((timestamp) => timestamp > cutoff);
+
+  if (active.length >= maxRequests) {
+    const oldest = active[0] ?? now;
+    const resetAt = oldest + windowMs;
+    const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - now) / 1000));
+    return {
+      result: {
+        allowed: false,
+        remaining: 0,
+        resetAt,
+        retryAfterSeconds,
+      },
+      nextTimestamps: active,
+    };
+  }
+
+  const next = [...active, now];
+  const oldest = next[0] ?? now;
+  return {
+    result: {
+      allowed: true,
+      remaining: Math.max(0, maxRequests - next.length),
+      resetAt: oldest + windowMs,
+      retryAfterSeconds: 0,
+    },
+    nextTimestamps: next,
+  };
 }
 
 /**
@@ -21,35 +66,15 @@ export function createRateLimiter({
 
   return {
     check(key: string, now = Date.now()): RateLimitResult {
-      const cutoff = now - windowMs;
       const existing = buckets.get(key) ?? [];
-      const active = existing.filter((timestamp) => timestamp > cutoff);
-
-      if (active.length >= maxRequests) {
-        buckets.set(key, active);
-        const oldest = active[0] ?? now;
-        const resetAt = oldest + windowMs;
-        const retryAfterSeconds = Math.max(
-          1,
-          Math.ceil((resetAt - now) / 1000)
-        );
-        return {
-          allowed: false,
-          remaining: 0,
-          resetAt,
-          retryAfterSeconds,
-        };
-      }
-
-      const next = [...active, now];
-      buckets.set(key, next);
-      const oldest = next[0] ?? now;
-      return {
-        allowed: true,
-        remaining: Math.max(0, maxRequests - next.length),
-        resetAt: oldest + windowMs,
-        retryAfterSeconds: 0,
-      };
+      const { result, nextTimestamps } = evaluateSlidingWindow(
+        existing,
+        windowMs,
+        maxRequests,
+        now
+      );
+      buckets.set(key, nextTimestamps);
+      return result;
     },
 
     reset(key?: string) {
@@ -62,32 +87,119 @@ export function createRateLimiter({
   };
 }
 
+/**
+ * Sliding-window rate limiter that persists buckets in PostgreSQL (`rate_limits`)
+ * when DATABASE_URL is set, and falls back to the in-memory limiter locally.
+ */
+export function createPersistentRateLimiter({
+  namespace,
+  windowMs,
+  maxRequests,
+}: PersistentRateLimiterOptions) {
+  const memoryFallback = createRateLimiter({ windowMs, maxRequests });
+
+  return {
+    async check(
+      key: string,
+      now = Date.now(),
+      connectionString?: string
+    ): Promise<RateLimitResult> {
+      const databaseUrl = connectionString?.trim() || getDatabaseUrl();
+      if (!databaseUrl) {
+        return memoryFallback.check(key, now);
+      }
+
+      const db = getDb(databaseUrl);
+      const scopedKey = `${namespace}:${key}`;
+
+      return db.transaction(async (tx) => {
+        await tx
+          .insert(rateLimits)
+          .values({
+            key: scopedKey,
+            timestamps: [],
+            updatedAt: new Date(now),
+          })
+          .onConflictDoNothing({ target: rateLimits.key });
+
+        const [row] = await tx
+          .select()
+          .from(rateLimits)
+          .where(eq(rateLimits.key, scopedKey))
+          .for("update");
+
+        const existing = Array.isArray(row?.timestamps) ? row.timestamps : [];
+        const { result, nextTimestamps } = evaluateSlidingWindow(
+          existing,
+          windowMs,
+          maxRequests,
+          now
+        );
+
+        await tx
+          .update(rateLimits)
+          .set({
+            timestamps: nextTimestamps,
+            updatedAt: new Date(now),
+          })
+          .where(eq(rateLimits.key, scopedKey));
+
+        return result;
+      });
+    },
+
+    async reset(key?: string, connectionString?: string): Promise<void> {
+      const databaseUrl = connectionString?.trim() || getDatabaseUrl();
+      if (!databaseUrl) {
+        memoryFallback.reset(key);
+        return;
+      }
+
+      const db = getDb(databaseUrl);
+      if (key) {
+        await db
+          .delete(rateLimits)
+          .where(eq(rateLimits.key, `${namespace}:${key}`));
+      } else {
+        await db
+          .delete(rateLimits)
+          .where(like(rateLimits.key, `${namespace}:%`));
+      }
+    },
+  };
+}
+
 /** Shared rate limiter for POST /api/parse-cv (20 requests per 60s per user). */
-export const parseCvRateLimiter = createRateLimiter({
+export const parseCvRateLimiter = createPersistentRateLimiter({
+  namespace: "parse-cv",
   windowMs: 60_000,
   maxRequests: 20,
 });
 
 /** Shared rate limiter for POST /api/matches/refresh (20 requests per 60s per user). */
-export const matchesRefreshRateLimiter = createRateLimiter({
+export const matchesRefreshRateLimiter = createPersistentRateLimiter({
+  namespace: "matches-refresh",
   windowMs: 60_000,
   maxRequests: 20,
 });
 
-/** Shared rate limiter for POST /api/drafts/[id]/generate (30 requests per 60s per user). */
-export const draftRegenerateRateLimiter = createRateLimiter({
+/** Shared rate limiter for POST /api/drafts/[id]/generate and follow-ups (30 requests per 60s per user). */
+export const draftRegenerateRateLimiter = createPersistentRateLimiter({
+  namespace: "draft-regenerate",
   windowMs: 60_000,
   maxRequests: 30,
 });
 
 /** Shared rate limiter for GET /api/people/[id]/email-confidence (20 requests per 60s per user). */
-export const emailConfidenceRateLimiter = createRateLimiter({
+export const emailConfidenceRateLimiter = createPersistentRateLimiter({
+  namespace: "email-confidence",
   windowMs: 60_000,
   maxRequests: 20,
 });
 
 /** Shared rate limiter for POST /api/drafts/[id]/send (5 requests per 60s per user). */
-export const draftSendRateLimiter = createRateLimiter({
+export const draftSendRateLimiter = createPersistentRateLimiter({
+  namespace: "draft-send",
   windowMs: 60_000,
   maxRequests: 5,
 });

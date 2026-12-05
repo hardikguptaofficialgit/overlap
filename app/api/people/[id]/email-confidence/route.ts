@@ -13,7 +13,7 @@ export async function GET(
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
 
-  const limit = emailConfidenceRateLimiter.check(user.id);
+  const limit = await emailConfidenceRateLimiter.check(user.id);
   if (!limit.allowed) {
     return apiError(
       429,

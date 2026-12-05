@@ -47,7 +47,20 @@ Copy `.env.example` to `.env.local` (`.env*` is gitignored except `.env.example`
 
 - **Auth.js v5 (`lib/auth/index.ts`, `lib/auth/adapter.ts`)**: Uses JWT session cookies (`strategy: "jwt"`) paired with an Auth.js adapter (`@auth/drizzle-adapter` when `DATABASE_URL` is set, or file-backed JSON under `.data/auth/`).
 - **Defense in depth**: `proxy.ts` gates `/start`, `/matches`, `/background`, `/people`, `/companies`, `/emails`, `/track`, and `/api/*` (except `/api/auth/*`), redirecting unauthenticated page requests to `/sign-in` and returning `401` JSON on unauthenticated API requests. Every Server Component and Route Handler also enforces `requireUser()` / `requireApiUser()`.
-- **Strict user scoping**: Profiles, extracted facts, matches, drafts, and outreach board events are stored per `userId` under `.data/users/<userId>/` (gitignored), with a matching Drizzle PostgreSQL schema in `lib/schema.ts`.
+- **Strict user scoping**: Profiles, extracted facts, matches, drafts, and outreach board events are stored per `userId` under `.data/users/<userId>/` (gitignored) locally, or in PostgreSQL via `DrizzleOverlapStore` when `DATABASE_URL` is set (`lib/schema.ts`).
+
+## Production database
+
+When `DATABASE_URL` is set, Overlap persists Auth.js records (`user`, `account`, `session`, `verificationToken`), user data (`profiles`, `facts`, `matches`, `drafts`, `outreach_events`), and sliding-window rate limits (`rate_limits`) in PostgreSQL via Drizzle ORM (`pg` Pool, max 5 connections, lazy connect). The read-only startup/founder catalog (`data/startups.json`) is bundled and never writes to disk.
+
+- **Env vars**: Set `DATABASE_URL` (and optionally `TEST_DATABASE_URL` to run the Drizzle contract suite in `lib/store/contract.test.ts`).
+- **Apply migrations**:
+
+```bash
+npm run db:migrate
+```
+
+Both `db:generate` and `db:migrate` load `.env.local` automatically when present.
 
 ## Demo Flow
 
