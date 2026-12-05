@@ -170,10 +170,10 @@ export default function PeoplePage({
         </div>
 
         <Link
-          href="/background"
+          href="/matches"
           className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-sm font-medium"
         >
-          <span>Add background</span>
+          <span>View ranked matches</span>
           <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
         </Link>
       </header>
@@ -186,8 +186,11 @@ export default function PeoplePage({
           className="mt-0.5 shrink-0 text-[var(--text-primary)]"
         />
         <p>
-          Browse mode only — relevance ranking arrives once a background is
-          added.
+          Full directory — open{" "}
+          <Link href="/matches" className="font-semibold underline">
+            Matches
+          </Link>{" "}
+          for founders ranked by your background overlap.
         </p>
       </div>
 

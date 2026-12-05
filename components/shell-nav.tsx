@@ -4,18 +4,16 @@ import {
   Buildings,
   CheckSquareOffset,
   EnvelopeSimple,
-  FileText,
-  Users,
+  Intersect,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
-  { href: "/background", label: "Background", icon: FileText },
-  { href: "/people", label: "People", icon: Users },
+  { href: "/matches", label: "Matches", icon: Intersect },
   { href: "/companies", label: "Companies", icon: Buildings },
-  { href: "/emails", label: "Emails", icon: EnvelopeSimple },
-  { href: "/track", label: "Track", icon: CheckSquareOffset },
+  { href: "/emails", label: "Drafts", icon: EnvelopeSimple },
+  { href: "/track", label: "Board", icon: CheckSquareOffset },
 ] as const;
 
 /** Client navigation links that highlight the active Overlap route. */

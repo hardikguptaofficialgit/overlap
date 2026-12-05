@@ -222,6 +222,30 @@ export const routeIdSchema = z
   .max(100)
   .regex(/^[a-z0-9-]+$/i);
 
+export const matchesRefreshSchema = z
+  .object({
+    force: z.boolean().optional(),
+  })
+  .strict()
+  .optional()
+  .default({});
+
+export const draftCreateSchema = z.object({
+  personId: routeIdSchema,
+  subject: z.string().trim().max(300).optional().default(""),
+  body: z.string().max(10_000).optional().default(""),
+});
+
+export const draftUpdateSchema = z
+  .object({
+    subject: z.string().trim().max(300).optional(),
+    body: z.string().max(10_000).optional(),
+  })
+  .refine(
+    (data) => data.subject !== undefined || data.body !== undefined,
+    { message: "Provide subject or body to update." }
+  );
+
 export function parseBrowseParams(
   raw: Record<string, string | string[] | undefined>
 ) {

@@ -160,6 +160,7 @@ const EDUCATION_DICTIONARY: DictionaryEntry[] = [
   entry("NMIMS", ["NMIMS", "Narsee Monjee Institute of Management Studies"]),
   entry("Symbiosis", ["Symbiosis International University", "Symbiosis Institute of Technology", "SIBM Pune"]),
   entry("Christ University", ["Christ University"]),
+  entry("Wilson College, Mumbai", ["Wilson College, Mumbai", "Wilson College"]),
   entry("Amrita Vishwa Vidyapeetham", ["Amrita Vishwa Vidyapeetham", "Amrita University"]),
   entry("PSG College of Technology", ["PSG College of Technology", "PSG Tech"]),
   entry("SSN College of Engineering", ["SSN College of Engineering"]),
@@ -175,7 +176,7 @@ const EDUCATION_DICTIONARY: DictionaryEntry[] = [
   entry("MDI Gurgaon", ["MDI Gurgaon", "Management Development Institute"]),
   entry("SPJIMR", ["SPJIMR", "S. P. Jain Institute of Management and Research"]),
   entry("FMS Delhi", ["FMS Delhi", "Faculty of Management Studies Delhi"]),
-  entry("ISB Hyderabad", ["ISB Hyderabad", "Indian School of Business"]),
+  entry("ISB Hyderabad", ["ISB Hyderabad", "Indian School of Business", { term: "ISB", caseSensitive: true }]),
 
   // DU Colleges & Central Universities
   entry("University of Delhi", ["University of Delhi", "Delhi University"]),
@@ -226,6 +227,7 @@ const EDUCATION_DICTIONARY: DictionaryEntry[] = [
   entry("University of Washington", ["University of Washington"]),
   entry("UT Austin", ["UT Austin", "University of Texas at Austin"]),
   entry("London School of Economics", ["London School of Economics", { term: "LSE", caseSensitive: true }]),
+  entry("McGill University", ["McGill University", "McGill"]),
 ];
 
 /** ~125 tech and product skills with case-insensitive, word-boundary safe aliases. */
@@ -846,3 +848,54 @@ export const FACT_KINDS: FactKind[] = [
 ];
 
 export const SKILL_DICTIONARY_COUNT = SKILL_DICTIONARY.length;
+
+function normalizeAliasKey(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[.,()'"’`-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Resolves a school/university string to its canonical dictionary name when known. */
+export function canonicalizeEducation(raw: string): string {
+  const cleaned = cleanFactValue(raw);
+  if (!cleaned) return "";
+  for (const edu of EDUCATION_DICTIONARY) {
+    if (edu.canonical === "MIT" && /manipal\s+institute/i.test(cleaned)) {
+      continue;
+    }
+    if (matchesAnyPattern(cleaned, edu.patterns)) {
+      return edu.canonical.toLowerCase();
+    }
+  }
+  return normalizeAliasKey(cleaned.replace(/,\s*[a-z\s]+$/i, ""));
+}
+
+/** Resolves a city name to its canonical lowercase name (alias-aware). */
+export function canonicalizeCity(raw: string): string {
+  const cleaned = cleanFactValue(raw);
+  if (!cleaned) return "";
+  for (const city of CITY_DICTIONARY) {
+    if (matchesAnyPattern(cleaned, city.patterns)) {
+      if (city.canonical === "New Delhi") return "delhi";
+      return city.canonical.toLowerCase();
+    }
+  }
+  return normalizeAliasKey(cleaned);
+}
+
+/** Returns word-boundary patterns for a skill, reusing SKILL_DICTIONARY aliases when known. */
+export function getSkillPatterns(skillName: string): RegExp[] {
+  const cleaned = cleanFactValue(skillName);
+  if (!cleaned) return [];
+  for (const skill of SKILL_DICTIONARY) {
+    if (
+      skill.canonical.toLowerCase() === cleaned.toLowerCase() ||
+      matchesAnyPattern(cleaned, skill.patterns)
+    ) {
+      return skill.patterns;
+    }
+  }
+  return [boundaryPattern(cleaned, cleaned.length <= 2)];
+}

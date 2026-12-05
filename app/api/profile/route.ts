@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
 import { FACT_KINDS, cleanFactValue } from "@/lib/extract";
+import { recomputeAndSaveMatchesForUser } from "@/lib/matches-service";
 import { getStore } from "@/lib/store";
 import type { Fact, FactKind, FactSource, Profile } from "@/lib/types";
 import { profilePutSchema } from "@/lib/validation";
@@ -149,5 +150,11 @@ export async function PUT(request: Request) {
     store.replaceProfileFacts(user.id, savedFacts),
   ]);
 
-  return Response.json({ profile, facts: savedFacts });
+  const matches = await recomputeAndSaveMatchesForUser(user.id, store);
+
+  return Response.json({
+    profile,
+    facts: savedFacts,
+    matchCount: matches.length,
+  });
 }

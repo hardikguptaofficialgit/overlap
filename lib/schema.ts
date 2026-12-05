@@ -16,6 +16,7 @@ import type {
   EducationEntry,
   EmailConfidence,
   ExperienceEntry,
+  MatchReason,
   OutreachEventStatus,
 } from "./types";
 
@@ -184,7 +185,7 @@ export const matches = pgTable(
       .notNull()
       .references(() => companies.id, { onDelete: "cascade" }),
     score: doublePrecision("score").notNull(),
-    reasons: jsonb("reasons").$type<string[]>().notNull().default([]),
+    reasons: jsonb("reasons").$type<MatchReason[]>().notNull().default([]),
     sharedPoints: jsonb("shared_points").$type<string[]>().notNull().default([]),
     computedAt: timestamp("computed_at", { withTimezone: true })
       .notNull()

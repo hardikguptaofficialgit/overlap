@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test lib/extract.test.ts lib/store/store.test.ts lib/auth/adapter.test.ts lib/guards/send-guard.test.ts lib/rate-limit.test.ts lib/validation.test.ts",
+    "test": "tsx --test lib/extract.test.ts lib/match.test.ts lib/store/store.test.ts lib/auth/adapter.test.ts lib/guards/send-guard.test.ts lib/rate-limit.test.ts lib/validation.test.ts",
     "validate:data": "node scripts/validate-data.ts"
   },
   "dependencies": {

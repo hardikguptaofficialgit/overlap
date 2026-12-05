@@ -4,6 +4,7 @@ import {
   Briefcase,
   Buildings,
   GraduationCap,
+  Intersect,
   LinkSimple,
   MapPin,
   Sparkle,
@@ -12,10 +13,14 @@ import {
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { DraftEmailButton } from "@/components/ui/draft-email-button";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
+import { OverlapChip } from "@/components/ui/overlap-chip";
 import { UnverifiedNotice } from "@/components/ui/unverified-notice";
 import { requireUser } from "@/lib/auth/session";
+import { matchPerson } from "@/lib/match";
 import { getStore } from "@/lib/store";
 import { routeIdSchema } from "@/lib/validation";
 
@@ -29,19 +34,38 @@ async function PersonProfileContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
-  await requireUser(`/people/${id}`);
+  const user = await requireUser(`/people/${id}`);
   const validId = routeIdSchema.safeParse(id);
   if (!validId.success) {
     notFound();
   }
-  const record = await getStore().getPerson(validId.data);
+  const store = getStore();
+  const record = await store.getPerson(validId.data);
 
   if (!record) {
     notFound();
   }
 
   const { person, company } = record;
+  const [profile, allFacts] = await Promise.all([
+    store.getProfile(user.id),
+    store.listFacts(user.id),
+  ]);
+  const profileFacts = allFacts.filter(
+    (fact) => fact.personId === null && fact.companyId === null
+  );
+  const hasProfile = Boolean(profile) || profileFacts.length > 0;
+  const matchResult = hasProfile
+    ? matchPerson(
+        {
+          facts: profileFacts,
+          targetSectors: profile?.targetSectors ?? [],
+        },
+        record
+      )
+    : null;
 
   return (
     <div className="space-y-6">
@@ -90,16 +114,71 @@ async function PersonProfileContent({
             </div>
           </div>
 
-          <a
-            href={company.website}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold"
-          >
-            <span>Company site</span>
-            <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <DraftEmailButton personId={person.id} />
+            <a
+              href={company.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+            >
+              <span>Company site</span>
+              <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
+            </a>
+          </div>
         </div>
+      </section>
+
+      <section className="clay-card space-y-4 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight">
+            <Intersect size={18} weight="bold" aria-hidden="true" />
+            <span>Overlap with your background</span>
+          </h2>
+          {matchResult ? (
+            <span className="clay-pill px-3 py-1 font-mono text-xs font-semibold text-[var(--text-secondary)]">
+              {matchResult.score} pts
+            </span>
+          ) : null}
+        </div>
+
+        {!hasProfile ? (
+          <div className="clay-card-soft flex flex-wrap items-center justify-between gap-3 p-4">
+            <p className="text-sm text-[var(--text-secondary)]">
+              Add your background to see how you overlap with {person.name}.
+            </p>
+            <Link
+              href="/start"
+              className="clay-btn-primary clay-focus inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+            >
+              <span>Add background</span>
+              <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
+            </Link>
+          </div>
+        ) : matchResult && matchResult.reasons.length > 0 ? (
+          <ul className="space-y-2.5">
+            {matchResult.reasons.map((reason, idx) => (
+              <li
+                key={`${reason.kind}-${reason.personFact}-${idx}`}
+                className="clay-card-soft flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <OverlapChip reason={reason} />
+                  <span className="font-mono text-xs text-[var(--text-muted)]">
+                    +{reason.weight} pts
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {reason.source}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="clay-inset px-4 py-3 text-sm text-[var(--text-muted)]">
+            No direct overlap found with your current background.
+          </p>
+        )}
       </section>
 
       <section className="clay-card space-y-4 p-6">
@@ -262,11 +341,11 @@ export default function PersonProfilePage({
   return (
     <div className="space-y-6">
       <Link
-        href="/people"
+        href="/matches"
         className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
       >
         <ArrowLeft size={14} weight="bold" aria-hidden="true" />
-        <span>Back to People</span>
+        <span>Back to Matches</span>
       </Link>
 
       <Suspense

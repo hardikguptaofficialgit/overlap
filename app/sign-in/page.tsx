@@ -11,12 +11,12 @@ function readParam(params: RawSearchParams, key: string): string | undefined {
 }
 
 function sanitizeCallbackUrl(raw?: string): string {
-  if (!raw) return "/background";
+  if (!raw) return "/start";
   const trimmed = raw.trim();
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
     return trimmed;
   }
-  return "/background";
+  return "/start";
 }
 
 async function SignInLoader({

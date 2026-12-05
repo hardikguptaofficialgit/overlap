@@ -67,3 +67,9 @@ export const parseCvRateLimiter = createRateLimiter({
   windowMs: 60_000,
   maxRequests: 20,
 });
+
+/** Shared rate limiter for POST /api/matches/refresh (20 requests per 60s per user). */
+export const matchesRefreshRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+});

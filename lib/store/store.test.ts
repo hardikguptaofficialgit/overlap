@@ -55,9 +55,18 @@ describe("FileOverlapStore per-user isolation", () => {
         userId: userA,
         personId: "founder-1",
         companyId: "company-1",
-        score: 0.9,
-        reasons: ["Shared city"],
-        sharedPoints: ["Bengaluru"],
+        score: 15,
+        reasons: [
+          {
+            kind: "location",
+            userFact: "Bengaluru",
+            personFact: "Bengaluru",
+            label: "Same city: Bengaluru",
+            weight: 15,
+            source: "Your profile: Bengaluru · Public info: company site (https://example.com)",
+          },
+        ],
+        sharedPoints: ["Same city: Bengaluru"],
         computedAt: now,
       },
     ]);

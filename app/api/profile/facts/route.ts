@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
+import { recomputeAndSaveMatchesForUser } from "@/lib/matches-service";
 import { getStore } from "@/lib/store";
 import type { Fact } from "@/lib/types";
 import { parseFactActionPayload } from "@/lib/validation";
@@ -39,6 +40,7 @@ async function syncProfileDerivedFields(userId: string, profileFacts: Fact[]) {
     targetCities,
     updatedAt: new Date().toISOString(),
   });
+  await recomputeAndSaveMatchesForUser(userId, store);
 }
 
 export async function POST(request: Request) {

@@ -94,13 +94,30 @@ export interface Profile {
   updatedAt: string;
 }
 
+export type MatchReasonKind =
+  | "education"
+  | "company"
+  | "skill"
+  | "location"
+  | "interest"
+  | "sector";
+
+export interface MatchReason {
+  kind: MatchReasonKind;
+  userFact: string;
+  personFact: string;
+  label: string;
+  weight: number;
+  source: string;
+}
+
 export interface Match {
   id: string;
   userId: string;
   personId: string;
   companyId: string;
   score: number;
-  reasons: string[];
+  reasons: MatchReason[];
   sharedPoints: string[];
   computedAt: string;
 }

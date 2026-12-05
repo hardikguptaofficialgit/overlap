@@ -10,14 +10,14 @@ import Link from "next/link";
 const WORKFLOW_STEPS = [
   {
     title: "Add background",
-    description: "Drop in your CV and a few honest notes about what you want to build.",
-    href: "/background",
+    description: "Drop in your CV and answer three quick questions about what you want to build.",
+    href: "/start",
     icon: FileText,
   },
   {
     title: "Spot overlap",
     description: "Review founders at Indian startups ranked by real shared context.",
-    href: "/people",
+    href: "/matches",
     icon: Users,
   },
   {
@@ -48,7 +48,7 @@ export default function HomePage() {
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link
-            href="/background"
+            href="/start"
             className="clay-btn-primary clay-focus inline-flex items-center gap-2.5 px-6 py-3 text-sm font-semibold"
           >
             <span>Add your background</span>
@@ -56,10 +56,10 @@ export default function HomePage() {
           </Link>
 
           <Link
-            href="/people"
+            href="/matches"
             className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-5 py-3 text-sm font-medium"
           >
-            <span>Preview ranked founders</span>
+            <span>View matches</span>
           </Link>
         </div>
       </section>

@@ -49,6 +49,10 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   matcher: [
+    "/start",
+    "/start/:path*",
+    "/matches",
+    "/matches/:path*",
     "/background",
     "/background/:path*",
     "/people",

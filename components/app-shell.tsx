@@ -1,5 +1,6 @@
 import { Intersect } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ShellNav } from "./shell-nav";
@@ -19,6 +20,7 @@ function NavFallback({ variant }: { variant: "desktop" | "mobile" }) {
 }
 
 async function UserMenuLoader() {
+  await connection();
   const user = await getCurrentUser();
   return <UserMenu user={user} />;
 }
