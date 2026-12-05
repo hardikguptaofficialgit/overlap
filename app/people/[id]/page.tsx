@@ -15,7 +15,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { UnverifiedNotice } from "@/components/ui/unverified-notice";
+import { requireUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
+import { routeIdSchema } from "@/lib/validation";
 
 export async function generateStaticParams() {
   const people = await getStore().listPeople();
@@ -28,7 +30,12 @@ async function PersonProfileContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const record = await getStore().getPerson(id);
+  await requireUser(`/people/${id}`);
+  const validId = routeIdSchema.safeParse(id);
+  if (!validId.success) {
+    notFound();
+  }
+  const record = await getStore().getPerson(validId.data);
 
   if (!record) {
     notFound();

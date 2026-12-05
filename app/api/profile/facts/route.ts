@@ -1,20 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { FACT_KINDS, cleanFactValue } from "@/lib/extract";
+import { apiError } from "@/lib/api-error";
+import { requireApiUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
-import type { Fact, FactKind, FactSource } from "@/lib/types";
+import type { Fact } from "@/lib/types";
+import { parseFactActionPayload } from "@/lib/validation";
 
-const VALID_KINDS = new Set<string>(FACT_KINDS);
-const VALID_SOURCES = new Set<string>(["cv", "answer", "manual"]);
-
-async function listProfileFacts() {
+async function listProfileFacts(userId: string) {
   const store = getStore();
-  const all = await store.listFacts();
+  const all = await store.listFacts(userId);
   return all.filter((fact) => fact.personId === null && fact.companyId === null);
 }
 
-async function syncProfileDerivedFields(profileFacts: Fact[]) {
+async function syncProfileDerivedFields(userId: string, profileFacts: Fact[]) {
   const store = getStore();
-  const profile = await store.getProfile();
+  const profile = await store.getProfile(userId);
   if (!profile) return;
 
   const skills = profileFacts
@@ -34,7 +33,7 @@ async function syncProfileDerivedFields(profileFacts: Fact[]) {
     )
   );
 
-  await store.saveProfile({
+  await store.saveProfile(userId, {
     ...profile,
     skills,
     targetCities,
@@ -43,53 +42,31 @@ async function syncProfileDerivedFields(profileFacts: Fact[]) {
 }
 
 export async function POST(request: Request) {
+  const { user, errorResponse } = await requireApiUser();
+  if (errorResponse) return errorResponse;
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return apiError(400, "INVALID_JSON", "Invalid JSON body.");
   }
 
-  if (typeof rawBody !== "object" || rawBody === null) {
-    return Response.json(
-      { error: "Request body must be a JSON object." },
-      { status: 400 }
-    );
+  const parsed = parseFactActionPayload(rawBody);
+  if (!parsed.success) {
+    return apiError(400, "VALIDATION_ERROR", parsed.message);
   }
 
-  const body = rawBody as Record<string, unknown>;
-  const action =
-    typeof body.action === "string" ? body.action.toLowerCase() : "add";
   const store = getStore();
+  const payload = parsed.data;
 
-  if (action === "add") {
-    const rawKind = body.kind ?? body.label ?? "other";
-    if (typeof rawKind !== "string" || !VALID_KINDS.has(rawKind)) {
-      return Response.json(
-        { error: "Invalid fact kind." },
-        { status: 400 }
-      );
-    }
-    const kind = rawKind as FactKind;
-    const value =
-      typeof body.value === "string" ? cleanFactValue(body.value) : "";
-    if (value.length < 2) {
-      return Response.json(
-        { error: "Fact value must be at least 2 characters." },
-        { status: 400 }
-      );
-    }
-
-    const source: FactSource =
-      typeof body.source === "string" && VALID_SOURCES.has(body.source)
-        ? (body.source as FactSource)
-        : "manual";
-
-    const existing = await listProfileFacts();
+  if (payload.action === "add") {
+    const kind = payload.kind ?? payload.label ?? "other";
+    const existing = await listProfileFacts(user.id);
     const duplicate = existing.find(
       (fact) =>
         fact.label === kind &&
-        fact.value.toLowerCase() === value.toLowerCase()
+        fact.value.toLowerCase() === payload.value.toLowerCase()
     );
     if (duplicate) {
       return Response.json({ fact: duplicate, facts: existing });
@@ -97,84 +74,50 @@ export async function POST(request: Request) {
 
     const fact: Fact = {
       id: randomUUID(),
+      userId: user.id,
       personId: null,
       companyId: null,
       label: kind,
-      value,
-      source,
+      value: payload.value,
+      source: payload.source,
       verified: true,
       createdAt: new Date().toISOString(),
     };
 
-    await store.saveFact(fact);
-    const updatedFacts = await listProfileFacts();
-    await syncProfileDerivedFields(updatedFacts);
+    await store.saveFact(user.id, fact);
+    const updatedFacts = await listProfileFacts(user.id);
+    await syncProfileDerivedFields(user.id, updatedFacts);
     return Response.json({ fact, facts: updatedFacts }, { status: 201 });
   }
 
-  if (action === "edit" || action === "update") {
-    const id = typeof body.id === "string" ? body.id.trim() : "";
-    if (!id) {
-      return Response.json({ error: "Fact id is required." }, { status: 400 });
-    }
-
-    const existing = await listProfileFacts();
-    const target = existing.find((fact) => fact.id === id);
+  if (payload.action === "edit") {
+    const existing = await listProfileFacts(user.id);
+    const target = existing.find((fact) => fact.id === payload.id);
     if (!target) {
-      return Response.json({ error: "Fact not found." }, { status: 404 });
-    }
-
-    const rawKind = body.kind ?? body.label;
-    let nextLabel = target.label;
-    if (rawKind !== undefined) {
-      if (typeof rawKind !== "string" || !VALID_KINDS.has(rawKind)) {
-        return Response.json({ error: "Invalid fact kind." }, { status: 400 });
-      }
-      nextLabel = rawKind;
-    }
-
-    const value =
-      typeof body.value === "string" ? cleanFactValue(body.value) : "";
-    if (value.length < 2) {
-      return Response.json(
-        { error: "Fact value must be at least 2 characters." },
-        { status: 400 }
-      );
+      return apiError(404, "NOT_FOUND", "Fact not found.");
     }
 
     const updated: Fact = {
       ...target,
-      label: nextLabel,
-      value,
+      label: payload.kind ?? payload.label ?? target.label,
+      value: payload.value,
       verified: true,
     };
 
-    await store.saveFact(updated);
-    const updatedFacts = await listProfileFacts();
-    await syncProfileDerivedFields(updatedFacts);
+    await store.saveFact(user.id, updated);
+    const updatedFacts = await listProfileFacts(user.id);
+    await syncProfileDerivedFields(user.id, updatedFacts);
     return Response.json({ fact: updated, facts: updatedFacts });
   }
 
-  if (action === "remove" || action === "delete") {
-    const id = typeof body.id === "string" ? body.id.trim() : "";
-    if (!id) {
-      return Response.json({ error: "Fact id is required." }, { status: 400 });
-    }
-
-    const existing = await listProfileFacts();
-    const target = existing.find((fact) => fact.id === id);
-    if (!target) {
-      return Response.json({ error: "Fact not found." }, { status: 404 });
-    }
-
-    await store.deleteFact(id);
-    const updatedFacts = await listProfileFacts();
-    await syncProfileDerivedFields(updatedFacts);
-    return Response.json({ deletedId: id, facts: updatedFacts });
+  const existing = await listProfileFacts(user.id);
+  const target = existing.find((fact) => fact.id === payload.id);
+  if (!target) {
+    return apiError(404, "NOT_FOUND", "Fact not found.");
   }
 
-  return Response.json(
-    { error: `Unsupported action "${action}".` },
-    { status: 400 }
-  );
+  await store.deleteFact(user.id, payload.id);
+  const updatedFacts = await listProfileFacts(user.id);
+  await syncProfileDerivedFields(user.id, updatedFacts);
+  return Response.json({ deletedId: payload.id, facts: updatedFacts });
 }

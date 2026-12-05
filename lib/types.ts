@@ -67,6 +67,7 @@ export interface ProfileAnswers {
 
 export interface Fact {
   id: string;
+  userId: string;
   personId: string | null;
   companyId: string | null;
   label: string;
@@ -78,6 +79,7 @@ export interface Fact {
 
 export interface Profile {
   id: string;
+  userId: string;
   name: string;
   email: string | null;
   headline: string;
@@ -94,6 +96,7 @@ export interface Profile {
 
 export interface Match {
   id: string;
+  userId: string;
   personId: string;
   companyId: string;
   score: number;
@@ -106,6 +109,7 @@ export type DraftStatus = "draft" | "approved" | "sent";
 
 export interface Draft {
   id: string;
+  userId: string;
   personId: string;
   companyId: string;
   subject: string;
@@ -124,6 +128,7 @@ export type OutreachEventStatus =
 
 export interface OutreachEvent {
   id: string;
+  userId: string;
   draftId: string | null;
   personId: string;
   companyId: string;

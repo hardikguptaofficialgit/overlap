@@ -14,7 +14,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { UnverifiedNotice } from "@/components/ui/unverified-notice";
+import { requireUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
+import { routeIdSchema } from "@/lib/validation";
 
 export async function generateStaticParams() {
   const companies = await getStore().listCompanies();
@@ -27,7 +29,12 @@ async function CompanyDetailContent({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const record = await getStore().getCompanyWithFounders(id);
+  await requireUser(`/companies/${id}`);
+  const validId = routeIdSchema.safeParse(id);
+  if (!validId.success) {
+    notFound();
+  }
+  const record = await getStore().getCompanyWithFounders(validId.data);
 
   if (!record) {
     notFound();

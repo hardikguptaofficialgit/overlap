@@ -2,15 +2,17 @@ import { NotePencil } from "@phosphor-icons/react/ssr";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BackgroundWorkbench } from "@/components/background-workbench";
+import { requireUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
 
 async function BackgroundLoader() {
   await connection();
+  const user = await requireUser("/background");
   const store = getStore();
   const [sectors, profile, allFacts] = await Promise.all([
     store.listSectors(),
-    store.getProfile(),
-    store.listFacts(),
+    store.getProfile(user.id),
+    store.listFacts(user.id),
   ]);
 
   const profileFacts = allFacts.filter(
@@ -22,6 +24,8 @@ async function BackgroundLoader() {
       sectors={sectors}
       initialProfile={profile}
       initialFacts={profileFacts}
+      defaultName={user.name ?? ""}
+      defaultEmail={user.email ?? ""}
     />
   );
 }

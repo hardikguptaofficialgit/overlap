@@ -2,8 +2,6 @@
 
 Overlap is a cold-emailing tool for reaching out to founders at Indian startups you would want to work at, built around genuine shared background and context. This project is a take-home build and is not a Mapped clone.
 
-Milestone 1 includes the Next.js App Router scaffold, claymorphism design system (light and `#000` dark mode), shared shell, and placeholder routes (`/`, `/background`, `/people`, `/people/[id]`, `/emails`, `/track`).
-
 ## Getting Started
 
 Install dependencies:
@@ -12,7 +10,7 @@ Install dependencies:
 npm install
 ```
 
-Run the development server:
+Run the development server (works with zero environment variables set):
 
 ```bash
 npm run dev
@@ -24,19 +22,56 @@ Build for production:
 npm run build
 ```
 
-## Data
+## Authentication & Session Strategy
 
-`data/startups.json` contains a sample of 45 India-based startups and their founders compiled from public knowledge. Every founder record is flagged `"verified": false`, and no email addresses are stored (`"email": null`, `"emailConfidence": "unknown"`). Verify details directly on each company's site before any outreach.
+Overlap uses **Auth.js v5** (`next-auth@beta`) with optional Google and GitHub OAuth providers, plus a local-only dev sign-in option for testing.
 
-Runtime user state (profile, facts, matches, drafts, outreach events) is stored locally as JSON under `.data/` (gitignored), with a Drizzle PostgreSQL schema ready in `lib/schema.ts` for future Neon integration.
+### Providers & Environment Variables
 
-To extend `data/startups.json`, add a startup entry with unique slug IDs for the company and each founder, link every founder via `"companyId"`, keep `"verified": false` and `"email": null` for unverified records, update `meta.count`, and validate with:
+Copy `.env.example` to `.env.local` (`.env*` is gitignored except `.env.example`):
+
+1. **Generate `AUTH_SECRET`**:
+   ```bash
+   npx auth secret
+   # or:
+   openssl rand -base64 32
+   ```
+2. **Google OAuth** (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`):
+   - Open Google Cloud Console → **APIs & Services** → **Credentials** → **Create Credentials** → **OAuth client ID** (Web application).
+   - Add authorized redirect URIs:
+     - Local: `http://localhost:3000/api/auth/callback/google`
+     - Production: `https://<your-vercel-domain>/api/auth/callback/google`
+3. **GitHub OAuth** (`AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`):
+   - Open GitHub **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**.
+   - Set Authorization callback URL:
+     - Local: `http://localhost:3000/api/auth/callback/github`
+     - Production: `https://<your-vercel-domain>/api/auth/callback/github`
+
+Providers are only registered and shown on `/sign-in` when both their ID and secret env vars are set. When none are set, `/sign-in` displays a calm notice and the app continues to build and run cleanly.
+
+### Dev-Only Sign-In (`ALLOW_DEV_LOGIN`)
+
+For local testing without OAuth credentials, set `ALLOW_DEV_LOGIN=true` and `AUTH_SECRET` in your shell or `.env.local`. This registers an email-only **Dev sign-in** Credentials provider **only when `NODE_ENV !== "production"` AND `ALLOW_DEV_LOGIN === "true"`** — it cannot be enabled in production builds/runtime (`next start`).
+
+### Session & Adapter Architecture
+
+- **JWT session cookie + Adapter persistence**: Overlap configures `session: { strategy: "jwt" }` in `lib/auth/index.ts` while still passing the Auth.js adapter (`lib/auth/adapter.ts`) to persist OAuth users and linked accounts. Using JWT session cookies allows `proxy.ts` (Next 16 route guard) to validate sessions without database queries on every request and is required by Auth.js v5 for the dev Credentials provider.
+- **Adapter factory (`lib/auth/adapter.ts`)**: `getAuthAdapter()` returns `@auth/drizzle-adapter` backed by PostgreSQL tables in `lib/schema.ts` (`user`, `account`, `session`, `verificationToken`) when `DATABASE_URL` is set, and a file-backed Auth.js adapter storing JSON under `.data/auth/` otherwise.
+- **Route protection & defense in depth**: `proxy.ts` protects `/background`, `/people`, `/companies`, `/emails`, `/track`, and `/api/*` (except `/api/auth/*`), redirecting unauthenticated pages to `/sign-in?callbackUrl=...` and returning `401` JSON on unauthenticated API calls. Every protected Server Component and API Route Handler also enforces `requireUser()` / `requireApiUser()` from `lib/auth/session.ts`.
+
+## Data & Per-User Scoping
+
+`data/startups.json` contains a global, read-only sample of 45 India-based startups and their founders compiled from public knowledge. Every founder record is flagged `"verified": false`, and no email addresses are stored (`"email": null`, `"emailConfidence": "unknown"`). Verify details directly on each company's site before any outreach.
+
+Runtime user state (profile, facts, matches, drafts, outreach events) is strictly scoped by `userId` and stored locally under `.data/users/<userId>/` (gitignored), with a Drizzle PostgreSQL schema in `lib/schema.ts` (with foreign keys to `user.id` and `onDelete: "cascade"`) ready for Neon/PostgreSQL.
+
+Validate the startup dataset:
 
 ```bash
 npm run validate:data
 ```
 
-Run extraction unit tests:
+Run unit tests:
 
 ```bash
 npm test
@@ -44,13 +79,9 @@ npm test
 
 ## Background Flow & CV Parsing
 
-The `/background` page lets you build a single-user demo profile without external AI APIs or API keys:
+The `/background` page lets each signed-in user build their own profile without external AI APIs:
 
-1. **Upload a PDF or paste CV text** (or click **Try sample CV** to load a fictional student profile). `POST /api/parse-cv` accepts `.pdf` uploads up to 4 MB and extracts plain text in memory using `unpdf`. **Uploaded CV PDF files are never stored on disk or in the database** — only the extracted plain text and structured facts are returned.
+1. **Upload a PDF or paste CV text** (or click **Try sample CV** to load a fictional student profile). `POST /api/parse-cv` is rate-limited per user, validates inputs with Zod, accepts `.pdf` uploads up to 4 MB, and extracts plain text in memory using `unpdf`. **Uploaded CV PDF files are never stored on disk or in the database** — only the extracted plain text and structured facts are returned.
 2. **Add short-answer context** (hometown, college city, outside-class activities, interests, and target startup sectors from `data/startups.json`).
-3. **Deterministic extraction**: `lib/extract.ts` runs rule-based and dictionary-based extraction (education institutions, experience/startup companies, ~125 boundary-safe tech/product skills, locations, and interests) with zero network or LLM calls.
-4. **Review & persist**: Edit facts inline, remove items, or add custom facts in the **What we read** panel. Saving calls `PUT /api/profile` (and individual chip edits/adds/removals after saving use `POST /api/profile/facts`), persisting the demo profile and facts under `.data/profile.json` and `.data/facts.json` so reloads keep your state.
-
-## Environment Variables & Secrets
-
-Future milestones will introduce environment variables (for example, database URLs or email provider keys). Keep all `.env*` files, API keys, and secrets out of git — `.env*` is ignored in `.gitignore`.
+3. **Deterministic extraction**: `lib/extract.ts` runs rule-based and dictionary-based extraction with zero network or LLM calls.
+4. **Review & persist**: Edit facts inline, remove items, or add custom facts in the **What we read** panel. Saving calls `PUT /api/profile` (and chip edits/adds/removals use `POST /api/profile/facts`), persisting data under `.data/users/<userId>/`.

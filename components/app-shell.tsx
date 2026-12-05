@@ -1,8 +1,10 @@
 import { Intersect } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { getCurrentUser } from "@/lib/auth/session";
 import { ShellNav } from "./shell-nav";
 import { ThemeToggle } from "./theme-toggle";
+import { UserMenu } from "./user-menu";
 
 function NavFallback({ variant }: { variant: "desktop" | "mobile" }) {
   if (variant === "desktop") {
@@ -16,15 +18,29 @@ function NavFallback({ variant }: { variant: "desktop" | "mobile" }) {
   return <div aria-hidden="true" className="flex md:hidden h-10 px-4 pb-3" />;
 }
 
-/** Shared navigation shell for Overlap routes with persistent theme toggle. */
+async function UserMenuLoader() {
+  const user = await getCurrentUser();
+  return <UserMenu user={user} />;
+}
+
+function UserMenuFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="clay-pill h-10 w-20 shrink-0 bg-[var(--bg-surface-soft)]"
+    />
+  );
+}
+
+/** Shared navigation shell for Overlap routes with persistent theme toggle and user menu. */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-[var(--border-clay)] bg-[var(--bg-page)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3.5 sm:gap-4 sm:px-6">
           <Link
             href="/"
-            className="clay-focus inline-flex items-center gap-2.5 rounded-full px-1 py-0.5"
+            className="clay-focus inline-flex shrink-0 items-center gap-2.5 rounded-full px-1 py-0.5"
           >
             <span className="clay-chip-sage inline-flex h-9 w-9 items-center justify-center">
               <Intersect size={20} weight="bold" aria-hidden="true" />
@@ -36,7 +52,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ShellNav variant="desktop" />
           </Suspense>
 
-          <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-2">
+            <Suspense fallback={<UserMenuFallback />}>
+              <UserMenuLoader />
+            </Suspense>
+            <ThemeToggle />
+          </div>
         </div>
 
         <Suspense fallback={<NavFallback variant="mobile" />}>

@@ -7,21 +7,26 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test lib/extract.test.ts",
+    "test": "tsx --test lib/extract.test.ts lib/store/store.test.ts lib/auth/adapter.test.ts lib/guards/send-guard.test.ts lib/rate-limit.test.ts lib/validation.test.ts",
     "validate:data": "node scripts/validate-data.ts"
   },
   "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.3",
     "@phosphor-icons/react": "^2.1.10",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.0",
+    "next-auth": "^5.0.0-beta.32",
     "next-themes": "^0.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "unpdf": "^2.2.3"
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

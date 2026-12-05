@@ -1,0 +1,143 @@
+"use client";
+
+import { CaretDown, SignIn, SignOut } from "@phosphor-icons/react";
+import Link from "next/link";
+import { signOut } from "next-auth/react";
+import { useEffect, useRef, useState } from "react";
+import type { SessionUser } from "@/lib/auth/session";
+
+function getInitials(user: SessionUser): string {
+  const source = user.name?.trim() || user.email?.trim() || "U";
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+export function UserMenu({ user }: { user: SessionUser | null }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const signOutBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [open]);
+
+  if (!user) {
+    return (
+      <Link
+        href="/sign-in"
+        className="clay-btn-secondary clay-focus inline-flex h-10 shrink-0 items-center gap-2 px-3.5 text-sm font-medium"
+      >
+        <SignIn size={17} weight="duotone" aria-hidden="true" />
+        <span>Sign in</span>
+      </Link>
+    );
+  }
+
+  const displayName = user.name?.trim() || user.email?.trim() || "Account";
+  const initials = getInitials(user);
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-controls="user-menu-panel"
+        aria-label={`Account menu for ${displayName}`}
+        onClick={() => {
+          setOpen((prev) => {
+            const next = !prev;
+            if (next) {
+              requestAnimationFrame(() => signOutBtnRef.current?.focus());
+            }
+            return next;
+          });
+        }}
+        className="clay-btn-secondary clay-focus inline-flex h-10 cursor-pointer items-center gap-2 px-2.5 sm:px-3 text-sm font-medium"
+      >
+        {user.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={user.image}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="h-6 w-6 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="clay-chip-lilac inline-flex h-6 w-6 shrink-0 items-center justify-center text-[11px] font-semibold"
+          >
+            {initials}
+          </span>
+        )}
+        <span className="hidden max-w-[112px] truncate sm:inline">
+          {displayName}
+        </span>
+        <CaretDown size={13} weight="bold" aria-hidden="true" />
+      </button>
+
+      {open ? (
+        <div
+          id="user-menu-panel"
+          role="menu"
+          aria-label="Account menu"
+          className="clay-card absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] space-y-2.5 p-3"
+        >
+          <div className="clay-inset space-y-0.5 px-3 py-2">
+            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+              {user.name || "Signed in"}
+            </p>
+            {user.email ? (
+              <p className="truncate text-xs text-[var(--text-muted)]">
+                {user.email}
+              </p>
+            ) : null}
+          </div>
+
+          <button
+            ref={signOutBtnRef}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              void signOut({ callbackUrl: "/" });
+            }}
+            className="clay-btn-secondary clay-focus flex w-full cursor-pointer items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold"
+          >
+            <SignOut size={15} weight="bold" aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

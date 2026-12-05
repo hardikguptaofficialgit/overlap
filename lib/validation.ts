@@ -1,0 +1,241 @@
+import { z } from "zod";
+import { FACT_KINDS, cleanFactValue } from "./extract";
+
+export const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB
+export const MAX_CV_TEXT_CHARS = 200_000;
+export const ALLOWED_PDF_MIMES = new Set([
+  "application/pdf",
+  "application/x-pdf",
+  "",
+]);
+
+export const factKindSchema = z.enum(FACT_KINDS);
+export const factSourceSchema = z.enum(["cv", "answer", "manual"]);
+
+const optionalShortText = (max: number) =>
+  z
+    .string()
+    .transform((value) => value.trim().slice(0, max))
+    .optional()
+    .default("");
+
+export const profileAnswersSchema = z
+  .object({
+    hometown: optionalShortText(120),
+    collegeCity: optionalShortText(120),
+    activities: optionalShortText(1000),
+    interests: optionalShortText(1000),
+    targetSectors: z
+      .array(z.string().trim().min(1).max(80))
+      .max(30)
+      .optional()
+      .default([])
+      .transform((items) => Array.from(new Set(items))),
+  })
+  .optional()
+  .default({
+    hometown: "",
+    collegeCity: "",
+    activities: "",
+    interests: "",
+    targetSectors: [],
+  });
+
+export const profileFactInputSchema = z.object({
+  id: z.string().trim().min(1).max(120).optional(),
+  kind: z.string().optional(),
+  label: z.string().optional(),
+  value: z.string().max(300),
+  source: z.string().optional(),
+  createdAt: z.string().trim().min(1).max(64).optional(),
+});
+
+export const profilePutSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required.")
+    .max(120, "Name must be 120 characters or fewer."),
+  email: z
+    .union([
+      z.literal(null),
+      z.literal(""),
+      z.string().trim().email("Please enter a valid email address.").max(200),
+    ])
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  headline: z.string().trim().max(200).optional(),
+  proofOfWork: z.string().trim().max(1000).optional().default(""),
+  cvText: z
+    .string()
+    .optional()
+    .default("")
+    .transform((val) => val.slice(0, MAX_CV_TEXT_CHARS)),
+  answers: profileAnswersSchema,
+  facts: z.array(profileFactInputSchema).max(200).optional().default([]),
+});
+
+const cleanedFactValueSchema = z
+  .string()
+  .transform((value) => cleanFactValue(value))
+  .refine((value) => value.length >= 2, {
+    message: "Fact value must be at least 2 characters.",
+  });
+
+const normalizedActionSchema = z.preprocess((raw) => {
+  if (raw === undefined || raw === null || raw === "") return "add";
+  if (typeof raw !== "string") return raw;
+  const lower = raw.trim().toLowerCase();
+  if (lower === "update") return "edit";
+  if (lower === "delete") return "remove";
+  return lower;
+}, z.enum(["add", "edit", "remove"]));
+
+export const factAddSchema = z.object({
+  action: z.literal("add"),
+  kind: factKindSchema.optional(),
+  label: factKindSchema.optional(),
+  value: cleanedFactValueSchema,
+  source: factSourceSchema.optional().default("manual"),
+});
+
+export const factEditSchema = z.object({
+  action: z.literal("edit"),
+  id: z.string().trim().min(1, "Fact id is required.").max(120),
+  kind: factKindSchema.optional(),
+  label: factKindSchema.optional(),
+  value: cleanedFactValueSchema,
+});
+
+export const factRemoveSchema = z.object({
+  action: z.literal("remove"),
+  id: z.string().trim().min(1, "Fact id is required.").max(120),
+});
+
+export function parseFactActionPayload(raw: unknown) {
+  if (typeof raw !== "object" || raw === null) {
+    return {
+      success: false as const,
+      message: "Request body must be a JSON object.",
+    };
+  }
+  const obj = raw as Record<string, unknown>;
+  const actionResult = normalizedActionSchema.safeParse(obj.action);
+  if (!actionResult.success) {
+    return {
+      success: false as const,
+      message: `Unsupported action "${String(obj.action)}".`,
+    };
+  }
+
+  const normalized = { ...obj, action: actionResult.data };
+  if (actionResult.data === "add") {
+    const parsed = factAddSchema.safeParse(normalized);
+    if (!parsed.success) {
+      return {
+        success: false as const,
+        message: parsed.error.issues[0]?.message ?? "Invalid fact payload.",
+      };
+    }
+    return { success: true as const, data: parsed.data };
+  }
+
+  if (actionResult.data === "edit") {
+    const parsed = factEditSchema.safeParse(normalized);
+    if (!parsed.success) {
+      return {
+        success: false as const,
+        message: parsed.error.issues[0]?.message ?? "Invalid fact edit payload.",
+      };
+    }
+    return { success: true as const, data: parsed.data };
+  }
+
+  const parsed = factRemoveSchema.safeParse(normalized);
+  if (!parsed.success) {
+    return {
+      success: false as const,
+      message:
+        parsed.error.issues[0]?.message ?? "Invalid fact removal payload.",
+    };
+  }
+  return { success: true as const, data: parsed.data };
+}
+
+export const parseCvJsonSchema = z.object({
+  text: z
+    .string()
+    .transform((val) => val.slice(0, MAX_CV_TEXT_CHARS).trim())
+    .refine((val) => val.length > 0, {
+      message: "Provide non-empty CV text.",
+    }),
+});
+
+export const parseCvMultipartMetaSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "File name is required.")
+    .max(255, "File name is too long.")
+    .refine((name) => name.toLowerCase().endsWith(".pdf"), {
+      message: "Only .pdf files are supported.",
+    }),
+  type: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .refine((type) => ALLOWED_PDF_MIMES.has(type), {
+      message: "Unsupported file type. Please upload a PDF file.",
+    }),
+  size: z
+    .number()
+    .int()
+    .positive("Uploaded PDF file is empty.")
+    .max(MAX_PDF_BYTES, "PDF file must be 4 MB or smaller."),
+});
+
+export const browseQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .default(""),
+  sector: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .default(""),
+  city: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .default(""),
+});
+
+export const routeIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[a-z0-9-]+$/i);
+
+export function parseBrowseParams(
+  raw: Record<string, string | string[] | undefined>
+) {
+  const first = (key: string) => {
+    const val = raw[key];
+    return Array.isArray(val) ? val[0] : val;
+  };
+  const parsed = browseQuerySchema.safeParse({
+    q: first("q"),
+    sector: first("sector"),
+    city: first("city"),
+  });
+  if (!parsed.success) {
+    return { q: "", sector: "", city: "" };
+  }
+  return parsed.data;
+}

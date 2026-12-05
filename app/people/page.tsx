@@ -8,25 +8,20 @@ import {
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrowseFilters } from "@/components/ui/browse-filters";
+import { requireUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
+import { parseBrowseParams } from "@/lib/validation";
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
-
-function readParam(params: RawSearchParams, key: string): string {
-  const value = params[key];
-  if (Array.isArray(value)) return value[0]?.trim() ?? "";
-  return value?.trim() ?? "";
-}
 
 async function PeopleDirectory({
   searchParams,
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
+  await requireUser("/people");
   const resolved = await searchParams;
-  const query = readParam(resolved, "q");
-  const sector = readParam(resolved, "sector");
-  const city = readParam(resolved, "city");
+  const { q: query, sector, city } = parseBrowseParams(resolved);
 
   const store = getStore();
   const [people, sectors, cities] = await Promise.all([

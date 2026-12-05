@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type {
   Company,
@@ -12,6 +11,11 @@ import type {
   StartupDataset,
   StartupDatasetMeta,
 } from "@/lib/types";
+import {
+  atomicWriteJson,
+  readJsonOrDefault,
+  safePathSegment,
+} from "./json-file";
 
 export interface CompanyFilter {
   query?: string;
@@ -44,47 +48,31 @@ export interface OverlapStore {
   searchPeople(query: string): Promise<PersonWithCompany[]>;
   listSectors(): Promise<string[]>;
   listCities(): Promise<string[]>;
-  getProfile(): Promise<Profile | null>;
-  saveProfile(profile: Profile): Promise<Profile>;
-  listFacts(personId?: string): Promise<Fact[]>;
-  saveFact(fact: Fact): Promise<Fact>;
-  replaceProfileFacts(facts: Fact[]): Promise<Fact[]>;
-  deleteFact(id: string): Promise<boolean>;
-  listMatches(): Promise<Match[]>;
-  saveMatches(matches: Match[]): Promise<Match[]>;
-  listDrafts(): Promise<Draft[]>;
-  getDraft(id: string): Promise<Draft | null>;
-  saveDraft(draft: Draft): Promise<Draft>;
-  listOutreachEvents(): Promise<OutreachEvent[]>;
-  saveOutreachEvent(event: OutreachEvent): Promise<OutreachEvent>;
+  getProfile(userId: string): Promise<Profile | null>;
+  saveProfile(userId: string, profile: Profile): Promise<Profile>;
+  listFacts(userId: string, personId?: string): Promise<Fact[]>;
+  saveFact(userId: string, fact: Fact): Promise<Fact>;
+  replaceProfileFacts(userId: string, facts: Fact[]): Promise<Fact[]>;
+  deleteFact(userId: string, id: string): Promise<boolean>;
+  listMatches(userId: string): Promise<Match[]>;
+  saveMatches(userId: string, matches: Match[]): Promise<Match[]>;
+  listDrafts(userId: string): Promise<Draft[]>;
+  getDraft(userId: string, id: string): Promise<Draft | null>;
+  saveDraft(userId: string, draft: Draft): Promise<Draft>;
+  listOutreachEvents(userId: string): Promise<OutreachEvent[]>;
+  saveOutreachEvent(
+    userId: string,
+    event: OutreachEvent
+  ): Promise<OutreachEvent>;
 }
 
 const STARTUPS_DATA_PATH = path.join(process.cwd(), "data", "startups.json");
-const RUNTIME_DATA_DIR = path.join(process.cwd(), ".data");
+export const DEFAULT_RUNTIME_DATA_DIR = path.join(process.cwd(), ".data");
 
 function matchesText(haystack: string[], needle: string): boolean {
   const q = needle.trim().toLowerCase();
   if (!q) return true;
   return haystack.some((field) => field.toLowerCase().includes(q));
-}
-
-async function atomicWriteJson(filePath: string, data: unknown): Promise<void> {
-  await mkdir(path.dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.${randomUUID()}.tmp`;
-  await writeFile(tmpPath, `${JSON.stringify(data, null, 2)}\n`, "utf8");
-  await rename(tmpPath, filePath);
-}
-
-async function readJsonOrDefault<T>(filePath: string, fallback: T): Promise<T> {
-  try {
-    const raw = await readFile(filePath, "utf8");
-    return JSON.parse(raw) as T;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return fallback;
-    }
-    throw error;
-  }
 }
 
 function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
@@ -96,6 +84,8 @@ function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
 }
 
 class FileOverlapStore implements OverlapStore {
+  private readonly runtimeDataDir: string;
+
   private datasetPromise: Promise<{
     meta: StartupDatasetMeta;
     companies: Company[];
@@ -104,6 +94,10 @@ class FileOverlapStore implements OverlapStore {
     personMap: Map<string, PersonWithCompany>;
     foundersByCompany: Map<string, Person[]>;
   }> | null = null;
+
+  constructor(runtimeDataDir = DEFAULT_RUNTIME_DATA_DIR) {
+    this.runtimeDataDir = runtimeDataDir;
+  }
 
   private loadDataset() {
     if (!this.datasetPromise) {
@@ -146,8 +140,14 @@ class FileOverlapStore implements OverlapStore {
     return this.datasetPromise;
   }
 
-  private filePath(name: string): string {
-    return path.join(RUNTIME_DATA_DIR, name);
+  private userFilePath(userId: string, name: string): string {
+    const safeUser = safePathSegment(userId, "userId");
+    const usersRoot = path.resolve(this.runtimeDataDir, "users");
+    const resolved = path.resolve(usersRoot, safeUser, name);
+    if (!resolved.startsWith(`${usersRoot}${path.sep}`)) {
+      throw new Error("Invalid user storage path.");
+    }
+    return resolved;
   }
 
   async getDatasetMeta(): Promise<StartupDatasetMeta> {
@@ -246,94 +246,137 @@ class FileOverlapStore implements OverlapStore {
     return Array.from(new Set(companies.map((c) => c.city))).sort();
   }
 
-  async getProfile(): Promise<Profile | null> {
-    return readJsonOrDefault<Profile | null>(this.filePath("profile.json"), null);
-  }
-
-  async saveProfile(profile: Profile): Promise<Profile> {
-    await atomicWriteJson(this.filePath("profile.json"), profile);
+  async getProfile(userId: string): Promise<Profile | null> {
+    const profile = await readJsonOrDefault<Profile | null>(
+      this.userFilePath(userId, "profile.json"),
+      null
+    );
+    if (!profile || profile.userId !== userId) {
+      return null;
+    }
     return profile;
   }
 
-  async listFacts(personId?: string): Promise<Fact[]> {
-    const facts = await readJsonOrDefault<Fact[]>(this.filePath("facts.json"), []);
-    if (!personId) return facts;
-    return facts.filter((fact) => fact.personId === personId);
+  async saveProfile(userId: string, profile: Profile): Promise<Profile> {
+    const scoped: Profile = { ...profile, userId };
+    await atomicWriteJson(this.userFilePath(userId, "profile.json"), scoped);
+    return scoped;
   }
 
-  async saveFact(fact: Fact): Promise<Fact> {
-    const facts = await this.listFacts();
-    const next = upsertById(facts, fact);
-    await atomicWriteJson(this.filePath("facts.json"), next);
-    return fact;
+  async listFacts(userId: string, personId?: string): Promise<Fact[]> {
+    const facts = await readJsonOrDefault<Fact[]>(
+      this.userFilePath(userId, "facts.json"),
+      []
+    );
+    const owned = facts.filter((fact) => fact.userId === userId);
+    if (!personId) return owned;
+    return owned.filter((fact) => fact.personId === personId);
   }
 
-  async replaceProfileFacts(profileFacts: Fact[]): Promise<Fact[]> {
-    const existing = await this.listFacts();
+  async saveFact(userId: string, fact: Fact): Promise<Fact> {
+    const scoped: Fact = { ...fact, userId };
+    const facts = await this.listFacts(userId);
+    const next = upsertById(facts, scoped);
+    await atomicWriteJson(this.userFilePath(userId, "facts.json"), next);
+    return scoped;
+  }
+
+  async replaceProfileFacts(
+    userId: string,
+    profileFacts: Fact[]
+  ): Promise<Fact[]> {
+    const existing = await this.listFacts(userId);
     const otherFacts = existing.filter(
       (fact) => fact.personId !== null || fact.companyId !== null
     );
-    const next = [...otherFacts, ...profileFacts];
-    await atomicWriteJson(this.filePath("facts.json"), next);
-    return profileFacts;
+    const scopedProfileFacts = profileFacts.map((fact) => ({
+      ...fact,
+      userId,
+    }));
+    const next = [...otherFacts, ...scopedProfileFacts];
+    await atomicWriteJson(this.userFilePath(userId, "facts.json"), next);
+    return scopedProfileFacts;
   }
 
-  async deleteFact(id: string): Promise<boolean> {
-    const existing = await this.listFacts();
+  async deleteFact(userId: string, id: string): Promise<boolean> {
+    const existing = await this.listFacts(userId);
     const next = existing.filter((fact) => fact.id !== id);
     if (next.length === existing.length) return false;
-    await atomicWriteJson(this.filePath("facts.json"), next);
+    await atomicWriteJson(this.userFilePath(userId, "facts.json"), next);
     return true;
   }
 
-  async listMatches(): Promise<Match[]> {
-    return readJsonOrDefault<Match[]>(this.filePath("matches.json"), []);
+  async listMatches(userId: string): Promise<Match[]> {
+    const items = await readJsonOrDefault<Match[]>(
+      this.userFilePath(userId, "matches.json"),
+      []
+    );
+    return items.filter((item) => item.userId === userId);
   }
 
-  async saveMatches(matches: Match[]): Promise<Match[]> {
-    await atomicWriteJson(this.filePath("matches.json"), matches);
-    return matches;
+  async saveMatches(userId: string, matches: Match[]): Promise<Match[]> {
+    const scoped = matches.map((match) => ({ ...match, userId }));
+    await atomicWriteJson(this.userFilePath(userId, "matches.json"), scoped);
+    return scoped;
   }
 
-  async listDrafts(): Promise<Draft[]> {
-    return readJsonOrDefault<Draft[]>(this.filePath("drafts.json"), []);
+  async listDrafts(userId: string): Promise<Draft[]> {
+    const items = await readJsonOrDefault<Draft[]>(
+      this.userFilePath(userId, "drafts.json"),
+      []
+    );
+    return items.filter((item) => item.userId === userId);
   }
 
-  async getDraft(id: string): Promise<Draft | null> {
-    const drafts = await this.listDrafts();
+  async getDraft(userId: string, id: string): Promise<Draft | null> {
+    const drafts = await this.listDrafts(userId);
     return drafts.find((draft) => draft.id === id) ?? null;
   }
 
-  async saveDraft(draft: Draft): Promise<Draft> {
-    const drafts = await this.listDrafts();
-    const next = upsertById(drafts, draft);
-    await atomicWriteJson(this.filePath("drafts.json"), next);
-    return draft;
+  async saveDraft(userId: string, draft: Draft): Promise<Draft> {
+    const scoped: Draft = { ...draft, userId };
+    const drafts = await this.listDrafts(userId);
+    const next = upsertById(drafts, scoped);
+    await atomicWriteJson(this.userFilePath(userId, "drafts.json"), next);
+    return scoped;
   }
 
-  async listOutreachEvents(): Promise<OutreachEvent[]> {
-    return readJsonOrDefault<OutreachEvent[]>(
-      this.filePath("outreach-events.json"),
+  async listOutreachEvents(userId: string): Promise<OutreachEvent[]> {
+    const items = await readJsonOrDefault<OutreachEvent[]>(
+      this.userFilePath(userId, "outreach-events.json"),
       []
     );
+    return items.filter((item) => item.userId === userId);
   }
 
-  async saveOutreachEvent(event: OutreachEvent): Promise<OutreachEvent> {
-    const events = await this.listOutreachEvents();
-    const next = upsertById(events, event);
-    await atomicWriteJson(this.filePath("outreach-events.json"), next);
-    return event;
+  async saveOutreachEvent(
+    userId: string,
+    event: OutreachEvent
+  ): Promise<OutreachEvent> {
+    const scoped: OutreachEvent = { ...event, userId };
+    const events = await this.listOutreachEvents(userId);
+    const next = upsertById(events, scoped);
+    await atomicWriteJson(
+      this.userFilePath(userId, "outreach-events.json"),
+      next
+    );
+    return scoped;
   }
 }
 
 let storeInstance: OverlapStore | null = null;
+
+/** Creates a file-backed OverlapStore rooted at the provided directory. */
+export function createFileStore(runtimeDataDir?: string): OverlapStore {
+  return new FileOverlapStore(runtimeDataDir);
+}
 
 /**
  * Single store factory. Replace FileOverlapStore with a Drizzle/Neon
  * implementation backed by lib/schema.ts when connecting PostgreSQL.
  */
 function createStore(): OverlapStore {
-  return new FileOverlapStore();
+  return createFileStore();
 }
 
 export function getStore(): OverlapStore {

@@ -1,13 +1,15 @@
 import { extractText } from "unpdf";
+import { apiError } from "@/lib/api-error";
+import { requireApiUser } from "@/lib/auth/session";
 import { extractFromText } from "@/lib/extract";
-
-const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB
-const MAX_TEXT_CHARS = 200_000;
-const ALLOWED_PDF_MIMES = new Set([
-  "application/pdf",
-  "application/x-pdf",
-  "",
-]);
+import { parseCvRateLimiter } from "@/lib/rate-limit";
+import {
+  ALLOWED_PDF_MIMES,
+  MAX_CV_TEXT_CHARS,
+  MAX_PDF_BYTES,
+  parseCvJsonSchema,
+  parseCvMultipartMetaSchema,
+} from "@/lib/validation";
 
 function hasPdfSignature(bytes: Uint8Array): boolean {
   if (bytes.length < 5) return false;
@@ -21,6 +23,19 @@ function hasPdfSignature(bytes: Uint8Array): boolean {
 }
 
 export async function POST(request: Request) {
+  const { user, errorResponse } = await requireApiUser();
+  if (errorResponse) return errorResponse;
+
+  const limit = parseCvRateLimiter.check(`${user.id}:parse-cv`);
+  if (!limit.allowed) {
+    return apiError(
+      429,
+      "RATE_LIMITED",
+      "Too many CV parse requests. Please wait a moment and try again.",
+      { "Retry-After": String(limit.retryAfterSeconds) }
+    );
+  }
+
   const contentType = request.headers.get("content-type") ?? "";
 
   if (contentType.includes("multipart/form-data")) {
@@ -28,91 +43,95 @@ export async function POST(request: Request) {
     try {
       formData = await request.formData();
     } catch {
-      return Response.json(
-        { error: "Invalid multipart form data." },
-        { status: 400 }
-      );
+      return apiError(400, "INVALID_MULTIPART", "Invalid multipart form data.");
     }
 
     const fileEntry = formData.get("file");
     const textEntry = formData.get("text");
 
     if (fileEntry instanceof File && fileEntry.size > 0) {
-      const fileName = fileEntry.name.toLowerCase();
-      if (!fileName.endsWith(".pdf")) {
-        return Response.json(
-          { error: "Only .pdf files are supported." },
-          { status: 400 }
-        );
-      }
-
       if (!ALLOWED_PDF_MIMES.has(fileEntry.type.toLowerCase())) {
-        return Response.json(
-          {
-            error: `Unsupported file type "${fileEntry.type}". Please upload a PDF file.`,
-          },
-          { status: 415 }
+        return apiError(
+          415,
+          "UNSUPPORTED_MEDIA_TYPE",
+          `Unsupported file type "${fileEntry.type}". Please upload a PDF file.`
         );
       }
 
       if (fileEntry.size > MAX_PDF_BYTES) {
-        return Response.json(
-          { error: "PDF file must be 4 MB or smaller." },
-          { status: 413 }
+        return apiError(
+          413,
+          "PAYLOAD_TOO_LARGE",
+          "PDF file must be 4 MB or smaller."
+        );
+      }
+
+      const meta = parseCvMultipartMetaSchema.safeParse({
+        name: fileEntry.name,
+        type: fileEntry.type,
+        size: fileEntry.size,
+      });
+      if (!meta.success) {
+        return apiError(
+          400,
+          "VALIDATION_ERROR",
+          meta.error.issues[0]?.message ?? "Invalid PDF metadata."
         );
       }
 
       const bytes = new Uint8Array(await fileEntry.arrayBuffer());
       if (!hasPdfSignature(bytes)) {
-        return Response.json(
-          { error: "File does not appear to be a valid PDF document." },
-          { status: 400 }
+        return apiError(
+          400,
+          "INVALID_PDF",
+          "File does not appear to be a valid PDF document."
         );
       }
 
       try {
         const result = await extractText(bytes, { mergePages: true });
-        const extractedText = result.text.slice(0, MAX_TEXT_CHARS).trim();
+        const extractedText = result.text.slice(0, MAX_CV_TEXT_CHARS).trim();
 
         if (!extractedText) {
-          return Response.json(
-            {
-              error:
-                "No selectable text was found in that PDF. Try pasting your CV text instead.",
-            },
-            { status: 422 }
+          return apiError(
+            422,
+            "EMPTY_PDF_TEXT",
+            "No selectable text was found in that PDF. Try pasting your CV text instead."
           );
         }
 
         const facts = extractFromText(extractedText);
         return Response.json({ text: extractedText, facts });
       } catch {
-        return Response.json(
-          {
-            error:
-              "Could not read text from this PDF. Try pasting your CV text instead.",
-          },
-          { status: 422 }
+        return apiError(
+          422,
+          "PDF_PARSE_FAILED",
+          "Could not read text from this PDF. Try pasting your CV text instead."
         );
       }
     }
 
     if (fileEntry instanceof File && fileEntry.size === 0 && !textEntry) {
-      return Response.json(
-        { error: "Uploaded PDF file is empty." },
-        { status: 400 }
-      );
+      return apiError(400, "EMPTY_FILE", "Uploaded PDF file is empty.");
     }
 
     if (typeof textEntry === "string" && textEntry.trim()) {
-      const text = textEntry.slice(0, MAX_TEXT_CHARS).trim();
-      const facts = extractFromText(text);
-      return Response.json({ text, facts });
+      const parsedText = parseCvJsonSchema.safeParse({ text: textEntry });
+      if (!parsedText.success) {
+        return apiError(
+          400,
+          "VALIDATION_ERROR",
+          parsedText.error.issues[0]?.message ?? "Provide non-empty CV text."
+        );
+      }
+      const facts = extractFromText(parsedText.data.text);
+      return Response.json({ text: parsedText.data.text, facts });
     }
 
-    return Response.json(
-      { error: "Upload a PDF file or paste CV text." },
-      { status: 400 }
+    return apiError(
+      400,
+      "MISSING_INPUT",
+      "Upload a PDF file or paste CV text."
     );
   }
 
@@ -121,31 +140,25 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+      return apiError(400, "INVALID_JSON", "Invalid JSON body.");
     }
 
-    const rawText =
-      typeof body === "object" &&
-      body !== null &&
-      "text" in body &&
-      typeof (body as { text: unknown }).text === "string"
-        ? (body as { text: string }).text
-        : "";
-
-    const text = rawText.slice(0, MAX_TEXT_CHARS).trim();
-    if (!text) {
-      return Response.json(
-        { error: "Provide non-empty CV text." },
-        { status: 400 }
+    const parsed = parseCvJsonSchema.safeParse(body);
+    if (!parsed.success) {
+      return apiError(
+        400,
+        "VALIDATION_ERROR",
+        parsed.error.issues[0]?.message ?? "Provide non-empty CV text."
       );
     }
 
-    const facts = extractFromText(text);
-    return Response.json({ text, facts });
+    const facts = extractFromText(parsed.data.text);
+    return Response.json({ text: parsed.data.text, facts });
   }
 
-  return Response.json(
-    { error: "Send multipart/form-data or application/json." },
-    { status: 415 }
+  return apiError(
+    415,
+    "UNSUPPORTED_MEDIA_TYPE",
+    "Send multipart/form-data or application/json."
   );
 }

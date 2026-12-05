@@ -44,6 +44,18 @@ interface BackgroundWorkbenchProps {
   sectors: string[];
   initialProfile: Profile | null;
   initialFacts: Fact[];
+  defaultName?: string;
+  defaultEmail?: string;
+}
+
+type ApiErrorPayload = string | { code?: string; message?: string } | undefined;
+
+function readApiErrorMessage(error: ApiErrorPayload, fallback: string): string {
+  if (typeof error === "string" && error.trim()) return error;
+  if (error && typeof error === "object" && typeof error.message === "string" && error.message.trim()) {
+    return error.message;
+  }
+  return fallback;
 }
 
 const EMPTY_ANSWERS: ProfileAnswers = {
@@ -118,11 +130,13 @@ export function BackgroundWorkbench({
   sectors,
   initialProfile,
   initialFacts,
+  defaultName = "",
+  defaultEmail = "",
 }: BackgroundWorkbenchProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [name, setName] = useState(initialProfile?.name ?? "");
-  const [email, setEmail] = useState(initialProfile?.email ?? "");
+  const [name, setName] = useState(initialProfile?.name ?? defaultName);
+  const [email, setEmail] = useState(initialProfile?.email ?? defaultEmail);
   const [cvText, setCvText] = useState(initialProfile?.cvText ?? "");
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [answers, setAnswers] = useState<ProfileAnswers>(
@@ -168,11 +182,11 @@ export function BackgroundWorkbench({
       const data = (await res.json()) as {
         text?: string;
         facts?: ExtractedFact[];
-        error?: string;
+        error?: ApiErrorPayload;
       };
 
       if (!res.ok) {
-        setErrorMessage(data.error ?? "Failed to read PDF file.");
+        setErrorMessage(readApiErrorMessage(data.error, "Failed to read PDF file."));
         return;
       }
 
@@ -258,10 +272,10 @@ export function BackgroundWorkbench({
         });
         const data = (await res.json()) as {
           facts?: ExtractedFact[];
-          error?: string;
+          error?: ApiErrorPayload;
         };
         if (!res.ok) {
-          setErrorMessage(data.error ?? "Failed to read CV text.");
+          setErrorMessage(readApiErrorMessage(data.error, "Failed to read CV text."));
           return;
         }
         cvFacts = data.facts ?? [];
@@ -313,9 +327,9 @@ export function BackgroundWorkbench({
             source: "manual" satisfies FactSource,
           }),
         });
-        const data = (await res.json()) as { fact?: Fact; error?: string };
+        const data = (await res.json()) as { fact?: Fact; error?: ApiErrorPayload };
         if (!res.ok) {
-          setErrorMessage(data.error ?? "Could not add fact.");
+          setErrorMessage(readApiErrorMessage(data.error, "Could not add fact."));
           return;
         }
         if (data.fact) {
@@ -365,9 +379,9 @@ export function BackgroundWorkbench({
             value: cleaned,
           }),
         });
-        const data = (await res.json()) as { fact?: Fact; error?: string };
+        const data = (await res.json()) as { fact?: Fact; error?: ApiErrorPayload };
         if (!res.ok) {
-          setErrorMessage(data.error ?? "Could not update fact.");
+          setErrorMessage(readApiErrorMessage(data.error, "Could not update fact."));
           return;
         }
         if (data.fact) {
@@ -402,9 +416,9 @@ export function BackgroundWorkbench({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "remove", id }),
         });
-        const data = (await res.json()) as { deletedId?: string; error?: string };
+        const data = (await res.json()) as { deletedId?: string; error?: ApiErrorPayload };
         if (!res.ok) {
-          setErrorMessage(data.error ?? "Could not remove fact.");
+          setErrorMessage(readApiErrorMessage(data.error, "Could not remove fact."));
           return;
         }
         setFacts((prev) => prev.filter((item) => item.id !== id));
@@ -450,10 +464,10 @@ export function BackgroundWorkbench({
       const data = (await res.json()) as {
         profile?: Profile;
         facts?: Fact[];
-        error?: string;
+        error?: ApiErrorPayload;
       };
       if (!res.ok) {
-        setErrorMessage(data.error ?? "Failed to save background.");
+        setErrorMessage(readApiErrorMessage(data.error, "Failed to save background."));
         return;
       }
 
@@ -496,6 +510,7 @@ export function BackgroundWorkbench({
       {statusMessage ? (
         <div
           role="status"
+          aria-live="polite"
           className="clay-chip-sage flex items-center gap-2.5 rounded-2xl px-5 py-3 text-sm font-medium"
         >
           <CheckCircle size={17} weight="bold" aria-hidden="true" className="shrink-0" />
