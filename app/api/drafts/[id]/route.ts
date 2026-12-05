@@ -1,5 +1,8 @@
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
+import { diffWords } from "@/lib/draft/diff";
+import { factCheckDraft } from "@/lib/draft/factcheck";
+import { buildAllowedFacts } from "@/lib/draft/facts";
 import { getStore } from "@/lib/store";
 import type { Draft } from "@/lib/types";
 import { draftUpdateSchema, routeIdSchema } from "@/lib/validation";
@@ -23,11 +26,36 @@ export async function GET(
     return apiError(404, "NOT_FOUND", "Draft not found.");
   }
 
-  const personRecord = await store.getPerson(draft.personId);
+  const [personRecord, profile, allFacts] = await Promise.all([
+    store.getPerson(draft.personId),
+    store.getProfile(user.id),
+    store.listFacts(user.id),
+  ]);
+
+  const allowedFacts = personRecord
+    ? buildAllowedFacts({
+        profile,
+        facts: allFacts,
+        person: personRecord.person,
+        company: personRecord.company,
+      })
+    : [];
+
+  const factCheck = factCheckDraft({
+    body: draft.body,
+    allowedFacts,
+    generatedSentences: draft.generatedSentences,
+  });
+
+  const diff = diffWords(draft.generatedBody ?? draft.body, draft.body);
+
   return Response.json({
     draft,
     person: personRecord?.person ?? null,
     company: personRecord?.company ?? null,
+    allowedFacts,
+    factCheck,
+    diff,
   });
 }
 
@@ -73,9 +101,34 @@ export async function PATCH(
         ? parsed.data.subject
         : existing.subject,
     body: parsed.data.body !== undefined ? parsed.data.body : existing.body,
+    tone: parsed.data.tone !== undefined ? parsed.data.tone : existing.tone,
     updatedAt: new Date().toISOString(),
   };
 
   await store.saveDraft(user.id, updated);
-  return Response.json({ draft: updated });
+
+  const [personRecord, profile, allFacts] = await Promise.all([
+    store.getPerson(updated.personId),
+    store.getProfile(user.id),
+    store.listFacts(user.id),
+  ]);
+
+  const allowedFacts = personRecord
+    ? buildAllowedFacts({
+        profile,
+        facts: allFacts,
+        person: personRecord.person,
+        company: personRecord.company,
+      })
+    : [];
+
+  const factCheck = factCheckDraft({
+    body: updated.body,
+    allowedFacts,
+    generatedSentences: updated.generatedSentences,
+  });
+
+  const diff = diffWords(updated.generatedBody ?? updated.body, updated.body);
+
+  return Response.json({ draft: updated, factCheck, diff });
 }

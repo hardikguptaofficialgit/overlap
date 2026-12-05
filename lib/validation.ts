@@ -230,21 +230,35 @@ export const matchesRefreshSchema = z
   .optional()
   .default({});
 
+export const draftToneSchema = z.enum(["short", "warm", "bold"]);
+
 export const draftCreateSchema = z.object({
   personId: routeIdSchema,
   subject: z.string().trim().max(300).optional().default(""),
   body: z.string().max(10_000).optional().default(""),
+  tone: draftToneSchema.optional(),
+  generate: z.boolean().optional(),
 });
 
 export const draftUpdateSchema = z
   .object({
     subject: z.string().trim().max(300).optional(),
     body: z.string().max(10_000).optional(),
+    tone: draftToneSchema.optional(),
   })
   .refine(
-    (data) => data.subject !== undefined || data.body !== undefined,
-    { message: "Provide subject or body to update." }
+    (data) =>
+      data.subject !== undefined ||
+      data.body !== undefined ||
+      data.tone !== undefined,
+    { message: "Provide subject, body, or tone to update." }
   );
+
+export const draftGenerateSchema = z.object({
+  tone: draftToneSchema.optional().default("short"),
+  seed: z.number().int().min(0).max(10_000).optional(),
+  save: z.boolean().optional().default(true),
+});
 
 export function parseBrowseParams(
   raw: Record<string, string | string[] | undefined>

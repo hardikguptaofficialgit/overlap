@@ -1,32 +1,193 @@
 "use client";
 
-import { CheckCircle, FloppyDisk, WarningCircle } from "@phosphor-icons/react";
-import { useState } from "react";
-import type { Draft } from "@/lib/types";
+import {
+  ArrowsClockwise,
+  Check,
+  CheckCircle,
+  Copy,
+  Cpu,
+  EnvelopeOpen,
+  Eye,
+  FloppyDisk,
+  GitDiff,
+  MinusCircle,
+  Sparkle,
+  Warning,
+  WarningCircle,
+  X,
+} from "@phosphor-icons/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { diffWords } from "@/lib/draft/diff";
+import { factCheckDraft } from "@/lib/draft/factcheck";
+import type { AllowedFact } from "@/lib/draft/facts";
+import type {
+  Draft,
+  DraftEngine,
+  DraftSentence,
+  DraftTone,
+} from "@/lib/types";
 
 interface DraftEditorProps {
   initialDraft: Draft;
+  allowedFacts: AllowedFact[];
+  recipientEmail: string | null;
 }
 
-/** Editable subject and body form for a user-owned cold email draft stub. */
-export function DraftEditor({ initialDraft }: DraftEditorProps) {
+type DrawerMode = "factcheck" | "changes" | null;
+
+const TONE_OPTIONS: Array<{ id: DraftTone; label: string; hint: string }> = [
+  { id: "short", label: "Short", hint: "3-4 sentences, direct ask" },
+  { id: "warm", label: "Warm", hint: "5-6 sentences, curiosity" },
+  { id: "bold", label: "Bold", hint: "Confident, one clear claim" },
+];
+
+/**
+ * Claymorphic cold-email editor with tone switching, deterministic/LLM
+ * regeneration, live sentence fact-checking, word-level diff, and mailto/copy.
+ */
+export function DraftEditor({
+  initialDraft,
+  allowedFacts,
+  recipientEmail,
+}: DraftEditorProps) {
   const [subject, setSubject] = useState(initialDraft.subject);
   const [body, setBody] = useState(initialDraft.body);
   const [status, setStatus] = useState(initialDraft.status);
+  const [tone, setTone] = useState<DraftTone>(initialDraft.tone ?? "short");
+  const [engine, setEngine] = useState<DraftEngine>(
+    initialDraft.engine ?? "template"
+  );
+  const [seed, setSeed] = useState<number>(initialDraft.seed ?? 0);
+  const [generatedSubject, setGeneratedSubject] = useState<string>(
+    initialDraft.generatedSubject ?? initialDraft.subject
+  );
+  const [generatedBody, setGeneratedBody] = useState<string>(
+    initialDraft.generatedBody ?? initialDraft.body
+  );
+  const [generatedSentences, setGeneratedSentences] = useState<
+    DraftSentence[] | undefined
+  >(initialDraft.generatedSentences);
+
   const [saving, setSaving] = useState(false);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [activeDrawer, setActiveDrawer] = useState<DrawerMode>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const didAutoGenerateRef = useRef(false);
+
+  const factCheck = useMemo(
+    () =>
+      factCheckDraft({
+        body,
+        allowedFacts,
+        generatedSentences,
+      }),
+    [body, allowedFacts, generatedSentences]
+  );
+
+  const bodyDiff = useMemo(
+    () => diffWords(generatedBody, body),
+    [generatedBody, body]
+  );
+  const subjectChanged =
+    generatedSubject.trim().length > 0 && generatedSubject !== subject;
+  const hasAnyDiff = bodyDiff.hasChanges || subjectChanged;
+
+  const mailtoHref = useMemo(() => {
+    const recipient = recipientEmail ? encodeURIComponent(recipientEmail) : "";
+    const params = new URLSearchParams({
+      subject,
+      body,
+    });
+    // URLSearchParams encodes spaces as '+'; mailto expects '%20'
+    const encodedParams = params.toString().replace(/\+/g, "%20");
+    return `mailto:${recipient}?${encodedParams}`;
+  }, [recipientEmail, subject, body]);
+
+  useEffect(() => {
+    if (!activeDrawer) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setActiveDrawer(null);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [activeDrawer]);
+
+  async function runGenerate(nextTone: DraftTone, nextSeed: number) {
+    setGenerating(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/drafts/${initialDraft.id}/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tone: nextTone, seed: nextSeed, save: true }),
+      });
+      const data = (await res.json()) as {
+        subject?: string;
+        body?: string;
+        tone?: DraftTone;
+        seed?: number;
+        engine?: DraftEngine;
+        llmFallback?: boolean;
+        sentences?: DraftSentence[];
+        error?: { message?: string };
+      };
+      if (!res.ok || data.subject === undefined || data.body === undefined) {
+        setError(
+          data.error?.message ??
+            "Could not regenerate draft right now. Your edits are still safe."
+        );
+        return;
+      }
+      setSubject(data.subject);
+      setBody(data.body);
+      setTone(data.tone ?? nextTone);
+      setSeed(data.seed ?? nextSeed);
+      setEngine(data.engine ?? "template");
+      setGeneratedSubject(data.subject);
+      setGeneratedBody(data.body);
+      setGeneratedSentences(data.sentences);
+      if (data.llmFallback) {
+        setNotice(
+          "Gemini could not be reached, so the deterministic template was used."
+        );
+      }
+    } catch {
+      setError(
+        "Could not regenerate draft right now. Your edits are still safe."
+      );
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  useEffect(() => {
+    if (
+      !didAutoGenerateRef.current &&
+      initialDraft.body.trim() === "" &&
+      initialDraft.subject.trim() === ""
+    ) {
+      didAutoGenerateRef.current = true;
+      void runGenerate(initialDraft.tone ?? "short", 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialDraft.id]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setSavedNotice(null);
+    setNotice(null);
     setError(null);
     try {
       const res = await fetch(`/api/drafts/${initialDraft.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, body }),
+        body: JSON.stringify({ subject, body, tone }),
       });
       const data = (await res.json()) as {
         draft?: Draft;
@@ -39,7 +200,7 @@ export function DraftEditor({ initialDraft }: DraftEditorProps) {
       setSubject(data.draft.subject);
       setBody(data.draft.body);
       setStatus(data.draft.status);
-      setSavedNotice("Draft saved.");
+      setNotice("Draft saved.");
     } catch {
       setError("Could not save draft.");
     } finally {
@@ -47,83 +208,493 @@ export function DraftEditor({ initialDraft }: DraftEditorProps) {
     }
   }
 
+  async function handleCopy() {
+    const fullEmail = subject.trim()
+      ? `Subject: ${subject}\n\n${body}`
+      : body;
+    try {
+      await navigator.clipboard.writeText(fullEmail);
+      setCopied(true);
+      setNotice("Copied subject and body to clipboard.");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Clipboard permission denied. Select and copy the text manually.");
+    }
+  }
+
+  const previewVisible = showPreview || factCheck.unsupportedCount > 0;
+
   return (
-    <form onSubmit={(e) => void handleSave(e)} className="clay-card space-y-5 p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold tracking-tight">Email draft</h2>
-        <span className="clay-pill px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
-          {status}
-        </span>
-      </div>
+    <div
+      className={`grid gap-6 ${
+        activeDrawer ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : "grid-cols-1"
+      }`}
+    >
+      {/* Left: Subject + Body Editor */}
+      <form
+        onSubmit={(e) => void handleSave(e)}
+        className="clay-card min-w-0 space-y-5 p-5 sm:p-8"
+      >
+        {/* Top Controls Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Draft tone"
+              className="clay-inset inline-flex items-center gap-1 p-1"
+            >
+              {TONE_OPTIONS.map((option) => {
+                const selected = tone === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={generating}
+                    aria-pressed={selected}
+                    title={option.hint}
+                    onClick={() => void runGenerate(option.id, 0)}
+                    className={`clay-focus cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                      selected
+                        ? "clay-chip-lilac"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
 
-      {error ? (
-        <div
-          role="alert"
-          className="clay-card-soft flex items-center gap-2 px-4 py-3 text-xs text-[var(--text-primary)]"
-        >
-          <WarningCircle size={16} weight="bold" aria-hidden="true" />
-          <span>{error}</span>
+            <button
+              type="button"
+              disabled={generating}
+              onClick={() => void runGenerate(tone, seed + 1)}
+              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <ArrowsClockwise
+                size={14}
+                weight="bold"
+                aria-hidden="true"
+                className={generating ? "animate-spin" : ""}
+              />
+              <span>{generating ? "Generating..." : "Regenerate"}</span>
+            </button>
+
+            <span
+              className="clay-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]"
+              title="Draft generation engine"
+            >
+              {engine === "gemini" ? (
+                <Sparkle size={13} weight="bold" aria-hidden="true" />
+              ) : (
+                <Cpu size={13} weight="bold" aria-hidden="true" />
+              )}
+              <span>{engine === "gemini" ? "Gemini" : "Template"}</span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={activeDrawer === "factcheck"}
+              onClick={() =>
+                setActiveDrawer((prev) =>
+                  prev === "factcheck" ? null : "factcheck"
+                )
+              }
+              className={`${
+                factCheck.allBacked ? "clay-chip-sage" : "clay-chip-peach"
+              } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold`}
+            >
+              {factCheck.allBacked ? (
+                <CheckCircle size={14} weight="bold" aria-hidden="true" />
+              ) : (
+                <Warning size={14} weight="bold" aria-hidden="true" />
+              )}
+              <span>{factCheck.pillLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              aria-expanded={activeDrawer === "changes"}
+              onClick={() =>
+                setActiveDrawer((prev) =>
+                  prev === "changes" ? null : "changes"
+                )
+              }
+              className={`${
+                activeDrawer === "changes"
+                  ? "clay-chip-sky"
+                  : "clay-btn-secondary"
+              } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold`}
+            >
+              <GitDiff size={14} weight="bold" aria-hidden="true" />
+              <span>Changes</span>
+              {hasAnyDiff ? (
+                <span className="clay-pill px-1.5 py-0.5 text-[10px]">
+                  +{bodyDiff.addedWords}
+                  {bodyDiff.removedWords > 0
+                    ? ` / -${bodyDiff.removedWords}`
+                    : ""}
+                </span>
+              ) : null}
+            </button>
+
+            <span className="clay-pill px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+              {status}
+            </span>
+          </div>
         </div>
+
+        {/* Calm Feedback Banners */}
+        {error ? (
+          <div
+            role="alert"
+            className="clay-card-soft flex items-center gap-2 px-4 py-3 text-xs text-[var(--text-primary)]"
+          >
+            <WarningCircle size={16} weight="bold" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        ) : null}
+
+        {notice ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="clay-chip-sage flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
+          >
+            <CheckCircle size={15} weight="bold" aria-hidden="true" />
+            <span>{notice}</span>
+          </div>
+        ) : null}
+
+        {/* Subject */}
+        <div className="space-y-2">
+          <label
+            htmlFor="draft-subject"
+            className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+          >
+            Subject
+          </label>
+          <input
+            id="draft-subject"
+            type="text"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Short, specific subject line..."
+            className="clay-inset clay-focus w-full px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+          />
+        </div>
+
+        {/* Body */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="draft-body"
+              className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+            >
+              Body
+            </label>
+            <button
+              type="button"
+              aria-expanded={previewVisible}
+              onClick={() => setShowPreview((prev) => !prev)}
+              className="clay-focus inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <Eye size={13} weight="bold" aria-hidden="true" />
+              <span>{previewVisible ? "Hide check preview" : "Preview"}</span>
+            </button>
+          </div>
+          <textarea
+            id="draft-body"
+            rows={9}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder="Write a concise cold note referencing your real overlap..."
+            className="clay-inset clay-focus w-full resize-y px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+          />
+        </div>
+
+        {/* Annotated Editor Preview (auto-shown when any sentence needs a source) */}
+        {previewVisible && factCheck.sentences.length > 0 ? (
+          <div
+            aria-label="Editor fact-check preview"
+            className="clay-card-soft space-y-2.5 p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                Editor preview
+              </p>
+              <span className="text-xs text-[var(--text-secondary)]">
+                {factCheck.unsupportedCount > 0
+                  ? "Underlined sentences need a source in your profile or public info."
+                  : "Every sentence checks out."}
+              </span>
+            </div>
+            <div className="space-y-2 text-sm leading-relaxed">
+              {factCheck.sentences.map((sentence, idx) => {
+                if (sentence.status === "unsupported") {
+                  return (
+                    <div
+                      key={`${idx}-${sentence.text.slice(0, 20)}`}
+                      className="clay-inset space-y-1.5 px-3 py-2"
+                    >
+                      <p className="underline decoration-2 underline-offset-4">
+                        {sentence.text}
+                      </p>
+                      <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pastel-peach-ink)]">
+                        <Warning size={13} weight="bold" aria-hidden="true" />
+                        <span>
+                          Needs source:{" "}
+                          {sentence.offendingPhrases.join(", ") || "unverified claim"}
+                        </span>
+                      </p>
+                    </div>
+                  );
+                }
+                return (
+                  <p
+                    key={`${idx}-${sentence.text.slice(0, 20)}`}
+                    className="text-[var(--text-primary)]"
+                  >
+                    {sentence.text}
+                  </p>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Action Row: Single Primary Action "Save" + Copy + Mailto */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-clay)] pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+            >
+              {copied ? (
+                <Check size={14} weight="bold" aria-hidden="true" />
+              ) : (
+                <Copy size={14} weight="bold" aria-hidden="true" />
+              )}
+              <span>{copied ? "Copied" : "Copy email"}</span>
+            </button>
+
+            <a
+              href={mailtoHref}
+              className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+            >
+              <EnvelopeOpen size={14} weight="bold" aria-hidden="true" />
+              <span>Open in mail app</span>
+            </a>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving || generating}
+            className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FloppyDisk size={16} weight="bold" aria-hidden="true" />
+            <span>{saving ? "Saving..." : "Save"}</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Right Drawer (Progressive Disclosure): Fact-check OR Changes */}
+      {activeDrawer === "factcheck" ? (
+        <aside
+          aria-label="Fact-check details"
+          className="clay-card h-fit space-y-4 p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold">Fact-check</h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                {factCheck.supportedCount} supported ·{" "}
+                {factCheck.neutralCount} neutral ·{" "}
+                {factCheck.unsupportedCount} unsupported
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveDrawer(null)}
+              aria-label="Close fact-check drawer"
+              className="clay-btn-secondary clay-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center"
+            >
+              <X size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+
+          {factCheck.sentences.length === 0 ? (
+            <p className="clay-inset px-3.5 py-3 text-xs text-[var(--text-muted)]">
+              Write or generate a draft to inspect sentence backing.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {factCheck.sentences.map((item, idx) => (
+                <li
+                  key={`${idx}-${item.text.slice(0, 18)}`}
+                  className="clay-card-soft space-y-2 p-3.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`${
+                        item.status === "supported"
+                          ? "clay-chip-sage"
+                          : item.status === "unsupported"
+                            ? "clay-chip-peach"
+                            : "clay-pill text-[var(--text-secondary)]"
+                      } inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold`}
+                    >
+                      {item.status === "supported" ? (
+                        <CheckCircle
+                          size={12}
+                          weight="bold"
+                          aria-hidden="true"
+                        />
+                      ) : item.status === "unsupported" ? (
+                        <Warning size={12} weight="bold" aria-hidden="true" />
+                      ) : (
+                        <MinusCircle
+                          size={12}
+                          weight="bold"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {item.status === "supported"
+                          ? "Supported"
+                          : item.status === "unsupported"
+                            ? "Unsupported"
+                            : "Neutral"}
+                      </span>
+                    </span>
+                  </div>
+
+                  <p
+                    className={`leading-relaxed text-[var(--text-primary)] ${
+                      item.status === "unsupported"
+                        ? "underline decoration-2 underline-offset-4"
+                        : ""
+                    }`}
+                  >
+                    {item.text}
+                  </p>
+
+                  {item.status === "unsupported" ? (
+                    <p className="font-medium text-[var(--pastel-peach-ink)]">
+                      {item.reason}
+                    </p>
+                  ) : item.facts.length > 0 ? (
+                    <ul className="space-y-1 border-t border-[var(--border-clay)] pt-2">
+                      {item.facts.map((fact) => (
+                        <li
+                          key={fact.id}
+                          className="text-[11px] text-[var(--text-secondary)]"
+                        >
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {fact.source}:
+                          </span>{" "}
+                          {fact.text}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {item.reason}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
       ) : null}
 
-      {savedNotice ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="clay-chip-sage flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
+      {activeDrawer === "changes" ? (
+        <aside
+          aria-label="Draft changes diff"
+          className="clay-card h-fit space-y-4 p-5"
         >
-          <CheckCircle size={15} weight="bold" aria-hidden="true" />
-          <span>{savedNotice}</span>
-        </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold">Changes</h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Word diff from last generated version
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveDrawer(null)}
+              aria-label="Close changes drawer"
+              className="clay-btn-secondary clay-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center"
+            >
+              <X size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+
+          {!hasAnyDiff ? (
+            <p className="clay-inset px-3.5 py-3 text-xs text-[var(--text-muted)]">
+              No edits since the last generated draft. Edit the subject or body
+              to see word-level changes.
+            </p>
+          ) : (
+            <div className="space-y-3 text-xs">
+              {subjectChanged ? (
+                <div className="clay-card-soft space-y-1.5 p-3">
+                  <p className="font-semibold text-[var(--text-muted)]">
+                    Subject edited
+                  </p>
+                  <p className="line-through text-[var(--text-muted)]">
+                    {generatedSubject}
+                  </p>
+                  <p className="font-medium text-[var(--text-primary)]">
+                    {subject}
+                  </p>
+                </div>
+              ) : null}
+
+              <div className="clay-inset space-y-2 p-3.5 leading-relaxed">
+                <p className="whitespace-pre-wrap break-words text-sm text-[var(--text-primary)]">
+                  {bodyDiff.segments.map((seg, idx) => {
+                    if (seg.type === "added") {
+                      return (
+                        <ins
+                          key={idx}
+                          className="clay-chip-sage mx-0.5 rounded-md px-1 py-0.5 font-medium no-underline"
+                        >
+                          {seg.text}
+                        </ins>
+                      );
+                    }
+                    if (seg.type === "removed") {
+                      return (
+                        <del
+                          key={idx}
+                          className="clay-chip-peach mx-0.5 rounded-md px-1 py-0.5 line-through"
+                        >
+                          {seg.text}
+                        </del>
+                      );
+                    }
+                    return <span key={idx}>{seg.text}</span>;
+                  })}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+                <span className="clay-chip-sage px-2 py-0.5 font-semibold">
+                  +{bodyDiff.addedWords} added
+                </span>
+                <span className="clay-chip-peach px-2 py-0.5 font-semibold">
+                  -{bodyDiff.removedWords} removed
+                </span>
+              </div>
+            </div>
+          )}
+        </aside>
       ) : null}
-
-      <div className="space-y-2">
-        <label
-          htmlFor="draft-subject"
-          className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
-        >
-          Subject
-        </label>
-        <input
-          id="draft-subject"
-          type="text"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          placeholder="Short, specific subject line..."
-          className="clay-inset clay-focus w-full px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-        />
-      </div>
-
-      <div className="space-y-2">
-        <label
-          htmlFor="draft-body"
-          className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
-        >
-          Body
-        </label>
-        <textarea
-          id="draft-body"
-          rows={9}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Write a concise cold note referencing your real overlap..."
-          className="clay-inset clay-focus w-full resize-y px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <p className="text-xs text-[var(--text-muted)]">
-          Saved locally to your account.
-        </p>
-        <button
-          type="submit"
-          disabled={saving}
-          className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-          <span>{saving ? "Saving..." : "Save draft"}</span>
-        </button>
-      </div>
-    </form>
+    </div>
   );
 }

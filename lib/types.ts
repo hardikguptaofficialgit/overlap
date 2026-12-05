@@ -124,6 +124,16 @@ export interface Match {
 
 export type DraftStatus = "draft" | "approved" | "sent";
 
+export type DraftTone = "short" | "warm" | "bold";
+
+export type DraftEngine = "template" | "gemini";
+
+export interface DraftSentence {
+  text: string;
+  factIds: string[];
+  neutral: boolean;
+}
+
 export interface Draft {
   id: string;
   userId: string;
@@ -132,6 +142,12 @@ export interface Draft {
   subject: string;
   body: string;
   status: DraftStatus;
+  tone?: DraftTone;
+  engine?: DraftEngine;
+  seed?: number;
+  generatedSubject?: string;
+  generatedBody?: string;
+  generatedSentences?: DraftSentence[];
   createdAt: string;
   updatedAt: string;
 }

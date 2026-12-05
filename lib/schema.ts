@@ -12,7 +12,10 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
+  DraftEngine,
+  DraftSentence,
   DraftStatus,
+  DraftTone,
   EducationEntry,
   EmailConfidence,
   ExperienceEntry,
@@ -211,6 +214,12 @@ export const drafts = pgTable(
     subject: text("subject").notNull(),
     body: text("body").notNull(),
     status: text("status").$type<DraftStatus>().notNull().default("draft"),
+    tone: text("tone").$type<DraftTone>(),
+    engine: text("engine").$type<DraftEngine>(),
+    seed: integer("seed"),
+    generatedSubject: text("generated_subject"),
+    generatedBody: text("generated_body"),
+    generatedSentences: jsonb("generated_sentences").$type<DraftSentence[]>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

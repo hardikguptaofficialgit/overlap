@@ -13,6 +13,7 @@ import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { OverlapChip } from "@/components/ui/overlap-chip";
 import { requireUser } from "@/lib/auth/session";
+import { buildAllowedFacts } from "@/lib/draft/facts";
 import { matchPerson } from "@/lib/match";
 import { getStore } from "@/lib/store";
 import { routeIdSchema } from "@/lib/validation";
@@ -58,6 +59,12 @@ async function DraftDetailContent({
     },
     personRecord
   );
+  const allowedFacts = buildAllowedFacts({
+    profile,
+    facts: profileFacts,
+    person,
+    company,
+  });
 
   return (
     <div className="space-y-6">
@@ -124,7 +131,11 @@ async function DraftDetailContent({
         )}
       </section>
 
-      <DraftEditor initialDraft={draft} />
+      <DraftEditor
+        initialDraft={draft}
+        allowedFacts={allowedFacts}
+        recipientEmail={person.email ?? null}
+      />
     </div>
   );
 }

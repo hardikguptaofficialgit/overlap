@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
+import { factCheckDraft } from "@/lib/draft/factcheck";
+import { buildAllowedFacts } from "@/lib/draft/facts";
+import { generateDraftWithOptionalLlm } from "@/lib/draft/llm";
 import { getStore } from "@/lib/store";
 import type { Draft } from "@/lib/types";
 import { draftCreateSchema } from "@/lib/validation";
@@ -10,9 +13,11 @@ export async function GET() {
   if (errorResponse) return errorResponse;
 
   const store = getStore();
-  const [drafts, people] = await Promise.all([
+  const [drafts, people, profile, allFacts] = await Promise.all([
     store.listDrafts(user.id),
     store.listPeople(),
+    store.getProfile(user.id),
+    store.listFacts(user.id),
   ]);
 
   const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
@@ -22,10 +27,30 @@ export async function GET() {
 
   const enriched = sorted.map((draft) => {
     const personRecord = peopleMap.get(draft.personId);
+    const factCheck = personRecord
+      ? factCheckDraft({
+          body: draft.body,
+          allowedFacts: buildAllowedFacts({
+            profile,
+            facts: allFacts,
+            person: personRecord.person,
+            company: personRecord.company,
+          }),
+          generatedSentences: draft.generatedSentences,
+        })
+      : null;
+
     return {
       ...draft,
       person: personRecord?.person ?? null,
       company: personRecord?.company ?? null,
+      factCheck: factCheck
+        ? {
+            allBacked: factCheck.allBacked,
+            unsupportedCount: factCheck.unsupportedCount,
+            pillLabel: factCheck.pillLabel,
+          }
+        : null,
     };
   });
 
@@ -59,17 +84,59 @@ export async function POST(request: Request) {
   }
 
   const now = new Date().toISOString();
-  const draft: Draft = {
-    id: randomUUID(),
-    userId: user.id,
-    personId: personRecord.person.id,
-    companyId: personRecord.company.id,
-    subject: parsed.data.subject,
-    body: parsed.data.body,
-    status: "draft",
-    createdAt: now,
-    updatedAt: now,
-  };
+  const shouldGenerate =
+    parsed.data.generate === true ||
+    (parsed.data.tone !== undefined &&
+      !parsed.data.subject &&
+      !parsed.data.body);
+
+  let draft: Draft;
+
+  if (shouldGenerate) {
+    const tone = parsed.data.tone ?? "short";
+    const [profile, allFacts] = await Promise.all([
+      store.getProfile(user.id),
+      store.listFacts(user.id),
+    ]);
+    const generated = await generateDraftWithOptionalLlm({
+      profile,
+      facts: allFacts,
+      person: personRecord.person,
+      company: personRecord.company,
+      tone,
+      seed: 0,
+    });
+    draft = {
+      id: randomUUID(),
+      userId: user.id,
+      personId: personRecord.person.id,
+      companyId: personRecord.company.id,
+      subject: generated.subject,
+      body: generated.body,
+      status: "draft",
+      tone,
+      engine: generated.engine,
+      seed: 0,
+      generatedSubject: generated.subject,
+      generatedBody: generated.body,
+      generatedSentences: generated.sentences,
+      createdAt: now,
+      updatedAt: now,
+    };
+  } else {
+    draft = {
+      id: randomUUID(),
+      userId: user.id,
+      personId: personRecord.person.id,
+      companyId: personRecord.company.id,
+      subject: parsed.data.subject,
+      body: parsed.data.body,
+      status: "draft",
+      tone: parsed.data.tone,
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
 
   await store.saveDraft(user.id, draft);
   return Response.json({ draft }, { status: 201 });

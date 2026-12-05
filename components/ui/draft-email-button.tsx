@@ -28,7 +28,7 @@ export function DraftEmailButton({
       const res = await fetch("/api/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ personId }),
+        body: JSON.stringify({ personId, generate: true, tone: "short" }),
       });
       const data = (await res.json()) as {
         draft?: { id: string };

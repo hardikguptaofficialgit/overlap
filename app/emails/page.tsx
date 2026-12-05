@@ -1,23 +1,47 @@
 import {
   ArrowRight,
+  CheckCircle,
   EnvelopeSimple,
   Intersect,
   User,
+  Warning,
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { requireUser } from "@/lib/auth/session";
+import { factCheckDraft } from "@/lib/draft/factcheck";
+import { buildAllowedFacts } from "@/lib/draft/facts";
 import { getStore } from "@/lib/store";
+import type { DraftTone } from "@/lib/types";
+
+const TONE_LABELS: Record<DraftTone, string> = {
+  short: "Short",
+  warm: "Warm",
+  bold: "Bold",
+};
+
+function formatLastEdited(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Recently";
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
 
 async function DraftsListContent() {
   await connection();
   const user = await requireUser("/emails");
   const store = getStore();
-  const [drafts, people] = await Promise.all([
+  const [drafts, people, profile, allFacts] = await Promise.all([
     store.listDrafts(user.id),
     store.listPeople(),
+    store.getProfile(user.id),
+    store.listFacts(user.id),
   ]);
 
   const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
@@ -34,8 +58,8 @@ async function DraftsListContent() {
         <div className="space-y-1.5">
           <h2 className="text-xl font-semibold tracking-tight">No drafts yet</h2>
           <p className="mx-auto max-w-md text-sm text-[var(--text-secondary)]">
-            Pick a matched founder and click Draft email to start writing a
-            note grounded in your overlap.
+            Pick someone from Matches to generate a grounded cold email in
+            Short, Warm, or Bold tone.
           </p>
         </div>
         <div className="pt-2">
@@ -44,7 +68,7 @@ async function DraftsListContent() {
             className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
           >
             <Intersect size={16} weight="bold" aria-hidden="true" />
-            <span>Go to Matches</span>
+            <span>Pick someone from Matches</span>
           </Link>
         </div>
       </section>
@@ -55,6 +79,22 @@ async function DraftsListContent() {
     <ul className="space-y-3">
       {sorted.map((draft) => {
         const record = peopleMap.get(draft.personId);
+        const toneLabel = TONE_LABELS[draft.tone ?? "short"];
+        const hasBody = draft.body.trim().length > 0;
+        const factCheck =
+          hasBody && record
+            ? factCheckDraft({
+                body: draft.body,
+                allowedFacts: buildAllowedFacts({
+                  profile,
+                  facts: allFacts,
+                  person: record.person,
+                  company: record.company,
+                }),
+                generatedSentences: draft.generatedSentences,
+              })
+            : null;
+
         return (
           <li key={draft.id}>
             <Link
@@ -65,19 +105,51 @@ async function DraftsListContent() {
                 <span className="clay-chip-lilac inline-flex h-9 w-9 shrink-0 items-center justify-center">
                   <User size={18} weight="duotone" aria-hidden="true" />
                 </span>
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold">
                       {record?.person.name ?? draft.personId}
                     </p>
+                    <span className="clay-chip-sky px-2.5 py-0.5 text-[11px] font-semibold">
+                      {toneLabel}
+                    </span>
                     <span className="clay-pill px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                       {draft.status}
                     </span>
+                    {factCheck ? (
+                      <span
+                        className={`${
+                          factCheck.allBacked
+                            ? "clay-chip-sage"
+                            : "clay-chip-peach"
+                        } inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold`}
+                      >
+                        {factCheck.allBacked ? (
+                          <CheckCircle
+                            size={12}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Warning
+                            size={12}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>{factCheck.pillLabel}</span>
+                      </span>
+                    ) : (
+                      <span className="clay-pill px-2.5 py-0.5 text-[11px] text-[var(--text-muted)]">
+                        Empty draft
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-[var(--text-secondary)]">
                     {record
                       ? `${record.person.role} @ ${record.company.name}`
-                      : draft.companyId}
+                      : draft.companyId}{" "}
+                    · Edited {formatLastEdited(draft.updatedAt)}
                   </p>
                   <p className="truncate text-sm text-[var(--text-primary)]">
                     {draft.subject.trim() || "Untitled draft"}
@@ -107,7 +179,7 @@ export default function EmailsPage() {
         </span>
         <h1 className="text-3xl font-semibold tracking-tight">Drafts</h1>
         <p className="max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
-          Your cold-email drafts, saved per founder.
+          Your cold-email drafts, grounded in your facts and saved per founder.
         </p>
       </header>
 

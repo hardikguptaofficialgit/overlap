@@ -71,7 +71,7 @@ function entry(
 }
 
 /** Dictionary of Indian and global colleges/universities for deterministic matching. */
-const EDUCATION_DICTIONARY: DictionaryEntry[] = [
+export const EDUCATION_DICTIONARY: DictionaryEntry[] = [
   // IITs
   entry("IIT Bombay", ["IIT Bombay", "Indian Institute of Technology Bombay", { term: "IITB", caseSensitive: true }]),
   entry("IIT Delhi", ["IIT Delhi", "Indian Institute of Technology Delhi", { term: "IITD", caseSensitive: true }]),
@@ -231,7 +231,7 @@ const EDUCATION_DICTIONARY: DictionaryEntry[] = [
 ];
 
 /** ~125 tech and product skills with case-insensitive, word-boundary safe aliases. */
-const SKILL_DICTIONARY: DictionaryEntry[] = [
+export const SKILL_DICTIONARY: DictionaryEntry[] = [
   // Languages
   entry("TypeScript", ["TypeScript", { term: "TS", caseSensitive: true }]),
   entry("JavaScript", ["JavaScript", "ECMAScript", { term: "JS", caseSensitive: true }]),
@@ -373,7 +373,7 @@ const SKILL_DICTIONARY: DictionaryEntry[] = [
   entry("Linear", [{ term: "Linear", caseSensitive: true }]),
 ];
 
-const CITY_DICTIONARY: DictionaryEntry[] = [
+export const CITY_DICTIONARY: DictionaryEntry[] = [
   entry("Bengaluru", ["Bengaluru", "Bangalore"]),
   entry("Mumbai", ["Mumbai", "Bombay"]),
   entry("New Delhi", ["New Delhi"]),
@@ -396,9 +396,9 @@ const CITY_DICTIONARY: DictionaryEntry[] = [
   entry("Singapore", ["Singapore"]),
 ];
 
-const STARTUP_NAMES: string[] = startupsDataset.startups.map((s) => s.name);
+export const STARTUP_NAMES: string[] = startupsDataset.startups.map((s) => s.name);
 
-const CASE_SENSITIVE_STARTUPS = new Set(["Slice", "Porter", "boAt", "Setu"]);
+export const CASE_SENSITIVE_STARTUPS = new Set(["Slice", "Porter", "boAt", "Setu"]);
 
 const DEGREE_OR_INSTITUTE_RE =
   /(?:\b(?:B\.?\s?Tech|B\.?\s?E\.?|B\.?\s?Sc\.?|B\.?\s?Com\.?|BBA|MBA|M\.?\s?Tech|M\.?\s?E\.?|M\.?\s?Sc\.?|Ph\.?\s?D\.?|Bachelor(?:'s)?|Master(?:'s)?|University|College|Institute)\b|\b(?:B\.A\.?|BA)\b)/i;
@@ -898,4 +898,40 @@ export function getSkillPatterns(skillName: string): RegExp[] {
     }
   }
   return [boundaryPattern(cleaned, cleaned.length <= 2)];
+}
+
+/** Finds all canonical skills from SKILL_DICTIONARY present in text. */
+export function findSkillsInText(text: string): string[] {
+  const found: string[] = [];
+  for (const skill of SKILL_DICTIONARY) {
+    if (matchesAnyPattern(text, skill.patterns)) {
+      found.push(skill.canonical);
+    }
+  }
+  return found;
+}
+
+/** Finds all canonical cities from CITY_DICTIONARY present in text. */
+export function findCitiesInText(text: string): string[] {
+  const found: string[] = [];
+  for (const city of CITY_DICTIONARY) {
+    if (matchesAnyPattern(text, city.patterns)) {
+      found.push(city.canonical === "New Delhi" ? "Delhi" : city.canonical);
+    }
+  }
+  return Array.from(new Set(found));
+}
+
+/** Finds all canonical schools from EDUCATION_DICTIONARY present in text. */
+export function findEducationInText(text: string): string[] {
+  const found: string[] = [];
+  for (const edu of EDUCATION_DICTIONARY) {
+    if (edu.canonical === "MIT" && /manipal\s+institute/i.test(text)) {
+      continue;
+    }
+    if (matchesAnyPattern(text, edu.patterns)) {
+      found.push(edu.canonical);
+    }
+  }
+  return found;
 }

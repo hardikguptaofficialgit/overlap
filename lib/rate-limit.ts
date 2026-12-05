@@ -73,3 +73,9 @@ export const matchesRefreshRateLimiter = createRateLimiter({
   windowMs: 60_000,
   maxRequests: 20,
 });
+
+/** Shared rate limiter for POST /api/drafts/[id]/generate (30 requests per 60s per user). */
+export const draftRegenerateRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 30,
+});
