@@ -321,12 +321,14 @@ export async function markDraftSent({
   userId,
   draftId,
   note = "",
+  providerMessageId,
   now,
 }: {
   store: OverlapStore;
   userId: string;
   draftId: string;
   note?: string;
+  providerMessageId?: string | null;
   now?: Date | string | number;
 }): Promise<{ draft: Draft; event: OutreachEvent } | null> {
   const existing = await store.getDraft(userId, draftId);
@@ -338,6 +340,10 @@ export async function markDraftSent({
     status: "sent",
     sentAt: iso,
     repliedAt: null,
+    providerMessageId:
+      providerMessageId !== undefined
+        ? providerMessageId
+        : existing.providerMessageId,
     updatedAt: iso,
   };
   await store.saveDraft(userId, updated);

@@ -85,3 +85,9 @@ export const emailConfidenceRateLimiter = createRateLimiter({
   windowMs: 60_000,
   maxRequests: 20,
 });
+
+/** Shared rate limiter for POST /api/drafts/[id]/send (5 requests per 60s per user). */
+export const draftSendRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 5,
+});

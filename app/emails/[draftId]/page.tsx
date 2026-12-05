@@ -14,6 +14,7 @@ import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { OverlapChip } from "@/components/ui/overlap-chip";
 import { requireUser } from "@/lib/auth/session";
 import { buildAllowedFacts } from "@/lib/draft/facts";
+import { isResendConfigured } from "@/lib/email/send-test";
 import { matchPerson } from "@/lib/match";
 import { getStore } from "@/lib/store";
 import { routeIdSchema } from "@/lib/validation";
@@ -137,6 +138,8 @@ async function DraftDetailContent({
         personId={person.id}
         allowedFacts={allowedFacts}
         recipientEmail={draft.toEmail ?? person.email ?? null}
+        sessionEmail={user.email}
+        emailConfigured={isResendConfigured()}
       />
     </div>
   );

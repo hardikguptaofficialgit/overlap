@@ -33,6 +33,15 @@ Copy `.env.example` to `.env.local` (`.env*` is gitignored except `.env.example`
 - `ALLOW_DEV_LOGIN`: Set `ALLOW_DEV_LOGIN=true` alongside `AUTH_SECRET` for local-only email sign-in. Active **only when `NODE_ENV !== "production"` AND `ALLOW_DEV_LOGIN === "true"`** — never enabled in production builds (`next start`).
 - `DATABASE_URL`: Optional PostgreSQL connection string (uses local `.data/` JSON store when unset).
 - `GEMINI_API_KEY`: Optional Google AI Studio key for draft phrasing. Falls back silently to deterministic templates (`lib/draft/template.ts`) on any error, timeout, or ungrounded output.
+- `RESEND_API_KEY`: Optional Resend API key for self-only test sending (see **Test Send** below).
+- `RESEND_FROM`: Optional sender address (defaults to `Overlap <onboarding@resend.dev>`).
+
+## Test Send
+
+- **Env vars**: Set `RESEND_API_KEY` (and optionally `RESEND_FROM`, which defaults to `Overlap <onboarding@resend.dev>`) in `.env.local`. When `RESEND_API_KEY` is unset, the draft editor disables **Send test to me** and `POST /api/drafts/[id]/send` returns `503 SEND_NOT_CONFIGURED`.
+- **Server-enforced self-only**: `lib/email/send-test.ts` always passes the signed-in `session.user.email` as `testEmail` to `assertCanSend({ userId, to, testEmail })` (`lib/guards/send-guard.ts`) before any Resend call. Any differing `to` address returns `403 SEND_RESTRICTED_TO_SELF` and never calls Resend.
+- **Board updates automatically**: On a successful send, `POST /api/drafts/[id]/send` marks the draft `sent`, saves `sentAt` and `providerMessageId`, and logs a `sent` `OutreachEvent` so the card moves to **Sent** on `/track`.
+- **Unit tests**: Run `npm test` (uses `node:test` with a mocked Resend client; requires zero environment variables).
 
 ## Authentication & Per-User Scoping
 

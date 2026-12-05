@@ -225,6 +225,7 @@ export const drafts = pgTable(
     generatedSentences: jsonb("generated_sentences").$type<DraftSentence[]>(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     repliedAt: timestamp("replied_at", { withTimezone: true }),
+    providerMessageId: text("provider_message_id"),
     followUpOfDraftId: text("follow_up_of_draft_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

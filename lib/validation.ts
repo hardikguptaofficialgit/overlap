@@ -299,6 +299,12 @@ export const draftGenerateSchema = z.object({
   save: z.boolean().optional().default(true),
 });
 
+export const draftSendSchema = z
+  .object({
+    to: z.string().trim().max(200).optional(),
+  })
+  .strict();
+
 export const emailConfidenceQuerySchema = z.object({
   recheck: z
     .enum(["true", "false", "1", "0"])

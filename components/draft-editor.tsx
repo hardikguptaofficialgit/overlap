@@ -11,11 +11,13 @@ import {
   FloppyDisk,
   GitDiff,
   MinusCircle,
+  PaperPlaneTilt,
   Sparkle,
   Warning,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { diffWords } from "@/lib/draft/diff";
@@ -33,9 +35,23 @@ interface DraftEditorProps {
   personId: string;
   allowedFacts: AllowedFact[];
   recipientEmail: string | null;
+  sessionEmail: string | null;
+  emailConfigured: boolean;
 }
 
 type DrawerMode = "factcheck" | "changes" | null;
+
+function formatSentTimestamp(iso: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
 
 const TONE_OPTIONS: Array<{ id: DraftTone; label: string; hint: string }> = [
   { id: "short", label: "Short", hint: "3-4 sentences, direct ask" },
@@ -52,6 +68,8 @@ export function DraftEditor({
   personId,
   allowedFacts,
   recipientEmail,
+  sessionEmail,
+  emailConfigured,
 }: DraftEditorProps) {
   const [toEmail, setToEmail] = useState(
     initialDraft.toEmail ?? recipientEmail ?? ""
@@ -59,6 +77,9 @@ export function DraftEditor({
   const [subject, setSubject] = useState(initialDraft.subject);
   const [body, setBody] = useState(initialDraft.body);
   const [status, setStatus] = useState(initialDraft.status);
+  const [sentAt, setSentAt] = useState<string | null>(
+    initialDraft.sentAt ?? null
+  );
   const [tone, setTone] = useState<DraftTone>(initialDraft.tone ?? "short");
   const [engine, setEngine] = useState<DraftEngine>(
     initialDraft.engine ?? "template"
@@ -75,7 +96,14 @@ export function DraftEditor({
   >(initialDraft.generatedSentences);
 
   const [saving, setSaving] = useState(false);
+  const [sending, setSending] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [isEmailConfigured, setIsEmailConfigured] = useState(emailConfigured);
+  const [savedSnapshot, setSavedSnapshot] = useState({
+    toEmail: initialDraft.toEmail ?? recipientEmail ?? "",
+    subject: initialDraft.subject,
+    body: initialDraft.body,
+  });
   const [copied, setCopied] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [activeDrawer, setActiveDrawer] = useState<DrawerMode>(null);
@@ -114,6 +142,26 @@ export function DraftEditor({
     const encodedParams = params.toString().replace(/\+/g, "%20");
     return `mailto:${recipient}?${encodedParams}`;
   }, [toEmail, recipientEmail, subject, body]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function syncEmailStatus() {
+      try {
+        const res = await fetch("/api/email/status");
+        if (!res.ok) return;
+        const data = (await res.json()) as { configured?: boolean };
+        if (!cancelled && typeof data.configured === "boolean") {
+          setIsEmailConfigured(data.configured);
+        }
+      } catch {
+        // Keep initial server-provided email configuration state
+      }
+    }
+    void syncEmailStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!activeDrawer) return;
@@ -161,6 +209,11 @@ export function DraftEditor({
       setGeneratedSubject(data.subject);
       setGeneratedBody(data.body);
       setGeneratedSentences(data.sentences);
+      setSavedSnapshot({
+        toEmail: toEmail.trim(),
+        subject: data.subject,
+        body: data.body,
+      });
       if (data.llmFallback) {
         setNotice(
           "Gemini could not be reached, so the deterministic template was used."
@@ -215,11 +268,123 @@ export function DraftEditor({
       setSubject(data.draft.subject);
       setBody(data.draft.body);
       setStatus(data.draft.status);
+      setSentAt(data.draft.sentAt ?? null);
+      setSavedSnapshot({
+        toEmail: data.draft.toEmail ?? "",
+        subject: data.draft.subject,
+        body: data.draft.body,
+      });
       setNotice("Draft saved.");
     } catch {
       setError("Could not save draft.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  const hasSessionEmail = Boolean(sessionEmail && sessionEmail.trim().length > 0);
+  const alreadySent = status === "sent" || status === "replied";
+  const sendDisabled =
+    sending ||
+    saving ||
+    generating ||
+    alreadySent ||
+    !isEmailConfigured ||
+    !hasSessionEmail;
+
+  async function handleSendTest() {
+    if (sendDisabled) return;
+
+    if (!subject.trim() || !body.trim()) {
+      setError("Add a subject and body before sending a test email.");
+      return;
+    }
+
+    setSending(true);
+    setNotice(null);
+    setError(null);
+
+    try {
+      const normalizedTo = toEmail.trim();
+      const hasUnsavedChanges =
+        normalizedTo !== savedSnapshot.toEmail.trim() ||
+        subject !== savedSnapshot.subject ||
+        body !== savedSnapshot.body;
+
+      if (hasUnsavedChanges) {
+        const patchRes = await fetch(`/api/drafts/${initialDraft.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            toEmail: normalizedTo || null,
+            subject,
+            body,
+            tone,
+          }),
+        });
+        const patchData = (await patchRes.json()) as {
+          draft?: Draft;
+          error?: { message?: string };
+        };
+        if (!patchRes.ok || !patchData.draft) {
+          setError(
+            patchData.error?.message ??
+              "Could not save your latest edits before sending."
+          );
+          return;
+        }
+        setSavedSnapshot({
+          toEmail: patchData.draft.toEmail ?? "",
+          subject: patchData.draft.subject,
+          body: patchData.draft.body,
+        });
+      }
+
+      const res = await fetch(`/api/drafts/${initialDraft.id}/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json()) as {
+        id?: string;
+        sentAt?: string | null;
+        error?: { code?: string; message?: string };
+      };
+
+      if (!res.ok || !data.id) {
+        if (res.status === 429) {
+          setError(
+            data.error?.message ??
+              "Too many test sends. Please wait a moment and try again."
+          );
+        } else if (res.status === 403) {
+          setError("Test sends are restricted to your own signed-in email.");
+        } else if (res.status === 503) {
+          setIsEmailConfigured(false);
+          setError("Sending is not set up on this server.");
+        } else if (res.status === 409) {
+          setStatus("sent");
+          setError("This draft has already been sent.");
+        } else if (res.status === 400) {
+          setError(
+            data.error?.message ??
+              "Add a subject and body before sending a test email."
+          );
+        } else {
+          setError(
+            "Could not send test email right now. Please try again later."
+          );
+        }
+        return;
+      }
+
+      setStatus("sent");
+      setSentAt(data.sentAt ?? new Date().toISOString());
+      setNotice("Sent to your email");
+    } catch {
+      setError("Could not send test email right now. Please try again later.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -512,7 +677,7 @@ export function DraftEditor({
           </div>
         ) : null}
 
-        {/* Action Row: Single Primary Action "Save" + Copy + Mailto */}
+        {/* Action Row: Single Primary Action "Save" + Send test to me + Copy + Mailto */}
         <div className="space-y-2 border-t border-[var(--border-clay)] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -538,18 +703,65 @@ export function DraftEditor({
               </a>
             </div>
 
-            <button
-              type="submit"
-              disabled={saving || generating}
-              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-              <span>{saving ? "Saving..." : "Save"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={sendDisabled}
+                aria-describedby="send-test-reason"
+                onClick={() => void handleSendTest()}
+                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" />
+                <span>
+                  {sending
+                    ? "Sending..."
+                    : alreadySent
+                      ? "Already sent"
+                      : "Send test to me"}
+                </span>
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving || generating || sending}
+                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FloppyDisk size={16} weight="bold" aria-hidden="true" />
+                <span>{saving ? "Saving..." : "Save"}</span>
+              </button>
+            </div>
           </div>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            Test send to yourself arrives with email setup.
-          </p>
+
+          <div
+            id="send-test-reason"
+            className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]"
+          >
+            {alreadySent ? (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <span>
+                  {sentAt
+                    ? `Already sent (${formatSentTimestamp(sentAt)}).`
+                    : "Already sent."}
+                </span>
+                <Link
+                  href="/track"
+                  className="clay-focus font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline"
+                >
+                  View on Board
+                </Link>
+              </span>
+            ) : !isEmailConfigured ? (
+              <span>Sending is not set up on this server.</span>
+            ) : !hasSessionEmail ? (
+              <span>
+                Add an email to your signed-in account to send a test email.
+              </span>
+            ) : (
+              <span>
+                Sends only to {sessionEmail} and moves this draft to Sent.
+              </span>
+            )}
+          </div>
         </div>
       </form>
 

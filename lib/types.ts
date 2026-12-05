@@ -176,6 +176,7 @@ export interface Draft {
   generatedSentences?: DraftSentence[];
   sentAt?: string | null;
   repliedAt?: string | null;
+  providerMessageId?: string | null;
   followUpOfDraftId?: string | null;
   createdAt: string;
   updatedAt: string;
