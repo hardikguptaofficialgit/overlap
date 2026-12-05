@@ -9,14 +9,31 @@ import {
   UserCircle,
   Users,
 } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { UnverifiedNotice } from "@/components/ui/unverified-notice";
+import { WhyNowPill } from "@/components/ui/why-now-pill";
 import { requireUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
 import { routeIdSchema } from "@/lib/validation";
+import { buildWhyNowSignals } from "@/lib/whynow";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  "use cache";
+  const { id } = await params;
+  const company = await getStore().getCompany(id);
+  return {
+    title: company ? company.name : "Company",
+    description: company?.oneLiner,
+  };
+}
 
 export async function generateStaticParams() {
   const companies = await getStore().listCompanies();
@@ -41,6 +58,7 @@ async function CompanyDetailContent({
   }
 
   const { company, founders } = record;
+  const whyNowItems = buildWhyNowSignals(company);
 
   return (
     <div className="space-y-6">
@@ -80,6 +98,16 @@ async function CompanyDetailContent({
                 <span>Founded {company.foundedYear}</span>
               </span>
             </div>
+
+            {whyNowItems.length > 0 ? (
+              <div className="pt-1">
+                <WhyNowPill
+                  items={whyNowItems}
+                  companyName={company.name}
+                  variant="detail"
+                />
+              </div>
+            ) : null}
           </div>
 
           <a

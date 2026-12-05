@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { filterCompanies } from "@/lib/filters";
 import type {
   Company,
   Draft,
@@ -21,6 +22,9 @@ export interface CompanyFilter {
   query?: string;
   sector?: string;
   city?: string;
+  stage?: string;
+  hiring?: boolean;
+  recentFunding?: boolean;
 }
 
 export interface PeopleFilter {
@@ -48,6 +52,7 @@ export interface OverlapStore {
   searchPeople(query: string): Promise<PersonWithCompany[]>;
   listSectors(): Promise<string[]>;
   listCities(): Promise<string[]>;
+  listStages(): Promise<string[]>;
   getProfile(userId: string): Promise<Profile | null>;
   saveProfile(userId: string, profile: Profile): Promise<Profile>;
   listFacts(userId: string, personId?: string): Promise<Fact[]>;
@@ -157,21 +162,13 @@ class FileOverlapStore implements OverlapStore {
 
   async listCompanies(filter?: CompanyFilter): Promise<Company[]> {
     const { companies } = await this.loadDataset();
-    const sector = filter?.sector?.trim();
-    const city = filter?.city?.trim();
-    const query = filter?.query?.trim() ?? "";
-
-    return companies.filter((company) => {
-      if (sector && company.sector.toLowerCase() !== sector.toLowerCase()) {
-        return false;
-      }
-      if (city && company.city.toLowerCase() !== city.toLowerCase()) {
-        return false;
-      }
-      return matchesText(
-        [company.name, company.sector, company.city, company.oneLiner],
-        query
-      );
+    return filterCompanies(companies, {
+      q: filter?.query,
+      sector: filter?.sector,
+      city: filter?.city,
+      stage: filter?.stage,
+      hiring: filter?.hiring,
+      recentFunding: filter?.recentFunding,
     });
   }
 
@@ -244,6 +241,11 @@ class FileOverlapStore implements OverlapStore {
   async listCities(): Promise<string[]> {
     const { companies } = await this.loadDataset();
     return Array.from(new Set(companies.map((c) => c.city))).sort();
+  }
+
+  async listStages(): Promise<string[]> {
+    const { companies } = await this.loadDataset();
+    return Array.from(new Set(companies.map((c) => c.stage))).sort();
   }
 
   async getProfile(userId: string): Promise<Profile | null> {

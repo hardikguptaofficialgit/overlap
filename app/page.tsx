@@ -5,7 +5,14 @@ import {
   Intersect,
   Users,
 } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Overlap — Cold outreach for Indian startups",
+  },
+};
 
 const WORKFLOW_STEPS = [
   {

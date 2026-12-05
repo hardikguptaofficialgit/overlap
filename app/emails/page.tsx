@@ -6,6 +6,7 @@ import {
   User,
   Warning,
 } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -15,6 +16,11 @@ import { factCheckDraft } from "@/lib/draft/factcheck";
 import { buildAllowedFacts } from "@/lib/draft/facts";
 import { getStore } from "@/lib/store";
 import type { DraftTone } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "Drafts",
+  description: "Grounded cold-email drafts saved per founder.",
+};
 
 const TONE_LABELS: Record<DraftTone, string> = {
   short: "Short",

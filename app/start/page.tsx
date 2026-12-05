@@ -1,4 +1,5 @@
 import { Intersect } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -6,6 +7,11 @@ import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { requireUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
+
+export const metadata: Metadata = {
+  title: "Start",
+  description: "Add your CV and background to find founder overlap.",
+};
 
 async function StartContent() {
   await connection();

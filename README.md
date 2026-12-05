@@ -1,8 +1,8 @@
 # Overlap
 
-Overlap is a cold-emailing tool for reaching out to founders at Indian startups you would want to work at, built around genuine shared background and context. This project is a take-home build and is not a Mapped clone.
+Overlap is a cold-emailing tool for reaching out to founders at Indian startups you would want to work at, built around genuine shared background, public "Why now" signals, grounded email drafts, and follow-up tracking. This project is a take-home build and is not a Mapped clone.
 
-## Getting Started
+## Setup
 
 Install dependencies:
 
@@ -10,86 +10,61 @@ Install dependencies:
 npm install
 ```
 
-Run the development server (works with zero environment variables set):
+Run the development server (builds and runs with **zero environment variables** set):
 
 ```bash
 npm run dev
 ```
 
-Build for production:
+Build and run in production mode:
 
 ```bash
 npm run build
+npm run start
 ```
 
-## Authentication & Session Strategy
-
-Overlap uses **Auth.js v5** (`next-auth@beta`) with optional Google and GitHub OAuth providers, plus a local-only dev sign-in option for testing.
-
-### Providers & Environment Variables
+## Environment Variables
 
 Copy `.env.example` to `.env.local` (`.env*` is gitignored except `.env.example`):
 
-1. **Generate `AUTH_SECRET`**:
-   ```bash
-   npx auth secret
-   # or:
-   openssl rand -base64 32
-   ```
-2. **Google OAuth** (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`):
-   - Open Google Cloud Console → **APIs & Services** → **Credentials** → **Create Credentials** → **OAuth client ID** (Web application).
-   - Add authorized redirect URIs:
-     - Local: `http://localhost:3000/api/auth/callback/google`
-     - Production: `https://<your-vercel-domain>/api/auth/callback/google`
-3. **GitHub OAuth** (`AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`):
-   - Open GitHub **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**.
-   - Set Authorization callback URL:
-     - Local: `http://localhost:3000/api/auth/callback/github`
-     - Production: `https://<your-vercel-domain>/api/auth/callback/github`
+- `AUTH_SECRET`: Required by Auth.js v5 to sign session cookies (`npx auth secret` or `openssl rand -base64 32`).
+- `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`: Optional Google OAuth credentials (provider is hidden unless both are set; callback URL `http://localhost:3000/api/auth/callback/google`).
+- `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`: Optional GitHub OAuth credentials (provider is hidden unless both are set; callback URL `http://localhost:3000/api/auth/callback/github`).
+- `ALLOW_DEV_LOGIN`: Set `ALLOW_DEV_LOGIN=true` alongside `AUTH_SECRET` for local-only email sign-in. Active **only when `NODE_ENV !== "production"` AND `ALLOW_DEV_LOGIN === "true"`** — never enabled in production builds (`next start`).
+- `DATABASE_URL`: Optional PostgreSQL connection string (uses local `.data/` JSON store when unset).
+- `GEMINI_API_KEY`: Optional Google AI Studio key for draft phrasing. Falls back silently to deterministic templates (`lib/draft/template.ts`) on any error, timeout, or ungrounded output.
 
-Providers are only registered and shown on `/sign-in` when both their ID and secret env vars are set. When none are set, `/sign-in` displays a calm notice and the app continues to build and run cleanly.
+## Authentication & Per-User Scoping
 
-### Dev-Only Sign-In (`ALLOW_DEV_LOGIN`)
+- **Auth.js v5 (`lib/auth/index.ts`, `lib/auth/adapter.ts`)**: Uses JWT session cookies (`strategy: "jwt"`) paired with an Auth.js adapter (`@auth/drizzle-adapter` when `DATABASE_URL` is set, or file-backed JSON under `.data/auth/`).
+- **Defense in depth**: `proxy.ts` gates `/start`, `/matches`, `/background`, `/people`, `/companies`, `/emails`, `/track`, and `/api/*` (except `/api/auth/*`), redirecting unauthenticated page requests to `/sign-in` and returning `401` JSON on unauthenticated API requests. Every Server Component and Route Handler also enforces `requireUser()` / `requireApiUser()`.
+- **Strict user scoping**: Profiles, extracted facts, matches, drafts, and outreach board events are stored per `userId` under `.data/users/<userId>/` (gitignored), with a matching Drizzle PostgreSQL schema in `lib/schema.ts`.
 
-For local testing without OAuth credentials, set `ALLOW_DEV_LOGIN=true` and `AUTH_SECRET` in your shell or `.env.local`. This registers an email-only **Dev sign-in** Credentials provider **only when `NODE_ENV !== "production"` AND `ALLOW_DEV_LOGIN === "true"`** — it cannot be enabled in production builds/runtime (`next start`).
+## Demo Flow
 
-### Session & Adapter Architecture
+1. **Sign in** (`/sign-in`): Sign in with Google, GitHub, or local **Dev sign-in** (`ALLOW_DEV_LOGIN=true` in dev mode).
+2. **Add background** (`/start`): Upload a PDF CV (parsed in memory via `unpdf`, never saved to disk) or click **Try sample CV**, answer three short questions, and review extracted facts (`lib/extract.ts`).
+3. **Explore matches & signals** (`/matches`, `/companies`): Review founders ranked by deterministic overlap (`lib/match.ts`), inspect source chips and **Why now** signal popovers (`lib/whynow.ts`), filter via progressive disclosure (**Filters** for stage, city, domain, hiring signal, recent funding), or jump anywhere via **Cmd-K / Ctrl-K** (**Search ⌘K** over `GET /api/search-index`).
+4. **Draft & fact-check** (`/emails/[draftId]`): Generate in `Short`, `Warm`, or `Bold` tone, regenerate phrasing, inspect sentence-level fact-checking (`lib/draft/factcheck.ts`) and word-level LCS diffs (`lib/draft/diff.ts`), and inspect pattern email confidence (`lib/email/confidence.ts`).
+5. **Track outreach** (`/track`): Manage cards across **Drafted**, **Sent**, and **Replied** with Day-3 and Day-7 follow-up nudges (`lib/outreach/board.ts`) and one-click low-pressure follow-up drafts.
 
-- **JWT session cookie + Adapter persistence**: Overlap configures `session: { strategy: "jwt" }` in `lib/auth/index.ts` while still passing the Auth.js adapter (`lib/auth/adapter.ts`) to persist OAuth users and linked accounts. Using JWT session cookies allows `proxy.ts` (Next 16 route guard) to validate sessions without database queries on every request and is required by Auth.js v5 for the dev Credentials provider.
-- **Adapter factory (`lib/auth/adapter.ts`)**: `getAuthAdapter()` returns `@auth/drizzle-adapter` backed by PostgreSQL tables in `lib/schema.ts` (`user`, `account`, `session`, `verificationToken`) when `DATABASE_URL` is set, and a file-backed Auth.js adapter storing JSON under `.data/auth/` otherwise.
-- **Route protection & defense in depth**: `proxy.ts` protects `/background`, `/people`, `/companies`, `/emails`, `/track`, and `/api/*` (except `/api/auth/*`), redirecting unauthenticated pages to `/sign-in?callbackUrl=...` and returning `401` JSON on unauthenticated API calls. Every protected Server Component and API Route Handler also enforces `requireUser()` / `requireApiUser()` from `lib/auth/session.ts`.
+## Design & UX Rules
 
-## Data & Per-User Scoping
+- **Claymorphism**: Soft raised and inset bevel shadows, rounded surfaces, matte light and pure `#000` dark themes via the header toggle, and muted pastel accents. Zero glow, zero gradients, and icons strictly from `@phosphor-icons/react`.
+- **Progressive disclosure & accessibility**: One primary action per screen, max 5 header navigation items, advanced controls (tones, diffs, fact-check details, profile editor, filters, signal sources) tucked inside popovers/drawers/tabs, full keyboard navigation, visible focus rings, `prefers-reduced-motion` support, and responsive layouts down to `375px`.
 
-`data/startups.json` contains a global, read-only sample of 45 India-based startups and their founders compiled from public knowledge. Every founder record is flagged `"verified": false`, and no email addresses are stored (`"email": null`, `"emailConfidence": "unknown"`). Verify details directly on each company's site before any outreach.
+## Data Honesty Note
 
-Runtime user state (profile, facts, matches, drafts, outreach events) is strictly scoped by `userId` and stored locally under `.data/users/<userId>/` (gitignored), with a Drizzle PostgreSQL schema in `lib/schema.ts` (with foreign keys to `user.id` and `onDelete: "cascade"`) ready for Neon/PostgreSQL.
+- `data/startups.json` contains a curated sample of 45 India-based startups and 88 founders compiled from public knowledge.
+- **Unverified records & signals**: Every founder record is flagged `"verified": false` with `"email": null` and `"emailConfidence": "unknown"`. Company `signals` (`funding`, `hiring`, `news`) and `signalsCheckedAt` in `meta` are also unverified public signals and must be verified directly at each source URL before outreach.
+- **Email confidence limits**: `GET /api/people/[id]/email-confidence` checks real DNS MX / A records and scores common address patterns honestly (`0–100`), never probes SMTP, never detects catch-all mailboxes, and never marks pattern guesses as verified.
 
-Validate the startup dataset:
+## Scripts
 
-```bash
-npm run validate:data
-```
-
-Run unit tests:
-
-```bash
-npm test
-```
-
-## Background Flow & CV Parsing
-
-The `/background` page lets each signed-in user build their own profile without external AI APIs:
-
-1. **Upload a PDF or paste CV text** (or click **Try sample CV** to load a fictional student profile). `POST /api/parse-cv` is rate-limited per user, validates inputs with Zod, accepts `.pdf` uploads up to 4 MB, and extracts plain text in memory using `unpdf`. **Uploaded CV PDF files are never stored on disk or in the database** — only the extracted plain text and structured facts are returned.
-2. **Add short-answer context** (hometown, college city, outside-class activities, interests, and target startup sectors from `data/startups.json`).
-3. **Deterministic extraction**: `lib/extract.ts` runs rule-based and dictionary-based extraction with zero network or LLM calls.
-4. **Review & persist**: Edit facts inline, remove items, or add custom facts in the **What we read** panel. Saving calls `PUT /api/profile` (and chip edits/adds/removals use `POST /api/profile/facts`), persisting data under `.data/users/<userId>/`.
-
-## Draft Generation, Fact-Check & Optional Gemini LLM (`GEMINI_API_KEY`)
-
-Drafting on `/emails/[draftId]` works out of the box with zero API keys using deterministic, India-appropriate templates (`lib/draft/template.ts`) in three tones (`Short`, `Warm`, `Bold`).
-
-- **Allowed-facts boundary (`lib/draft/facts.ts`)**: Only structured profile facts and public founder/company fields (`Your CV`, `Your answers`, `Company site / public info`) are eligible for drafts. Raw CV text and private account fields are never sent to any model.
-- **Optional `GEMINI_API_KEY` (`lib/draft/llm.ts`)**: Set a free-tier Google AI Studio `GEMINI_API_KEY` in `.env.local` to enable Gemini phrasing via the Gemini REST API (8-second timeout, strict JSON + Zod validation, `factIds[]` verification). On any error, timeout, or invalid/ungrounded output, the route silently falls back to the deterministic template and reports `{ engine: "template" | "gemini" }`.
-- **Fact-check & word-level diff (`lib/draft/factcheck.ts`, `lib/draft/diff.ts`)**: Every sentence is checked against the allowed facts set (either via cited `factIds[]` or explicit entity verification for user-edited text) and compared word-by-word against the generated version using an LCS diff.
+- `npm run dev` — Start the Next.js development server.
+- `npm run build` — Build the production Next.js bundle.
+- `npm run start` — Start the production server.
+- `npm test` — Run all unit and integration tests via `tsx --test`.
+- `npm run lint` — Run ESLint across the repository.
+- `npm run validate:data` — Validate `data/startups.json` (structure, slugs, `YYYY-MM` signal dates, URLs, and zero email addresses).
+- `npm run smoke` — Run the end-to-end smoke flow against a running dev server (`ALLOW_DEV_LOGIN=true AUTH_SECRET=testsecret npm run dev`) covering dev sign-in, profile creation, match refresh, search index & filters, drafting, fact-checking, mock-free email confidence, outreach board transitions, and per-user isolation, printing `PASS` / `FAIL` per step.

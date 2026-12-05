@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInCard } from "@/components/sign-in-card";
 import { getAuthCapabilities } from "@/lib/auth/capabilities";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to Overlap.",
+};
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 

@@ -12,6 +12,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
+  CompanySignals,
   DraftEngine,
   DraftSentence,
   DraftStatus,
@@ -100,6 +101,7 @@ export const companies = pgTable("companies", {
   oneLiner: text("one_liner").notNull(),
   whyWanted: text("why_wanted").notNull(),
   source: text("source").notNull(),
+  signals: jsonb("signals").$type<CompanySignals>(),
 });
 
 /** Founders and early leaders linked to a company (global, read-only). */

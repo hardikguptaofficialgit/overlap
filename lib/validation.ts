@@ -194,6 +194,16 @@ export const parseCvMultipartMetaSchema = z.object({
     .max(MAX_PDF_BYTES, "PDF file must be 4 MB or smaller."),
 });
 
+const booleanParamSchema = z
+  .union([z.boolean(), z.string()])
+  .optional()
+  .transform((value) => {
+    if (typeof value === "boolean") return value;
+    if (!value) return false;
+    const lower = value.trim().toLowerCase();
+    return lower === "1" || lower === "true" || lower === "yes";
+  });
+
 export const browseQuerySchema = z.object({
   q: z
     .string()
@@ -213,6 +223,23 @@ export const browseQuerySchema = z.object({
     .max(80)
     .optional()
     .default(""),
+});
+
+export const filterQuerySchema = browseQuerySchema.extend({
+  stage: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .default(""),
+  hiring: booleanParamSchema,
+  recentFunding: booleanParamSchema,
+});
+
+export type FilterParams = z.infer<typeof filterQuerySchema>;
+
+export const searchIndexQuerySchema = z.object({
+  q: z.string().trim().max(120).optional().default(""),
 });
 
 export const routeIdSchema = z
@@ -323,6 +350,34 @@ export function parseBrowseParams(
   });
   if (!parsed.success) {
     return { q: "", sector: "", city: "" };
+  }
+  return parsed.data;
+}
+
+export function parseFilterParams(
+  raw: Record<string, string | string[] | undefined>
+): FilterParams {
+  const first = (key: string) => {
+    const val = raw[key];
+    return Array.isArray(val) ? val[0] : val;
+  };
+  const parsed = filterQuerySchema.safeParse({
+    q: first("q"),
+    sector: first("sector"),
+    city: first("city"),
+    stage: first("stage"),
+    hiring: first("hiring"),
+    recentFunding: first("recentFunding"),
+  });
+  if (!parsed.success) {
+    return {
+      q: "",
+      sector: "",
+      city: "",
+      stage: "",
+      hiring: false,
+      recentFunding: false,
+    };
   }
   return parsed.data;
 }

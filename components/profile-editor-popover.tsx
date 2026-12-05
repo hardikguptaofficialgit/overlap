@@ -23,6 +23,7 @@ interface ProfileEditorPopoverProps {
   sectors: string[];
   defaultName: string;
   defaultEmail: string;
+  initialOpen?: boolean;
 }
 
 function toChipItems(facts: Fact[]): FactChipItem[] {
@@ -48,9 +49,10 @@ export function ProfileEditorPopover({
   sectors,
   defaultName,
   defaultEmail,
+  initialOpen = false,
 }: ProfileEditorPopoverProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
@@ -68,6 +70,16 @@ export function ProfileEditorPopover({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function handleOpenEvent() {
+      setOpen(true);
+    }
+    window.addEventListener("overlap:edit-background", handleOpenEvent);
+    return () => {
+      window.removeEventListener("overlap:edit-background", handleOpenEvent);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -331,7 +343,7 @@ export function ProfileEditorPopover({
           id="profile-editor-popover"
           role="dialog"
           aria-label="Edit profile and background facts"
-          className="clay-card absolute right-0 z-30 mt-2 w-[30rem] max-w-[calc(100vw-2rem)] space-y-5 p-5"
+          className="clay-card z-40 space-y-5 p-5 max-sm:fixed max-sm:inset-x-4 max-sm:top-24 max-sm:max-h-[75vh] max-sm:overflow-y-auto sm:absolute sm:right-0 sm:mt-2 sm:w-[30rem] sm:max-w-[calc(100vw-2rem)]"
         >
           <div className="flex items-start justify-between gap-3">
             <div>

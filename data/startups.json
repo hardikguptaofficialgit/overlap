@@ -1,8 +1,9 @@
 {
   "meta": {
     "generatedAt": "2026-12-05T00:00:00.000Z",
-    "note": "Sample compiled from public knowledge, needs manual verification before any use",
-    "count": 45
+    "note": "Sample and why-now signals compiled from public knowledge, unverified and need manual verification before any use",
+    "count": 45,
+    "signalsCheckedAt": "2026-12-05T00:00:00.000Z"
   },
   "startups": [
     {
@@ -71,7 +72,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series F",
+          "amount": "$375M",
+          "date": "2021-12",
+          "source": "https://razorpay.com"
+        },
+        "hiring": {
+          "roles": [
+            "Engineering",
+            "Product",
+            "Risk & Data"
+          ],
+          "source": "https://razorpay.com/jobs/"
+        }
+      }
     },
     {
       "id": "zerodha",
@@ -126,7 +143,17 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Systems Engineering",
+            "Full-Stack",
+            "Infrastructure"
+          ],
+          "source": "https://zerodha.com/careers/"
+        }
+      }
     },
     {
       "id": "cred",
@@ -169,7 +196,15 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series F",
+          "amount": "$140M",
+          "date": "2022-06",
+          "source": "https://cred.club"
+        }
+      }
     },
     {
       "id": "groww",
@@ -279,7 +314,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Backend Engineering",
+            "Frontend",
+            "Product"
+          ],
+          "source": "https://groww.in/careers"
+        },
+        "news": {
+          "title": "Completed public market IPO listing in India",
+          "date": "2025-11",
+          "source": "https://groww.in"
+        }
+      }
     },
     {
       "id": "cashfree",
@@ -331,7 +381,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series C",
+          "amount": "$53M",
+          "date": "2025-02",
+          "source": "https://www.cashfree.com"
+        },
+        "hiring": {
+          "roles": [
+            "Distributed Systems",
+            "Payments Engineering",
+            "Product"
+          ],
+          "source": "https://www.cashfree.com/careers"
+        }
+      }
     },
     {
       "id": "setu",
@@ -383,7 +449,14 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "news": {
+          "title": "Acquired by Pine Labs to expand API infrastructure",
+          "date": "2022-06",
+          "source": "https://setu.co"
+        }
+      }
     },
     {
       "id": "juspay",
@@ -433,7 +506,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series D",
+          "amount": "$60M",
+          "date": "2025-04",
+          "source": "https://juspay.in"
+        },
+        "hiring": {
+          "roles": [
+            "Functional Programming",
+            "Payments Core",
+            "Mobile"
+          ],
+          "source": "https://juspay.in/careers"
+        }
+      }
     },
     {
       "id": "slice",
@@ -468,7 +557,14 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "news": {
+          "title": "Completed merger with North East Small Finance Bank",
+          "date": "2024-10",
+          "source": "https://www.sliceit.com"
+        }
+      }
     },
     {
       "id": "postman",
@@ -549,7 +645,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series D",
+          "amount": "$225M",
+          "date": "2021-08",
+          "source": "https://www.postman.com"
+        },
+        "hiring": {
+          "roles": [
+            "Platform Engineering",
+            "Developer Experience",
+            "Security"
+          ],
+          "source": "https://www.postman.com/company/careers/"
+        }
+      }
     },
     {
       "id": "hasura",
@@ -604,7 +716,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series C",
+          "amount": "$100M",
+          "date": "2022-02",
+          "source": "https://hasura.io"
+        },
+        "hiring": {
+          "roles": [
+            "Query Engine",
+            "Cloud Infrastructure",
+            "Developer Relations"
+          ],
+          "source": "https://hasura.io/careers/"
+        }
+      }
     },
     {
       "id": "browserstack",
@@ -660,7 +788,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series B",
+          "amount": "$200M",
+          "date": "2021-06",
+          "source": "https://www.browserstack.com"
+        },
+        "hiring": {
+          "roles": [
+            "Distributed Systems",
+            "Browser Infra",
+            "Product"
+          ],
+          "source": "https://www.browserstack.com/careers"
+        }
+      }
     },
     {
       "id": "atlan",
@@ -729,7 +873,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series C",
+          "amount": "$105M",
+          "date": "2024-05",
+          "source": "https://atlan.com"
+        },
+        "hiring": {
+          "roles": [
+            "Data Platform",
+            "Frontend",
+            "Solutions Engineering"
+          ],
+          "source": "https://atlan.com/careers/"
+        }
+      }
     },
     {
       "id": "appsmith",
@@ -797,7 +957,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series B",
+          "amount": "$41M",
+          "date": "2022-06",
+          "source": "https://www.appsmith.com"
+        },
+        "hiring": {
+          "roles": [
+            "TypeScript & React",
+            "Backend Java",
+            "Developer Relations"
+          ],
+          "source": "https://www.appsmith.com/careers"
+        }
+      }
     },
     {
       "id": "signoz",
@@ -856,7 +1032,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Seed",
+          "amount": "$6.5M",
+          "date": "2023-05",
+          "source": "https://signoz.io"
+        },
+        "hiring": {
+          "roles": [
+            "Go & ClickHouse",
+            "Observability Engineering",
+            "Frontend"
+          ],
+          "source": "https://signoz.io/careers"
+        }
+      }
     },
     {
       "id": "hoppscotch",
@@ -938,7 +1130,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series C",
+          "amount": "$45M",
+          "date": "2022-06",
+          "source": "https://www.lambdatest.com"
+        },
+        "hiring": {
+          "roles": [
+            "Test Infrastructure",
+            "Cloud Engineering",
+            "Product"
+          ],
+          "source": "https://www.lambdatest.com/careers"
+        }
+      }
     },
     {
       "id": "sarvam-ai",
@@ -1001,7 +1209,20 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series A",
+          "amount": "$41M",
+          "date": "2023-12",
+          "source": "https://www.sarvam.ai"
+        },
+        "news": {
+          "title": "Selected under IndiaAI Mission to build sovereign foundation models",
+          "date": "2025-04",
+          "source": "https://www.sarvam.ai"
+        }
+      }
     },
     {
       "id": "krutrim",
@@ -1042,7 +1263,15 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series A",
+          "amount": "$50M",
+          "date": "2024-01",
+          "source": "https://chat.olakrutrim.com"
+        }
+      }
     },
     {
       "id": "soket-ai-labs",
@@ -1123,7 +1352,14 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series A",
+          "date": "2025-07",
+          "source": "https://composio.dev"
+        }
+      }
     },
     {
       "id": "neysa",
@@ -1180,7 +1416,15 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series A",
+          "amount": "$30M",
+          "date": "2024-10",
+          "source": "https://neysa.ai"
+        }
+      }
     },
     {
       "id": "yellow-ai",
@@ -1245,7 +1489,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series C",
+          "date": "2021-08",
+          "source": "https://yellow.ai"
+        },
+        "hiring": {
+          "roles": [
+            "Conversational AI",
+            "Platform Engineering",
+            "Product"
+          ],
+          "source": "https://yellow.ai/careers"
+        }
+      }
     },
     {
       "id": "observe-ai",
@@ -1293,7 +1552,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series C",
+          "amount": "$125M",
+          "date": "2022-04",
+          "source": "https://www.observe.ai"
+        },
+        "hiring": {
+          "roles": [
+            "ML & Speech",
+            "Backend Engineering",
+            "Product"
+          ],
+          "source": "https://www.observe.ai/careers"
+        }
+      }
     },
     {
       "id": "meesho",
@@ -1351,7 +1626,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Backend Engineering",
+            "Data Science",
+            "Product"
+          ],
+          "source": "https://www.meesho.io/jobs"
+        },
+        "news": {
+          "title": "Completed public market IPO listing in India",
+          "date": "2025-12",
+          "source": "https://www.meesho.com"
+        }
+      }
     },
     {
       "id": "zepto",
@@ -1399,7 +1689,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Late Stage",
+          "amount": "$350M",
+          "date": "2024-11",
+          "source": "https://www.zeptonow.com"
+        },
+        "hiring": {
+          "roles": [
+            "Supply Chain Tech",
+            "Backend Engineering",
+            "Data"
+          ],
+          "source": "https://www.zeptonow.com/careers"
+        }
+      }
     },
     {
       "id": "swiggy",
@@ -1455,7 +1761,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Marketplace Systems",
+            "ML & Logistics",
+            "Product"
+          ],
+          "source": "https://careers.swiggy.com/"
+        },
+        "news": {
+          "title": "Listed on NSE and BSE via public IPO",
+          "date": "2024-11",
+          "source": "https://www.swiggy.com"
+        }
+      }
     },
     {
       "id": "zomato",
@@ -1495,7 +1816,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Backend Engineering",
+            "Mobile",
+            "Data Engineering"
+          ],
+          "source": "https://www.zomato.com/careers"
+        },
+        "news": {
+          "title": "Renamed corporate parent entity to Eternal",
+          "date": "2025-02",
+          "source": "https://www.zomato.com"
+        }
+      }
     },
     {
       "id": "blinkit",
@@ -1530,7 +1866,14 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "news": {
+          "title": "Acquired by Zomato to expand quick-commerce delivery",
+          "date": "2022-08",
+          "source": "https://blinkit.com"
+        }
+      }
     },
     {
       "id": "licious",
@@ -1658,7 +2001,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Full-Stack",
+            "Operations Research",
+            "Product Design"
+          ],
+          "source": "https://www.urbancompany.com/careers"
+        },
+        "news": {
+          "title": "Completed public market IPO listing in India",
+          "date": "2025-09",
+          "source": "https://www.urbancompany.com"
+        }
+      }
     },
     {
       "id": "ather-energy",
@@ -1717,7 +2075,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Embedded Firmware",
+            "Vehicle Software",
+            "Cloud Platform"
+          ],
+          "source": "https://www.atherenergy.com/careers"
+        },
+        "news": {
+          "title": "Listed on Indian stock exchanges via public IPO",
+          "date": "2025-05",
+          "source": "https://www.atherenergy.com"
+        }
+      }
     },
     {
       "id": "lenskart",
@@ -1760,7 +2133,14 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "news": {
+          "title": "Completed public market IPO listing in India",
+          "date": "2025-11",
+          "source": "https://www.lenskart.com"
+        }
+      }
     },
     {
       "id": "boat",
@@ -1852,7 +2232,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "E-commerce Engineering",
+            "Data",
+            "Product"
+          ],
+          "source": "https://www.nykaa.com/careers"
+        },
+        "news": {
+          "title": "Listed on NSE and BSE as a public consumer company",
+          "date": "2021-11",
+          "source": "https://www.nykaa.com"
+        }
+      }
     },
     {
       "id": "scaler",
@@ -1916,7 +2311,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series B",
+          "amount": "$55M",
+          "date": "2022-02",
+          "source": "https://www.scaler.com"
+        },
+        "hiring": {
+          "roles": [
+            "Engineering",
+            "Curriculum & Pedagogy",
+            "Product"
+          ],
+          "source": "https://www.scaler.com/careers"
+        }
+      }
     },
     {
       "id": "physicswallah",
@@ -1971,7 +2382,20 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series B",
+          "amount": "$210M",
+          "date": "2024-09",
+          "source": "https://www.pw.live"
+        },
+        "news": {
+          "title": "Completed public market IPO listing in India",
+          "date": "2025-11",
+          "source": "https://www.pw.live"
+        }
+      }
     },
     {
       "id": "cutshort",
@@ -2117,7 +2541,17 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Platform Engineering",
+            "Product",
+            "Data"
+          ],
+          "source": "https://www.upgrad.com/careers/"
+        }
+      }
     },
     {
       "id": "pixxel",
@@ -2176,7 +2610,28 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series B extension",
+          "amount": "$24M",
+          "date": "2024-12",
+          "source": "https://www.pixxel.space"
+        },
+        "hiring": {
+          "roles": [
+            "Geospatial AI",
+            "Flight Software",
+            "Satellite Systems"
+          ],
+          "source": "https://www.pixxel.space/careers"
+        },
+        "news": {
+          "title": "Launched first commercial Firefly hyperspectral satellites",
+          "date": "2025-01",
+          "source": "https://www.pixxel.space"
+        }
+      }
     },
     {
       "id": "agnikul-cosmos",
@@ -2227,7 +2682,28 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series B",
+          "amount": "$26.7M",
+          "date": "2023-10",
+          "source": "https://agnikul.in"
+        },
+        "hiring": {
+          "roles": [
+            "Propulsion",
+            "Avionics",
+            "Flight Software"
+          ],
+          "source": "https://agnikul.in/careers"
+        },
+        "news": {
+          "title": "Completed first sub-orbital test launch of Agnibaan SOrTeD",
+          "date": "2024-05",
+          "source": "https://agnikul.in"
+        }
+      }
     },
     {
       "id": "skyroot-aerospace",
@@ -2293,7 +2769,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Pre-Series C",
+          "amount": "$27.5M",
+          "date": "2023-10",
+          "source": "https://skyroot.in"
+        },
+        "hiring": {
+          "roles": [
+            "Guidance & Control",
+            "Propulsion",
+            "Structures"
+          ],
+          "source": "https://skyroot.in/careers"
+        }
+      }
     },
     {
       "id": "porter",
@@ -2366,7 +2858,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series F",
+          "amount": "$200M",
+          "date": "2025-05",
+          "source": "https://porter.in"
+        },
+        "hiring": {
+          "roles": [
+            "Logistics Systems",
+            "Data Science",
+            "Mobile"
+          ],
+          "source": "https://porter.in/careers"
+        }
+      }
     },
     {
       "id": "delhivery",
@@ -2430,7 +2938,22 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "hiring": {
+          "roles": [
+            "Routing & Optimization",
+            "Data Engineering",
+            "Platform"
+          ],
+          "source": "https://www.delhivery.com/careers"
+        },
+        "news": {
+          "title": "Listed on NSE and BSE as a public logistics platform",
+          "date": "2022-05",
+          "source": "https://www.delhivery.com"
+        }
+      }
     },
     {
       "id": "sprinto",
@@ -2488,7 +3011,23 @@
           "emailSource": null,
           "verified": false
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Series B",
+          "amount": "$20M",
+          "date": "2024-03",
+          "source": "https://sprinto.com"
+        },
+        "hiring": {
+          "roles": [
+            "Full-Stack Engineering",
+            "Security Automation",
+            "Product"
+          ],
+          "source": "https://sprinto.com/careers/"
+        }
+      }
     }
   ]
 }

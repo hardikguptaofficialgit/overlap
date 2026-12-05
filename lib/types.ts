@@ -12,6 +12,30 @@ export interface ExperienceEntry {
   years?: string;
 }
 
+export interface CompanyFundingSignal {
+  round: string;
+  amount?: string;
+  date: string; // YYYY-MM
+  source: string;
+}
+
+export interface CompanyHiringSignal {
+  roles: string[];
+  source: string;
+}
+
+export interface CompanyNewsSignal {
+  title: string;
+  date: string; // YYYY-MM
+  source: string;
+}
+
+export interface CompanySignals {
+  funding?: CompanyFundingSignal;
+  hiring?: CompanyHiringSignal;
+  news?: CompanyNewsSignal;
+}
+
 export interface Company {
   id: string;
   name: string;
@@ -23,6 +47,7 @@ export interface Company {
   oneLiner: string;
   whyWanted: string;
   source: string;
+  signals?: CompanySignals;
 }
 
 export interface Person {
@@ -178,6 +203,7 @@ export interface OutreachEvent {
 
 export interface StartupDatasetMeta {
   generatedAt: string;
+  signalsCheckedAt: string;
   note: string;
   count: number;
 }

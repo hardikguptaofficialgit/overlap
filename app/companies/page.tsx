@@ -3,13 +3,20 @@ import {
   Buildings,
   MapPin,
 } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BrowseFilters } from "@/components/ui/browse-filters";
+import { FiltersPopover } from "@/components/ui/filters-popover";
 import { UnverifiedNotice } from "@/components/ui/unverified-notice";
 import { requireUser } from "@/lib/auth/session";
+import { buildFilterUrl } from "@/lib/filters";
 import { getStore } from "@/lib/store";
-import { parseBrowseParams } from "@/lib/validation";
+import { parseFilterParams } from "@/lib/validation";
+
+export const metadata: Metadata = {
+  title: "Companies",
+  description: "Curated sample of India-based startups with public signals.",
+};
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
@@ -20,33 +27,42 @@ async function CompaniesDirectory({
 }) {
   await requireUser("/companies");
   const resolved = await searchParams;
-  const { q: query, sector, city } = parseBrowseParams(resolved);
+  const filters = parseFilterParams(resolved);
+  const { q: query, sector, city, stage, hiring, recentFunding } = filters;
 
   const store = getStore();
-  const [companies, sectors, cities] = await Promise.all([
-    store.listCompanies({ query, sector, city }),
+  const [companies, allCompanies, sectors, cities, stages] = await Promise.all([
+    store.listCompanies({
+      query,
+      sector,
+      city,
+      stage,
+      hiring,
+      recentFunding,
+    }),
+    store.listCompanies(),
     store.listSectors(),
     store.listCities(),
+    store.listStages(),
   ]);
 
   return (
     <div className="space-y-6">
-      <BrowseFilters
-        action="/companies"
-        query={query}
-        sector={sector}
-        city={city}
-        sectors={sectors}
+      <FiltersPopover
+        key={buildFilterUrl("/companies", filters)}
+        pathname="/companies"
+        initialFilters={filters}
+        stages={stages}
         cities={cities}
+        sectors={sectors}
+        showSearch
         searchPlaceholder="Search company, sector, city, or description..."
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
         <span>
-          Showing {companies.length}{" "}
-          {companies.length === 1 ? "startup" : "startups"}
-          {sector ? ` in ${sector}` : ""}
-          {city ? ` · ${city}` : ""}
+          Showing {companies.length} of {allCompanies.length}{" "}
+          {allCompanies.length === 1 ? "startup" : "startups"}
         </span>
         <Link
           href="/people"
@@ -61,13 +77,13 @@ async function CompaniesDirectory({
         <section className="clay-card p-8 text-center">
           <p className="text-base font-semibold">No matching companies</p>
           <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-            Try clearing a filter or searching another startup or sector.
+            Clear your active filters or try a broader search.
           </p>
           <Link
             href="/companies"
             className="clay-btn-secondary clay-focus mt-4 inline-flex items-center px-4 py-2 text-xs font-semibold"
           >
-            Reset filters
+            Clear filters
           </Link>
         </section>
       ) : (

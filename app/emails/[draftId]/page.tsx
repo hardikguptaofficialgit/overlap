@@ -4,6 +4,7 @@ import {
   MapPin,
   UserCircle,
 } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -16,6 +17,11 @@ import { buildAllowedFacts } from "@/lib/draft/facts";
 import { matchPerson } from "@/lib/match";
 import { getStore } from "@/lib/store";
 import { routeIdSchema } from "@/lib/validation";
+
+export const metadata: Metadata = {
+  title: "Draft editor",
+  description: "Edit and fact-check a cold email draft.",
+};
 
 async function DraftDetailContent({
   params,

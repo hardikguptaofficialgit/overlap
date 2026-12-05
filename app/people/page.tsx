@@ -5,12 +5,18 @@ import {
   MapPin,
   Users,
 } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrowseFilters } from "@/components/ui/browse-filters";
 import { requireUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/store";
 import { parseBrowseParams } from "@/lib/validation";
+
+export const metadata: Metadata = {
+  title: "People",
+  description: "Browse founders at Indian startups.",
+};
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 

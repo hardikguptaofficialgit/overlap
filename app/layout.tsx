@@ -15,7 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Overlap — Cold outreach for Indian startups",
+  title: {
+    default: "Overlap — Cold outreach for Indian startups",
+    template: "%s | Overlap",
+  },
   description:
     "Find shared context and draft thoughtful cold emails to founders at Indian startups you would want to work at.",
 };

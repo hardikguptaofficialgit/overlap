@@ -4,6 +4,9 @@ import { resolve } from "node:path";
 const DATA_PATH = resolve(process.cwd(), "data", "startups.json");
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const URL_RE = /^https?:\/\/.+/;
+const YEAR_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const ALLOWED_SIGNAL_KEYS = new Set(["funding", "hiring", "news"]);
 
 function fail(message: string): never {
   console.error(`Validation failed: ${message}`);
@@ -13,6 +16,95 @@ function fail(message: string): never {
 function assertNonEmptyString(value: unknown, label: string): asserts value is string {
   if (typeof value !== "string" || value.trim().length === 0) {
     fail(`${label} must be a non-empty string`);
+  }
+}
+
+function assertNoEmail(value: string, label: string) {
+  if (EMAIL_RE.test(value)) {
+    fail(`${label} must not contain email addresses`);
+  }
+}
+
+function assertYearMonth(value: unknown, label: string, maxYearMonth?: string): asserts value is string {
+  assertNonEmptyString(value, label);
+  if (!YEAR_MONTH_RE.test(value)) {
+    fail(`${label} must be formatted as YYYY-MM (got "${value}")`);
+  }
+  const year = Number(value.slice(0, 4));
+  if (year < 1990 || year > 2026) {
+    fail(`${label} year must be between 1990 and 2026`);
+  }
+  if (maxYearMonth && value > maxYearMonth) {
+    fail(`${label} ("${value}") cannot be after signalsCheckedAt ("${maxYearMonth}")`);
+  }
+}
+
+function validateSignals(
+  signals: unknown,
+  companyId: string,
+  maxYearMonth: string
+) {
+  if (typeof signals !== "object" || signals === null || Array.isArray(signals)) {
+    fail(`${companyId}.signals must be an object when present`);
+  }
+  const obj = signals as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!ALLOWED_SIGNAL_KEYS.has(key)) {
+      fail(`${companyId}.signals has unsupported key "${key}"`);
+    }
+  }
+
+  if (obj.funding !== undefined) {
+    if (typeof obj.funding !== "object" || obj.funding === null || Array.isArray(obj.funding)) {
+      fail(`${companyId}.signals.funding must be an object`);
+    }
+    const f = obj.funding as Record<string, unknown>;
+    assertNonEmptyString(f.round, `${companyId}.signals.funding.round`);
+    assertNoEmail(f.round, `${companyId}.signals.funding.round`);
+    if (f.amount !== undefined) {
+      assertNonEmptyString(f.amount, `${companyId}.signals.funding.amount`);
+      assertNoEmail(f.amount, `${companyId}.signals.funding.amount`);
+    }
+    assertYearMonth(f.date, `${companyId}.signals.funding.date`, maxYearMonth);
+    assertNonEmptyString(f.source, `${companyId}.signals.funding.source`);
+    if (!URL_RE.test(f.source)) {
+      fail(`${companyId}.signals.funding.source must be an http(s) URL`);
+    }
+    assertNoEmail(f.source, `${companyId}.signals.funding.source`);
+  }
+
+  if (obj.hiring !== undefined) {
+    if (typeof obj.hiring !== "object" || obj.hiring === null || Array.isArray(obj.hiring)) {
+      fail(`${companyId}.signals.hiring must be an object`);
+    }
+    const h = obj.hiring as Record<string, unknown>;
+    if (!Array.isArray(h.roles) || h.roles.length === 0) {
+      fail(`${companyId}.signals.hiring.roles must be a non-empty array`);
+    }
+    for (const [idx, role] of h.roles.entries()) {
+      assertNonEmptyString(role, `${companyId}.signals.hiring.roles[${idx}]`);
+      assertNoEmail(role, `${companyId}.signals.hiring.roles[${idx}]`);
+    }
+    assertNonEmptyString(h.source, `${companyId}.signals.hiring.source`);
+    if (!URL_RE.test(h.source)) {
+      fail(`${companyId}.signals.hiring.source must be an http(s) URL`);
+    }
+    assertNoEmail(h.source, `${companyId}.signals.hiring.source`);
+  }
+
+  if (obj.news !== undefined) {
+    if (typeof obj.news !== "object" || obj.news === null || Array.isArray(obj.news)) {
+      fail(`${companyId}.signals.news must be an object`);
+    }
+    const n = obj.news as Record<string, unknown>;
+    assertNonEmptyString(n.title, `${companyId}.signals.news.title`);
+    assertNoEmail(n.title, `${companyId}.signals.news.title`);
+    assertYearMonth(n.date, `${companyId}.signals.news.date`, maxYearMonth);
+    assertNonEmptyString(n.source, `${companyId}.signals.news.source`);
+    if (!URL_RE.test(n.source)) {
+      fail(`${companyId}.signals.news.source must be an http(s) URL`);
+    }
+    assertNoEmail(n.source, `${companyId}.signals.news.source`);
   }
 }
 
@@ -35,7 +127,17 @@ if (!meta || typeof meta !== "object") {
   fail("missing top-level meta object");
 }
 assertNonEmptyString(meta.generatedAt, "meta.generatedAt");
+assertNonEmptyString(meta.signalsCheckedAt, "meta.signalsCheckedAt");
+const checkedDate = new Date(meta.signalsCheckedAt);
+if (Number.isNaN(checkedDate.getTime())) {
+  fail("meta.signalsCheckedAt must be a valid ISO date string");
+}
+const maxYearMonth = meta.signalsCheckedAt.slice(0, 7);
+assertYearMonth(maxYearMonth, "meta.signalsCheckedAt prefix");
 assertNonEmptyString(meta.note, "meta.note");
+if (!meta.note.toLowerCase().includes("signal") || !meta.note.toLowerCase().includes("unverified")) {
+  fail("meta.note must note that signals are unverified and need manual verification");
+}
 if (typeof meta.count !== "number") {
   fail("meta.count must be a number");
 }
@@ -84,6 +186,10 @@ for (const [companyIndex, entry] of startups.entries()) {
   assertNonEmptyString(company.source, `${company.id}.source`);
   if (!URL_RE.test(company.source)) {
     fail(`${company.id}.source must be an http(s) URL`);
+  }
+
+  if (company.signals !== undefined) {
+    validateSignals(company.signals, company.id, maxYearMonth);
   }
 
   if (!Array.isArray(company.founders) || company.founders.length === 0) {

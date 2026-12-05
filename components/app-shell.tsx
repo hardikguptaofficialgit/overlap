@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
+import { CommandPalette } from "./command-palette";
 import { ShellNav } from "./shell-nav";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
@@ -19,18 +20,29 @@ function NavFallback({ variant }: { variant: "desktop" | "mobile" }) {
   return <div aria-hidden="true" className="flex md:hidden h-10 px-4 pb-3" />;
 }
 
-async function UserMenuLoader() {
+async function UserControlsLoader() {
   await connection();
   const user = await getCurrentUser();
-  return <UserMenu user={user} />;
+  return (
+    <>
+      <CommandPalette isAuthenticated={Boolean(user)} />
+      <UserMenu user={user} />
+    </>
+  );
 }
 
-function UserMenuFallback() {
+function UserControlsFallback() {
   return (
-    <div
-      aria-hidden="true"
-      className="clay-pill h-10 w-20 shrink-0 bg-[var(--bg-surface-soft)]"
-    />
+    <>
+      <div
+        aria-hidden="true"
+        className="clay-pill h-10 w-10 sm:w-24 shrink-0 bg-[var(--bg-surface-soft)]"
+      />
+      <div
+        aria-hidden="true"
+        className="clay-pill h-10 w-20 shrink-0 bg-[var(--bg-surface-soft)]"
+      />
+    </>
   );
 }
 
@@ -55,8 +67,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Suspense>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Suspense fallback={<UserMenuFallback />}>
-              <UserMenuLoader />
+            <Suspense fallback={<UserControlsFallback />}>
+              <UserControlsLoader />
             </Suspense>
             <ThemeToggle />
           </div>

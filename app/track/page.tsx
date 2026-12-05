@@ -1,4 +1,5 @@
 import { CheckSquareOffset } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TrackBoard } from "@/components/track-board";
@@ -6,6 +7,11 @@ import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { requireUser } from "@/lib/auth/session";
 import { buildBoardState } from "@/lib/outreach/board";
 import { getStore } from "@/lib/store";
+
+export const metadata: Metadata = {
+  title: "Board",
+  description: "Track outreach drafts, follow-ups, and replies.",
+};
 
 async function TrackContent() {
   await connection();

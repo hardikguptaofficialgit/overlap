@@ -11,6 +11,7 @@ import {
   Tag,
   UserCircle,
 } from "@phosphor-icons/react/ssr";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -23,6 +24,19 @@ import { requireUser } from "@/lib/auth/session";
 import { matchPerson } from "@/lib/match";
 import { getStore } from "@/lib/store";
 import { routeIdSchema } from "@/lib/validation";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  "use cache";
+  const { id } = await params;
+  const record = await getStore().getPerson(id);
+  return {
+    title: record ? `${record.person.name} (${record.company.name})` : "Founder",
+  };
+}
 
 export async function generateStaticParams() {
   const people = await getStore().listPeople();
