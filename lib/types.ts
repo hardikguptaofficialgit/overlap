@@ -1,0 +1,122 @@
+export type EmailConfidence = "listed" | "pattern" | "unknown";
+
+export interface EducationEntry {
+  school: string;
+  degree?: string;
+  years?: string;
+}
+
+export interface ExperienceEntry {
+  company: string;
+  title: string;
+  years?: string;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  website: string;
+  city: string;
+  sector: string;
+  stage: string;
+  foundedYear: number;
+  oneLiner: string;
+  whyWanted: string;
+  source: string;
+}
+
+export interface Person {
+  id: string;
+  companyId: string;
+  name: string;
+  role: string;
+  location: string;
+  education: EducationEntry[];
+  experience: ExperienceEntry[];
+  interests: string[];
+  publicLinks: string[];
+  email?: string | null;
+  emailConfidence: EmailConfidence;
+  emailSource: string | null;
+  verified: boolean;
+}
+
+export interface Fact {
+  id: string;
+  personId: string | null;
+  companyId: string | null;
+  label: string;
+  value: string;
+  source: string;
+  verified: boolean;
+  createdAt: string;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  email: string | null;
+  headline: string;
+  summary: string;
+  skills: string[];
+  targetSectors: string[];
+  targetCities: string[];
+  proofOfWork: string;
+  cvFileName: string | null;
+  updatedAt: string;
+}
+
+export interface Match {
+  id: string;
+  personId: string;
+  companyId: string;
+  score: number;
+  reasons: string[];
+  sharedPoints: string[];
+  computedAt: string;
+}
+
+export type DraftStatus = "draft" | "approved" | "sent";
+
+export interface Draft {
+  id: string;
+  personId: string;
+  companyId: string;
+  subject: string;
+  body: string;
+  status: DraftStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OutreachEventStatus =
+  | "drafted"
+  | "scheduled"
+  | "sent"
+  | "replied"
+  | "bounced";
+
+export interface OutreachEvent {
+  id: string;
+  draftId: string | null;
+  personId: string;
+  companyId: string;
+  status: OutreachEventStatus;
+  note: string;
+  occurredAt: string;
+}
+
+export interface StartupDatasetMeta {
+  generatedAt: string;
+  note: string;
+  count: number;
+}
+
+export interface StartupDatasetCompany extends Company {
+  founders: Person[];
+}
+
+export interface StartupDataset {
+  meta: StartupDatasetMeta;
+  startups: StartupDatasetCompany[];
+}

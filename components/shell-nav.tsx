@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Buildings,
   CheckSquareOffset,
   EnvelopeSimple,
   FileText,
@@ -12,6 +13,7 @@ import { usePathname } from "next/navigation";
 const NAV_ITEMS = [
   { href: "/background", label: "Background", icon: FileText },
   { href: "/people", label: "People", icon: Users },
+  { href: "/companies", label: "Companies", icon: Buildings },
   { href: "/emails", label: "Emails", icon: EnvelopeSimple },
   { href: "/track", label: "Track", icon: CheckSquareOffset },
 ] as const;
