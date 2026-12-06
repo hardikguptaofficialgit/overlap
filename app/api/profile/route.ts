@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
 import { FACT_KINDS, cleanFactValue } from "@/lib/extract";
-import { recomputeAndSaveMatchesForUser } from "@/lib/matches-service";
+import { buildMatchesForUser } from "@/lib/matches-service";
 import { getStore } from "@/lib/store";
 import type { Fact, FactKind, FactSource, Profile } from "@/lib/types";
 import { profilePutSchema } from "@/lib/validation";
@@ -126,10 +126,8 @@ export async function PUT(request: Request) {
   const headline = rawHeadline?.trim() ? rawHeadline.trim() : derivedHeadline;
 
   const store = getStore();
-  const existingProfile = await store.getProfile(user.id);
-
   const profile: Profile = {
-    id: existingProfile?.id ?? user.id,
+    id: user.id,
     userId: user.id,
     name,
     email,
@@ -145,16 +143,23 @@ export async function PUT(request: Request) {
     updatedAt: new Date().toISOString(),
   };
 
-  await Promise.all([
-    store.saveProfile(user.id, profile),
-    store.replaceProfileFacts(user.id, savedFacts),
-  ]);
+  const people = await store.listPeople();
+  const computedMatches = buildMatchesForUser({
+    userId: user.id,
+    profile,
+    profileFacts: savedFacts,
+    people,
+  });
 
-  const matches = await recomputeAndSaveMatchesForUser(user.id, store);
-
-  return Response.json({
+  const saved = await store.saveProfileWithFactsAndMatches(user.id, {
     profile,
     facts: savedFacts,
-    matchCount: matches.length,
+    matches: computedMatches,
+  });
+
+  return Response.json({
+    profile: saved.profile,
+    facts: saved.facts,
+    matchCount: saved.matches.length,
   });
 }

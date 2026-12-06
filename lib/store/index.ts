@@ -41,6 +41,10 @@ export interface OverlapStore {
   listStages(): Promise<string[]>;
   getProfile(userId: string): Promise<Profile | null>;
   saveProfile(userId: string, profile: Profile): Promise<Profile>;
+  saveProfileWithFactsAndMatches(
+    userId: string,
+    input: { profile: Profile; facts: Fact[]; matches: Match[] }
+  ): Promise<{ profile: Profile; facts: Fact[]; matches: Match[] }>;
   listFacts(userId: string, personId?: string): Promise<Fact[]>;
   saveFact(userId: string, fact: Fact): Promise<Fact>;
   replaceProfileFacts(userId: string, facts: Fact[]): Promise<Fact[]>;
@@ -100,6 +104,18 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
     const scoped: Profile = { ...profile, userId };
     await atomicWriteJson(this.userFilePath(userId, "profile.json"), scoped);
     return scoped;
+  }
+
+  async saveProfileWithFactsAndMatches(
+    userId: string,
+    input: { profile: Profile; facts: Fact[]; matches: Match[] }
+  ): Promise<{ profile: Profile; facts: Fact[]; matches: Match[] }> {
+    const [profile, facts, matches] = await Promise.all([
+      this.saveProfile(userId, input.profile),
+      this.replaceProfileFacts(userId, input.facts),
+      this.saveMatches(userId, input.matches),
+    ]);
+    return { profile, facts, matches };
   }
 
   async listFacts(userId: string, personId?: string): Promise<Fact[]> {

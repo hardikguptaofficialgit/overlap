@@ -495,10 +495,9 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
         onClick={openPalette}
         aria-label="Search companies, founders, and actions (Command+K)"
         title="Search (⌘K)"
-        className="clay-btn-secondary clay-focus inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 sm:px-3 text-xs font-medium text-[var(--text-secondary)]"
+        className="clay-btn-secondary clay-focus inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs font-medium text-[var(--text-secondary)]"
       >
         <MagnifyingGlass size={15} weight="bold" aria-hidden="true" />
-        <span className="hidden sm:inline">Search</span>
         <kbd className="clay-inset hidden sm:inline-flex items-center px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
           ⌘K
         </kbd>

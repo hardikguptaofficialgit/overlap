@@ -239,6 +239,57 @@ function runStoreContractSuite(
       });
       assert.equal((await store.listOutreachEvents(userA)).length, 1);
       assert.deepEqual(await store.listOutreachEvents(userB), []);
+
+      // Batch save profile, facts, and matches atomically
+      const bundledFactId = `fact-bundle-${userA}`;
+      await store.saveProfileWithFactsAndMatches(userA, {
+        profile: {
+          ...savedProfileA!,
+          headline: "IIT Bombay · Fintech · Updated",
+          updatedAt: updatedTime,
+        },
+        facts: [
+          {
+            id: bundledFactId,
+            userId: userA,
+            personId: null,
+            companyId: null,
+            label: "skill",
+            value: "TypeScript",
+            source: "cv",
+            verified: true,
+            createdAt: updatedTime,
+          },
+        ],
+        matches: [
+          {
+            id: `${userA}::harshil-mathur`,
+            userId: userA,
+            personId: "harshil-mathur",
+            companyId: "razorpay",
+            score: 30,
+            reasons: [
+              {
+                kind: "skill",
+                userFact: "TypeScript",
+                personFact: "TypeScript",
+                label: "Shared skill: TypeScript",
+                weight: 15,
+                source: "Your profile: TypeScript",
+              },
+            ],
+            sharedPoints: ["Shared skill: TypeScript"],
+            computedAt: updatedTime,
+          },
+        ],
+      });
+      const bundledProfile = await store.getProfile(userA);
+      assert.equal(bundledProfile?.headline, "IIT Bombay · Fintech · Updated");
+      const bundledFacts = await store.listFacts(userA);
+      assert.ok(bundledFacts.some((f) => f.id === bundledFactId));
+      assert.ok(bundledFacts.some((f) => f.id === personFactId));
+      assert.equal((await store.listMatches(userA)).length, 1);
+      assert.deepEqual(await store.listMatches(userB), []);
     });
 
     it("rejects empty userId", async () => {

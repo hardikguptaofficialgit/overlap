@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Buildings,
   CheckSquareOffset,
   EnvelopeSimple,
   Intersect,
@@ -11,14 +10,25 @@ import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
   { href: "/matches", label: "Matches", icon: Intersect },
-  { href: "/companies", label: "Companies", icon: Buildings },
   { href: "/emails", label: "Drafts", icon: EnvelopeSimple },
   { href: "/track", label: "Board", icon: CheckSquareOffset },
 ] as const;
 
+const PUBLIC_NAV_HIDDEN_PATHS = new Set([
+  "/",
+  "/sign-in",
+  "/signin",
+  "/privacy",
+  "/terms",
+]);
+
 /** Client navigation links that highlight the active Overlap route. */
 export function ShellNav({ variant }: { variant: "desktop" | "mobile" }) {
   const pathname = usePathname();
+
+  if (PUBLIC_NAV_HIDDEN_PATHS.has(pathname)) {
+    return null;
+  }
 
   if (variant === "desktop") {
     return (

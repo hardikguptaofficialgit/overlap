@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  GithubLogo,
-  GoogleLogo,
   Info,
   Intersect,
   SignIn,
@@ -11,21 +9,16 @@ import {
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useState } from "react";
+import { LegalLinks } from "@/components/legal-links";
+import { OAuthButtons } from "@/components/oauth-buttons";
 import type { AuthCapabilities } from "@/lib/auth/capabilities";
+import { getAuthErrorMessage } from "@/lib/auth/errors";
 
 interface SignInCardProps {
   capabilities: AuthCapabilities;
   callbackUrl: string;
   initialError?: string;
 }
-
-const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  CredentialsSignin: "Please enter a valid email address to sign in.",
-  OAuthAccountNotLinked:
-    "That email is already linked to another sign-in provider.",
-  AccessDenied: "Sign-in was denied. Please try again.",
-  Configuration: "Authentication is not configured on this server.",
-};
 
 export function SignInCard({
   capabilities,
@@ -34,26 +27,12 @@ export function SignInCard({
 }: SignInCardProps) {
   const router = useRouter();
   const [devEmail, setDevEmail] = useState("");
-  const [pendingProvider, setPendingProvider] = useState<string | null>(null);
+  const [pendingDev, setPendingDev] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
-    initialError
-      ? (AUTH_ERROR_MESSAGES[initialError] ??
-          "Could not complete sign-in. Please try again.")
-      : null
+    getAuthErrorMessage(initialError)
   );
 
   const hasOAuth = capabilities.google || capabilities.github;
-
-  async function handleOAuthSignIn(provider: "google" | "github") {
-    setErrorMessage(null);
-    setPendingProvider(provider);
-    try {
-      await signIn(provider, { callbackUrl });
-    } catch {
-      setErrorMessage("Could not start sign-in. Please try again.");
-      setPendingProvider(null);
-    }
-  }
 
   async function handleDevSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -65,7 +44,7 @@ export function SignInCard({
       return;
     }
 
-    setPendingProvider("dev-credentials");
+    setPendingDev(true);
     try {
       const result = await signIn("dev-credentials", {
         email: trimmed,
@@ -75,10 +54,9 @@ export function SignInCard({
 
       if (!result || result.error) {
         setErrorMessage(
-          AUTH_ERROR_MESSAGES[result?.error ?? ""] ??
-            "Could not sign in with that email."
+          getAuthErrorMessage(result?.error ?? "CredentialsSignin")
         );
-        setPendingProvider(null);
+        setPendingDev(false);
         return;
       }
 
@@ -86,7 +64,7 @@ export function SignInCard({
       router.refresh();
     } catch {
       setErrorMessage("Could not complete dev sign-in. Please try again.");
-      setPendingProvider(null);
+      setPendingDev(false);
     }
   }
 
@@ -124,39 +102,13 @@ export function SignInCard({
         ) : null}
 
         {hasOAuth ? (
-          <div className="space-y-3">
-            {capabilities.google ? (
-              <button
-                type="button"
-                disabled={pendingProvider !== null}
-                onClick={() => void handleOAuthSignIn("google")}
-                className="clay-btn-primary clay-focus flex w-full cursor-pointer items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <GoogleLogo size={18} weight="bold" aria-hidden="true" />
-                <span>
-                  {pendingProvider === "google"
-                    ? "Continuing with Google..."
-                    : "Continue with Google"}
-                </span>
-              </button>
-            ) : null}
-
-            {capabilities.github ? (
-              <button
-                type="button"
-                disabled={pendingProvider !== null}
-                onClick={() => void handleOAuthSignIn("github")}
-                className="clay-btn-secondary clay-focus flex w-full cursor-pointer items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <GithubLogo size={18} weight="bold" aria-hidden="true" />
-                <span>
-                  {pendingProvider === "github"
-                    ? "Continuing with GitHub..."
-                    : "Continue with GitHub"}
-                </span>
-              </button>
-            ) : null}
-          </div>
+          <OAuthButtons
+            callbackUrl={callbackUrl}
+            showGoogle={capabilities.google}
+            showGitHub={capabilities.github}
+            disabled={pendingDev}
+            layout="stack"
+          />
         ) : (
           <div
             role="status"
@@ -201,18 +153,18 @@ export function SignInCard({
             </div>
             <button
               type="submit"
-              disabled={pendingProvider !== null}
+              disabled={pendingDev}
               className="clay-btn-secondary clay-focus flex w-full cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
               <SignIn size={16} weight="bold" aria-hidden="true" />
-              <span>
-                {pendingProvider === "dev-credentials"
-                  ? "Signing in..."
-                  : "Dev sign-in"}
-              </span>
+              <span>{pendingDev ? "Signing in..." : "Dev sign-in"}</span>
             </button>
           </form>
         ) : null}
+
+        <footer className="border-t border-[var(--border-clay)] pt-4">
+          <LegalLinks />
+        </footer>
       </section>
     </div>
   );

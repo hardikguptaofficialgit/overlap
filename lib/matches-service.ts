@@ -1,6 +1,6 @@
 import { rankMatches } from "./match";
-import { getStore, type OverlapStore } from "./store";
-import type { Company, Match, MatchReason, Person } from "./types";
+import { getStore, type OverlapStore, type PersonWithCompany } from "./store";
+import type { Company, Fact, Match, MatchReason, Person, Profile } from "./types";
 
 export interface EnrichedMatch {
   id: string;
@@ -16,26 +16,16 @@ export interface EnrichedMatch {
   company: Company;
 }
 
-/**
- * Recomputes user-scoped overlap matches from saved profile + profile facts
- * and persists positive-score matches via the store adapter.
- */
-export async function recomputeAndSaveMatchesForUser(
-  userId: string,
-  store: OverlapStore = getStore()
-): Promise<Match[]> {
-  const [profile, allFacts, people] = await Promise.all([
-    store.getProfile(userId),
-    store.listFacts(userId),
-    store.listPeople(),
-  ]);
-
-  const profileFacts = allFacts.filter(
-    (fact) => fact.personId === null && fact.companyId === null
-  );
-
+/** Pure match computation from profile/facts + read-only people dataset. */
+export function buildMatchesForUser(input: {
+  userId: string;
+  profile: Profile | null;
+  profileFacts: Fact[];
+  people: PersonWithCompany[];
+}): Match[] {
+  const { userId, profile, profileFacts, people } = input;
   if (!profile && profileFacts.length === 0) {
-    return store.saveMatches(userId, []);
+    return [];
   }
 
   const ranked = rankMatches(
@@ -47,7 +37,7 @@ export async function recomputeAndSaveMatchesForUser(
   );
 
   const now = new Date().toISOString();
-  const matches: Match[] = ranked
+  return ranked
     .filter((entry) => entry.score > 0 && entry.reasons.length > 0)
     .map((entry) => ({
       id: `${userId}::${entry.person.id}`,
@@ -59,6 +49,47 @@ export async function recomputeAndSaveMatchesForUser(
       sharedPoints: entry.reasons.map((reason) => reason.label),
       computedAt: now,
     }));
+}
+
+/**
+ * Recomputes user-scoped overlap matches from saved profile + profile facts
+ * and persists positive-score matches via the store adapter.
+ */
+export async function recomputeAndSaveMatchesForUser(
+  userId: string,
+  store: OverlapStore = getStore(),
+  preloaded?: {
+    profile: Profile | null;
+    profileFacts: Fact[];
+  }
+): Promise<Match[]> {
+  let profile: Profile | null;
+  let profileFacts: Fact[];
+  let people: PersonWithCompany[];
+
+  if (preloaded) {
+    profile = preloaded.profile;
+    profileFacts = preloaded.profileFacts;
+    people = await store.listPeople();
+  } else {
+    const [loadedProfile, allFacts, loadedPeople] = await Promise.all([
+      store.getProfile(userId),
+      store.listFacts(userId),
+      store.listPeople(),
+    ]);
+    profile = loadedProfile;
+    profileFacts = allFacts.filter(
+      (fact) => fact.personId === null && fact.companyId === null
+    );
+    people = loadedPeople;
+  }
+
+  const matches = buildMatchesForUser({
+    userId,
+    profile,
+    profileFacts,
+    people,
+  });
 
   return store.saveMatches(userId, matches);
 }
@@ -72,6 +103,8 @@ export async function listEnrichedMatchesForUser(
   store: OverlapStore = getStore()
 ): Promise<{
   hasProfile: boolean;
+  profile: Profile | null;
+  profileFacts: Fact[];
   matches: EnrichedMatch[];
   computedAt: string | null;
 }> {
@@ -88,12 +121,21 @@ export async function listEnrichedMatchesForUser(
   const hasProfile = Boolean(profile) || profileFacts.length > 0;
 
   if (!hasProfile) {
-    return { hasProfile: false, matches: [], computedAt: null };
+    return {
+      hasProfile: false,
+      profile,
+      profileFacts,
+      matches: [],
+      computedAt: null,
+    };
   }
 
   let matchRows = existingMatches;
   if (matchRows.length === 0) {
-    matchRows = await recomputeAndSaveMatchesForUser(userId, store);
+    matchRows = await recomputeAndSaveMatchesForUser(userId, store, {
+      profile,
+      profileFacts,
+    });
   }
 
   const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
@@ -134,6 +176,8 @@ export async function listEnrichedMatchesForUser(
 
   return {
     hasProfile: true,
+    profile,
+    profileFacts,
     matches: enriched,
     computedAt: enriched[0]?.computedAt ?? matchRows[0]?.computedAt ?? null,
   };

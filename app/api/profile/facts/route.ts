@@ -34,13 +34,16 @@ async function syncProfileDerivedFields(userId: string, profileFacts: Fact[]) {
     )
   );
 
-  await store.saveProfile(userId, {
+  const updatedProfile = await store.saveProfile(userId, {
     ...profile,
     skills,
     targetCities,
     updatedAt: new Date().toISOString(),
   });
-  await recomputeAndSaveMatchesForUser(userId, store);
+  await recomputeAndSaveMatchesForUser(userId, store, {
+    profile: updatedProfile,
+    profileFacts,
+  });
 }
 
 export async function POST(request: Request) {

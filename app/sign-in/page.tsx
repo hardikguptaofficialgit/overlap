@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInCard } from "@/components/sign-in-card";
+import { sanitizeCallbackUrl } from "@/lib/auth/callback";
 import { getAuthCapabilities } from "@/lib/auth/capabilities";
+import { getCurrentUser, getSignedInHomePath } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -16,15 +19,6 @@ function readParam(params: RawSearchParams, key: string): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function sanitizeCallbackUrl(raw?: string): string {
-  if (!raw) return "/start";
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
-    return trimmed;
-  }
-  return "/start";
-}
-
 async function SignInLoader({
   searchParams,
 }: {
@@ -32,7 +26,26 @@ async function SignInLoader({
 }) {
   await connection();
   const resolved = await searchParams;
-  const callbackUrl = sanitizeCallbackUrl(readParam(resolved, "callbackUrl"));
+  const rawCallback = readParam(resolved, "callbackUrl");
+  const callbackUrl = sanitizeCallbackUrl(rawCallback);
+
+  const user = await getCurrentUser();
+  if (user) {
+    const homePath = await getSignedInHomePath(user.id);
+    if (homePath === "/start") {
+      redirect("/start");
+    }
+    if (
+      rawCallback &&
+      callbackUrl !== "/sign-in" &&
+      callbackUrl !== "/signin" &&
+      callbackUrl !== "/"
+    ) {
+      redirect(callbackUrl);
+    }
+    redirect("/matches");
+  }
+
   const initialError = readParam(resolved, "error");
   const capabilities = getAuthCapabilities();
 

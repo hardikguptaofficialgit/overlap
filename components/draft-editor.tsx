@@ -622,7 +622,7 @@ export function DraftEditor({
             rows={9}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Write a concise cold note referencing your real overlap..."
+            placeholder="Write a concise cold note referencing your grounded overlap..."
             className="clay-inset clay-focus w-full resize-y px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
         </div>

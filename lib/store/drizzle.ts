@@ -184,7 +184,6 @@ export class DrizzleOverlapStore
       .onConflictDoUpdate({
         target: schema.profiles.userId,
         set: {
-          id: profile.id,
           name: profile.name,
           email: profile.email ?? null,
           headline: profile.headline,
@@ -202,6 +201,127 @@ export class DrizzleOverlapStore
       .returning();
 
     return mapProfileRow(row);
+  }
+
+  /**
+   * Saves profile, replaces profile facts, and replaces matches in one
+   * transaction with batched inserts and minimal Neon round trips.
+   */
+  async saveProfileWithFactsAndMatches(
+    userId: string,
+    input: { profile: Profile; facts: Fact[]; matches: Match[] }
+  ): Promise<{ profile: Profile; facts: Fact[]; matches: Match[] }> {
+    const uid = assertValidUserId(userId);
+    const updatedAt = toDateOrNow(input.profile.updatedAt);
+
+    const normalizedFacts: Fact[] = input.facts.map((fact) => ({
+      ...fact,
+      userId: uid,
+      createdAt: toDateOrNow(fact.createdAt).toISOString(),
+    }));
+    const normalizedMatches: Match[] = input.matches.map((match) => ({
+      ...match,
+      userId: uid,
+      computedAt: toDateOrNow(match.computedAt).toISOString(),
+    }));
+
+    const savedProfile = await this.db.transaction(async (tx) => {
+      const [profileRows] = await Promise.all([
+        tx
+          .insert(schema.profiles)
+          .values({
+            id: input.profile.id,
+            userId: uid,
+            name: input.profile.name,
+            email: input.profile.email ?? null,
+            headline: input.profile.headline,
+            summary: input.profile.summary,
+            skills: input.profile.skills,
+            targetSectors: input.profile.targetSectors,
+            targetCities: input.profile.targetCities,
+            proofOfWork: input.profile.proofOfWork,
+            cvFileName: input.profile.cvFileName ?? null,
+            cvText: input.profile.cvText ?? null,
+            answers: input.profile.answers ?? null,
+            updatedAt,
+          })
+          .onConflictDoUpdate({
+            target: schema.profiles.userId,
+            set: {
+              name: input.profile.name,
+              email: input.profile.email ?? null,
+              headline: input.profile.headline,
+              summary: input.profile.summary,
+              skills: input.profile.skills,
+              targetSectors: input.profile.targetSectors,
+              targetCities: input.profile.targetCities,
+              proofOfWork: input.profile.proofOfWork,
+              cvFileName: input.profile.cvFileName ?? null,
+              cvText: input.profile.cvText ?? null,
+              answers: input.profile.answers ?? null,
+              updatedAt,
+            },
+          })
+          .returning(),
+        tx
+          .delete(schema.facts)
+          .where(
+            and(
+              eq(schema.facts.userId, uid),
+              isNull(schema.facts.personId),
+              isNull(schema.facts.companyId)
+            )
+          ),
+        tx.delete(schema.matches).where(eq(schema.matches.userId, uid)),
+      ]);
+
+      const insertOps: Array<Promise<unknown>> = [];
+      if (normalizedFacts.length > 0) {
+        insertOps.push(
+          tx.insert(schema.facts).values(
+            normalizedFacts.map((fact) => ({
+              id: fact.id,
+              userId: uid,
+              personId: fact.personId ?? null,
+              companyId: fact.companyId ?? null,
+              label: fact.label,
+              value: fact.value,
+              source: fact.source,
+              verified: fact.verified,
+              createdAt: new Date(fact.createdAt),
+            }))
+          )
+        );
+      }
+      if (normalizedMatches.length > 0) {
+        insertOps.push(
+          tx.insert(schema.matches).values(
+            normalizedMatches.map((match) => ({
+              id: match.id,
+              userId: uid,
+              personId: match.personId,
+              companyId: match.companyId,
+              score: match.score,
+              reasons: match.reasons,
+              sharedPoints: match.sharedPoints,
+              computedAt: new Date(match.computedAt),
+            }))
+          )
+        );
+      }
+
+      if (insertOps.length > 0) {
+        await Promise.all(insertOps);
+      }
+
+      return mapProfileRow(profileRows[0]);
+    });
+
+    return {
+      profile: savedProfile,
+      facts: normalizedFacts,
+      matches: normalizedMatches,
+    };
   }
 
   async listFacts(userId: string, personId?: string): Promise<Fact[]> {
@@ -259,7 +379,13 @@ export class DrizzleOverlapStore
     profileFacts: Fact[]
   ): Promise<Fact[]> {
     const uid = assertValidUserId(userId);
-    return this.db.transaction(async (tx) => {
+    const normalized: Fact[] = profileFacts.map((fact) => ({
+      ...fact,
+      userId: uid,
+      createdAt: toDateOrNow(fact.createdAt).toISOString(),
+    }));
+
+    await this.db.transaction(async (tx) => {
       await tx
         .delete(schema.facts)
         .where(
@@ -270,29 +396,26 @@ export class DrizzleOverlapStore
           )
         );
 
-      if (profileFacts.length === 0) {
-        return [];
+      if (normalized.length === 0) {
+        return;
       }
 
-      const inserted = await tx
-        .insert(schema.facts)
-        .values(
-          profileFacts.map((fact) => ({
-            id: fact.id,
-            userId: uid,
-            personId: fact.personId ?? null,
-            companyId: fact.companyId ?? null,
-            label: fact.label,
-            value: fact.value,
-            source: fact.source,
-            verified: fact.verified,
-            createdAt: toDateOrNow(fact.createdAt),
-          }))
-        )
-        .returning();
-
-      return inserted.map(mapFactRow);
+      await tx.insert(schema.facts).values(
+        normalized.map((fact) => ({
+          id: fact.id,
+          userId: uid,
+          personId: fact.personId ?? null,
+          companyId: fact.companyId ?? null,
+          label: fact.label,
+          value: fact.value,
+          source: fact.source,
+          verified: fact.verified,
+          createdAt: new Date(fact.createdAt),
+        }))
+      );
     });
+
+    return normalized;
   }
 
   async deleteFact(userId: string, id: string): Promise<boolean> {
@@ -315,31 +438,34 @@ export class DrizzleOverlapStore
 
   async saveMatches(userId: string, matches: Match[]): Promise<Match[]> {
     const uid = assertValidUserId(userId);
-    return this.db.transaction(async (tx) => {
+    const normalized: Match[] = matches.map((match) => ({
+      ...match,
+      userId: uid,
+      computedAt: toDateOrNow(match.computedAt).toISOString(),
+    }));
+
+    await this.db.transaction(async (tx) => {
       await tx.delete(schema.matches).where(eq(schema.matches.userId, uid));
 
-      if (matches.length === 0) {
-        return [];
+      if (normalized.length === 0) {
+        return;
       }
 
-      const inserted = await tx
-        .insert(schema.matches)
-        .values(
-          matches.map((match) => ({
-            id: match.id,
-            userId: uid,
-            personId: match.personId,
-            companyId: match.companyId,
-            score: match.score,
-            reasons: match.reasons,
-            sharedPoints: match.sharedPoints,
-            computedAt: toDateOrNow(match.computedAt),
-          }))
-        )
-        .returning();
-
-      return inserted.map(mapMatchRow);
+      await tx.insert(schema.matches).values(
+        normalized.map((match) => ({
+          id: match.id,
+          userId: uid,
+          personId: match.personId,
+          companyId: match.companyId,
+          score: match.score,
+          reasons: match.reasons,
+          sharedPoints: match.sharedPoints,
+          computedAt: new Date(match.computedAt),
+        }))
+      );
     });
+
+    return normalized;
   }
 
   async listDrafts(userId: string): Promise<Draft[]> {

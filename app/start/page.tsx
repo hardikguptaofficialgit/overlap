@@ -47,7 +47,7 @@ export default function StartPage() {
           Find your founder overlap
         </h1>
         <p className="text-sm text-[var(--text-secondary)] sm:text-base">
-          Three quick steps to match your real background with Indian startup
+          Three quick steps to match your background with Indian startup
           founders.
         </p>
       </header>

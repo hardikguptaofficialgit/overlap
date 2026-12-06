@@ -1,4 +1,3 @@
-import { CheckSquareOffset } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -31,20 +30,11 @@ async function TrackContent() {
 
 export default function TrackPage() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <span className="clay-chip-sage inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold">
-          <CheckSquareOffset size={14} weight="bold" aria-hidden="true" />
-          <span>Board</span>
-        </span>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Board</h1>
-          <p className="text-xs text-[var(--text-muted)]">
-            Mark as sent is user-reported. Test send to yourself arrives with email setup.
-          </p>
-        </div>
-        <p className="max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
-          Track drafted emails, Day-3 and Day-7 follow-ups, and founder replies.
+    <div className="space-y-5">
+      <header className="space-y-1">
+        <h1 className="text-3xl font-semibold tracking-tight">Board</h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Track drafted, sent, and replied emails. Mark as sent is self-reported.
         </p>
       </header>
 

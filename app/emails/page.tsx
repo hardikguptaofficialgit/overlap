@@ -177,15 +177,11 @@ async function DraftsListContent() {
 
 export default function EmailsPage() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <span className="clay-chip-sage inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold">
-          <EnvelopeSimple size={14} weight="bold" aria-hidden="true" />
-          <span>Drafts</span>
-        </span>
+    <div className="space-y-5">
+      <header className="space-y-1">
         <h1 className="text-3xl font-semibold tracking-tight">Drafts</h1>
-        <p className="max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
-          Your cold-email drafts, grounded in your facts and saved per founder.
+        <p className="text-sm text-[var(--text-secondary)]">
+          Cold-email drafts grounded in your facts and saved per founder.
         </p>
       </header>
 

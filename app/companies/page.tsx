@@ -1,6 +1,5 @@
 import {
   ArrowUpRight,
-  Buildings,
   MapPin,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
@@ -140,15 +139,10 @@ export default function CompaniesPage({
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <span className="clay-chip-sage inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold">
-            <Buildings size={14} weight="bold" aria-hidden="true" />
-            <span>Browse</span>
-          </span>
+        <div className="space-y-1">
           <h1 className="text-3xl font-semibold tracking-tight">Companies</h1>
-          <p className="max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
-            Curated sample of India-based startups across fintech, developer
-            tools, AI, consumer tech, hiring/edtech, and infrastructure.
+          <p className="max-w-2xl text-sm text-[var(--text-secondary)]">
+            Curated sample of India-based startups with public signals.
           </p>
         </div>
 

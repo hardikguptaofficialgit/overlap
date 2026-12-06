@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { apiError } from "@/lib/api-error";
+import { getStore } from "@/lib/store";
+import { sanitizeCallbackUrl } from "./callback";
 import { auth } from "./index";
 
 export interface SessionUser {
@@ -9,33 +11,50 @@ export interface SessionUser {
   image: string | null;
 }
 
-/** Returns the signed-in user from Auth.js session, or null if unauthenticated. */
+/**
+ * Returns the signed-in user from Auth.js session, or null if unauthenticated.
+ * Never throws on expired, malformed, or missing-secret sessions.
+ */
 export async function getCurrentUser(): Promise<SessionUser | null> {
-  const session = await auth();
-  const user = session?.user;
-  if (!user?.id) {
+  try {
+    const session = await auth();
+    const user = session?.user;
+    if (!user?.id) {
+      return null;
+    }
+    return {
+      id: user.id,
+      email: user.email ?? null,
+      name: user.name ?? null,
+      image: user.image ?? null,
+    };
+  } catch {
     return null;
   }
-  return {
-    id: user.id,
-    email: user.email ?? null,
-    name: user.name ?? null,
-    image: user.image ?? null,
-  };
+}
+
+/**
+ * Resolves the post-auth landing path for a signed-in user based on saved profile.
+ */
+export async function getSignedInHomePath(
+  userId: string
+): Promise<"/matches" | "/start"> {
+  const profile = await getStore().getProfile(userId);
+  return profile ? "/matches" : "/start";
 }
 
 /**
  * Defense-in-depth session guard for Server Components and pages.
- * Redirects unauthenticated requests to /sign-in.
+ * Redirects unauthenticated requests to /sign-in with sanitized callbackUrl.
  */
 export async function requireUser(callbackUrl?: string): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) {
-    const target =
-      callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
-        ? `/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`
-        : "/sign-in";
-    redirect(target);
+    if (callbackUrl) {
+      const safe = sanitizeCallbackUrl(callbackUrl);
+      redirect(`/sign-in?callbackUrl=${encodeURIComponent(safe)}`);
+    }
+    redirect("/sign-in");
   }
   return user;
 }
