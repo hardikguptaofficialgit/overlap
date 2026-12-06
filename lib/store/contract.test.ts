@@ -7,6 +7,12 @@ import { after, before, describe, it } from "node:test";
 import { inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import * as schema from "@/lib/schema";
+import { listEnrichedMatchesForUser } from "@/lib/matches-service";
+import {
+  buildBoardState,
+  createFollowUpDraft,
+  filterActiveDrafts,
+} from "@/lib/outreach/board";
 import { createDrizzleStore, DrizzleOverlapStore } from "./drizzle";
 import { createFileStore, createStore, type OverlapStore } from "./index";
 
@@ -295,6 +301,182 @@ function runStoreContractSuite(
     it("rejects empty userId", async () => {
       await assert.rejects(() => store.getProfile(""));
       await assert.rejects(() => store.listFacts("   "));
+    });
+
+    it("skips orphan matches, drafts, and outreach rows referencing removed companies or founders", async () => {
+      const now = new Date("2026-12-06T10:00:00.000Z").toISOString();
+
+      for (const removedCompanyId of ["cred", "setu"]) {
+        assert.equal(await store.getCompany(removedCompanyId), null);
+        assert.equal(
+          await store.getCompanyWithFounders(removedCompanyId),
+          null
+        );
+      }
+      for (const removedPersonId of [
+        "kunal-shah",
+        "sahil-kini",
+        "nikhil-kumar",
+        "nandan-reddy",
+        "ramanathan-rv",
+        "akash-singh-observe",
+      ]) {
+        assert.equal(await store.getPerson(removedPersonId), null);
+      }
+
+      await store.saveProfile(userB, {
+        id: `prof-orphan-${userB}`,
+        userId: userB,
+        name: "Bob",
+        email: "bob@example.com",
+        headline: "IIT Roorkee · Fintech",
+        summary: "Payments",
+        skills: ["TypeScript"],
+        targetSectors: ["Fintech"],
+        targetCities: ["Bengaluru"],
+        proofOfWork: "Built payment gateway",
+        cvFileName: null,
+        updatedAt: now,
+      });
+
+      await store.saveMatches(userB, [
+        {
+          id: `${userB}::kunal-shah`,
+          userId: userB,
+          personId: "kunal-shah",
+          companyId: "cred",
+          score: 40,
+          reasons: [
+            {
+              kind: "sector",
+              userFact: "Fintech",
+              personFact: "Fintech",
+              label: "Same sector: Fintech",
+              weight: 10,
+              source: "Your profile: Fintech",
+            },
+          ],
+          sharedPoints: ["Same sector: Fintech"],
+          computedAt: now,
+        },
+        {
+          id: `${userB}::akash-singh-observe`,
+          userId: userB,
+          personId: "akash-singh-observe",
+          companyId: "observe-ai",
+          score: 30,
+          reasons: [
+            {
+              kind: "location",
+              userFact: "Bengaluru",
+              personFact: "Bengaluru",
+              label: "Same city: Bengaluru",
+              weight: 15,
+              source: "Your profile: Bengaluru",
+            },
+          ],
+          sharedPoints: ["Same city: Bengaluru"],
+          computedAt: now,
+        },
+        {
+          id: `${userB}::harshil-mathur`,
+          userId: userB,
+          personId: "harshil-mathur",
+          companyId: "razorpay",
+          score: 25,
+          reasons: [
+            {
+              kind: "location",
+              userFact: "Bengaluru",
+              personFact: "Bengaluru",
+              label: "Same city: Bengaluru",
+              weight: 15,
+              source: "Your profile: Bengaluru",
+            },
+          ],
+          sharedPoints: ["Same city: Bengaluru"],
+          computedAt: now,
+        },
+      ]);
+
+      const enrichedMatches = await listEnrichedMatchesForUser(userB, store);
+      assert.deepEqual(
+        enrichedMatches.matches.map((m) => m.personId),
+        ["harshil-mathur"]
+      );
+
+      const orphanDraftId = `orphan-draft-${userB}`;
+      const orphanFounderDraftId = `orphan-founder-draft-${userB}`;
+      const validDraftId = `valid-draft-${userB}`;
+      await store.saveDraft(userB, {
+        id: orphanDraftId,
+        userId: userB,
+        personId: "kunal-shah",
+        companyId: "cred",
+        subject: "Orphan startup",
+        body: "Hello",
+        status: "sent",
+        sentAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await store.saveDraft(userB, {
+        id: orphanFounderDraftId,
+        userId: userB,
+        personId: "nandan-reddy",
+        companyId: "swiggy",
+        subject: "Orphan founder",
+        body: "Hello",
+        status: "draft",
+        createdAt: now,
+        updatedAt: now,
+      });
+      await store.saveDraft(userB, {
+        id: validDraftId,
+        userId: userB,
+        personId: "harshil-mathur",
+        companyId: "razorpay",
+        subject: "Valid draft",
+        body: "Hi Harshil",
+        status: "draft",
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      await store.saveOutreachEvent(userB, {
+        id: `orphan-evt-${userB}`,
+        userId: userB,
+        draftId: orphanDraftId,
+        personId: "kunal-shah",
+        companyId: "cred",
+        status: "sent",
+        note: "Sent earlier",
+        occurredAt: now,
+      });
+
+      const [drafts, events, people] = await Promise.all([
+        store.listDrafts(userB),
+        store.listOutreachEvents(userB),
+        store.listPeople(),
+      ]);
+      const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
+
+      const activeDrafts = filterActiveDrafts(drafts, peopleMap);
+      assert.deepEqual(
+        activeDrafts.map((d) => d.id),
+        [validDraftId]
+      );
+
+      const board = buildBoardState({ drafts, events, peopleMap, now });
+      assert.equal(board.counts.total, 1);
+      assert.equal(board.counts.sent, 0);
+      assert.equal(board.counts.drafted, 1);
+      assert.equal(board.columns.drafted[0]?.draftId, validDraftId);
+
+      assert.equal(
+        await createFollowUpDraft({ store, userId: userB, draftId: orphanDraftId }),
+        null
+      );
     });
   });
 }

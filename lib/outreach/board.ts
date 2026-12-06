@@ -167,6 +167,17 @@ function resolveColumnForDraft(
   return "drafted";
 }
 
+/** Filters out orphan drafts whose founder or company no longer exists. */
+export function filterActiveDrafts(
+  drafts: Draft[],
+  peopleMap: Map<string, PersonWithCompany>
+): Draft[] {
+  return drafts.filter((draft) => {
+    const record = peopleMap.get(draft.personId);
+    return Boolean(record && record.company.id === draft.companyId);
+  });
+}
+
 /**
  * Builds the 3-column outreach board (Drafted, Sent, Replied) from user drafts
  * and outreach events, sorting overdue Sent follow-ups first.
@@ -182,10 +193,11 @@ export function buildBoardState({
   peopleMap: Map<string, PersonWithCompany>;
   now?: Date | string | number;
 }): BoardState {
+  const activeDrafts = filterActiveDrafts(drafts, peopleMap);
   const eventsByDraft = new Map<string, OutreachEvent[]>();
   const childFollowUpsByParent = new Map<string, string[]>();
 
-  for (const draft of drafts) {
+  for (const draft of activeDrafts) {
     if (draft.followUpOfDraftId) {
       const list = childFollowUpsByParent.get(draft.followUpOfDraftId) ?? [];
       list.push(draft.id);
@@ -208,10 +220,10 @@ export function buildBoardState({
   const sent: BoardCard[] = [];
   const replied: BoardCard[] = [];
 
-  for (const draft of drafts) {
+  for (const draft of activeDrafts) {
     const draftEvents = eventsByDraft.get(draft.id) ?? [];
     const column = resolveColumnForDraft(draft, draftEvents);
-    const personRecord = peopleMap.get(draft.personId);
+    const personRecord = peopleMap.get(draft.personId)!;
 
     const sentEvents = draftEvents.filter((e) => e.status === "sent");
     const repliedEvents = draftEvents.filter((e) => e.status === "replied");

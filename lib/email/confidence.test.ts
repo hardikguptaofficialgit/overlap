@@ -20,6 +20,8 @@ const baseCompany: Company = {
   oneLiner: "Payments infrastructure.",
   whyWanted: "Scale.",
   source: "https://razorpay.com",
+  sources: ["https://razorpay.com"],
+  verifiedAt: "2026-12-06",
 };
 
 const basePerson: Person = {

@@ -5,6 +5,8 @@ const DATA_PATH = resolve(process.cwd(), "data", "startups.json");
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const URL_RE = /^https?:\/\/.+/;
 const YEAR_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const YEAR_RE = /^\d{4}$/;
+const VERIFIED_DATE_RE = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const ALLOWED_SIGNAL_KEYS = new Set(["funding", "hiring", "news"]);
 
@@ -25,8 +27,23 @@ function assertNoEmail(value: string, label: string) {
   }
 }
 
-function assertYearMonth(value: unknown, label: string, maxYearMonth?: string): asserts value is string {
+function assertYearMonth(
+  value: unknown,
+  label: string,
+  maxYearMonth?: string,
+  allowYearOnly = false
+): asserts value is string {
   assertNonEmptyString(value, label);
+  if (allowYearOnly && YEAR_RE.test(value)) {
+    const year = Number(value);
+    if (year < 1990 || year > 2026) {
+      fail(`${label} year must be between 1990 and 2026`);
+    }
+    if (maxYearMonth && year > Number(maxYearMonth.slice(0, 4))) {
+      fail(`${label} ("${value}") cannot be after signalsCheckedAt ("${maxYearMonth}")`);
+    }
+    return;
+  }
   if (!YEAR_MONTH_RE.test(value)) {
     fail(`${label} must be formatted as YYYY-MM (got "${value}")`);
   }
@@ -36,6 +53,32 @@ function assertYearMonth(value: unknown, label: string, maxYearMonth?: string): 
   }
   if (maxYearMonth && value > maxYearMonth) {
     fail(`${label} ("${value}") cannot be after signalsCheckedAt ("${maxYearMonth}")`);
+  }
+}
+
+function assertVerifiedDate(value: unknown, label: string): asserts value is string {
+  assertNonEmptyString(value, label);
+  const match = VERIFIED_DATE_RE.exec(value);
+  if (!match) {
+    fail(`${label} must be formatted as YYYY-MM-DD (got "${value}")`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    fail(`${label} is not a valid calendar date ("${value}")`);
+  }
+  if (value < "2026-01-01") {
+    fail(`${label} ("${value}") must be on or after 2026-01-01`);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  if (value > today) {
+    fail(`${label} ("${value}") cannot be in the future (after ${today})`);
   }
 }
 
@@ -99,7 +142,7 @@ function validateSignals(
     const n = obj.news as Record<string, unknown>;
     assertNonEmptyString(n.title, `${companyId}.signals.news.title`);
     assertNoEmail(n.title, `${companyId}.signals.news.title`);
-    assertYearMonth(n.date, `${companyId}.signals.news.date`, maxYearMonth);
+    assertYearMonth(n.date, `${companyId}.signals.news.date`, maxYearMonth, true);
     assertNonEmptyString(n.source, `${companyId}.signals.news.source`);
     if (!URL_RE.test(n.source)) {
       fail(`${companyId}.signals.news.source must be an http(s) URL`);
@@ -135,8 +178,8 @@ if (Number.isNaN(checkedDate.getTime())) {
 const maxYearMonth = meta.signalsCheckedAt.slice(0, 7);
 assertYearMonth(maxYearMonth, "meta.signalsCheckedAt prefix");
 assertNonEmptyString(meta.note, "meta.note");
-if (!meta.note.toLowerCase().includes("signal") || !meta.note.toLowerCase().includes("unverified")) {
-  fail("meta.note must note that signals are unverified and need manual verification");
+if (!meta.note.toLowerCase().includes("verified") || !meta.note.toLowerCase().includes("sources")) {
+  fail("meta.note must note verification against public sources");
 }
 if (typeof meta.count !== "number") {
   fail("meta.count must be a number");
@@ -182,11 +225,26 @@ for (const [companyIndex, entry] of startups.entries()) {
     fail(`${company.id}.foundedYear must be a valid year`);
   }
   assertNonEmptyString(company.oneLiner, `${company.id}.oneLiner`);
+  assertNoEmail(company.oneLiner, `${company.id}.oneLiner`);
   assertNonEmptyString(company.whyWanted, `${company.id}.whyWanted`);
+  assertNoEmail(company.whyWanted, `${company.id}.whyWanted`);
   assertNonEmptyString(company.source, `${company.id}.source`);
   if (!URL_RE.test(company.source)) {
     fail(`${company.id}.source must be an http(s) URL`);
   }
+  assertNoEmail(company.source, `${company.id}.source`);
+
+  if (!Array.isArray(company.sources) || company.sources.length === 0) {
+    fail(`${company.id}.sources must be a non-empty array of URLs`);
+  }
+  for (const [sourceIdx, src] of company.sources.entries()) {
+    assertNonEmptyString(src, `${company.id}.sources[${sourceIdx}]`);
+    if (!URL_RE.test(src)) {
+      fail(`${company.id}.sources[${sourceIdx}] must be an http(s) URL`);
+    }
+    assertNoEmail(src, `${company.id}.sources[${sourceIdx}]`);
+  }
+  assertVerifiedDate(company.verifiedAt, `${company.id}.verifiedAt`);
 
   if (company.signals !== undefined) {
     validateSignals(company.signals, company.id, maxYearMonth);
@@ -216,8 +274,11 @@ for (const [companyIndex, entry] of startups.entries()) {
     }
 
     assertNonEmptyString(founder.name, `${founder.id}.name`);
+    assertNoEmail(founder.name, `${founder.id}.name`);
     assertNonEmptyString(founder.role, `${founder.id}.role`);
+    assertNoEmail(founder.role, `${founder.id}.role`);
     assertNonEmptyString(founder.location, `${founder.id}.location`);
+    assertNoEmail(founder.location, `${founder.id}.location`);
 
     if (!Array.isArray(founder.education)) {
       fail(`${founder.id}.education must be an array`);
@@ -252,10 +313,11 @@ for (const [companyIndex, entry] of startups.entries()) {
       if (!URL_RE.test(link)) {
         fail(`${founder.id}.publicLinks item must be an http(s) URL`);
       }
+      assertNoEmail(link, `${founder.id}.publicLinks item`);
     }
 
     if (founder.email !== null) {
-      fail(`${founder.id}.email must be null in the unverified sample dataset`);
+      fail(`${founder.id}.email must be null (no emails stored)`);
     }
     if (founder.emailConfidence !== "unknown") {
       fail(`${founder.id}.emailConfidence must be "unknown"`);
@@ -263,8 +325,8 @@ for (const [companyIndex, entry] of startups.entries()) {
     if (founder.emailSource !== null) {
       fail(`${founder.id}.emailSource must be null`);
     }
-    if (founder.verified !== false) {
-      fail(`${founder.id}.verified must be false`);
+    if (founder.verified !== true) {
+      fail(`${founder.id}.verified must be true`);
     }
 
     totalFounders += 1;

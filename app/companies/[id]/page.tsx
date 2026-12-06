@@ -40,6 +40,17 @@ export async function generateStaticParams() {
   return companies.map((company) => ({ id: company.id }));
 }
 
+function formatVerifiedDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
+}
+
 async function CompanyDetailContent({
   params,
 }: {
@@ -62,7 +73,7 @@ async function CompanyDetailContent({
 
   return (
     <div className="space-y-6">
-      <UnverifiedNotice />
+      {!company.verifiedAt ? <UnverifiedNotice /> : null}
 
       <section className="clay-card space-y-5 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -144,6 +155,33 @@ async function CompanyDetailContent({
             <span>{company.source}</span>
           </a>
         </div>
+
+        <details className="clay-card-soft px-4 py-3 text-xs text-[var(--text-secondary)]">
+          <summary className="clay-focus flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-[var(--text-primary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <LinkSimple size={13} aria-hidden="true" />
+              <span>Sources ({company.sources.length})</span>
+            </span>
+            <span className="text-[var(--text-muted)]">
+              verified {formatVerifiedDate(company.verifiedAt)}
+            </span>
+          </summary>
+          <ul className="mt-3 space-y-1.5 border-t border-[var(--border-clay)] pt-3">
+            {company.sources.map((url) => (
+              <li key={url}>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="clay-focus inline-flex items-center gap-1 break-all font-mono hover:underline"
+                >
+                  <span>{url}</span>
+                  <ArrowUpRight size={12} weight="bold" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
       </section>
 
       <section className="space-y-4">

@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-05T00:00:00.000Z",
-    "note": "Sample and why-now signals compiled from public knowledge, unverified and need manual verification before any use",
-    "count": 45,
-    "signalsCheckedAt": "2026-12-05T00:00:00.000Z"
+    "generatedAt": "2026-12-06T00:00:00.000Z",
+    "note": "Founders, roles, cities, sectors and signals verified against public sources on 2026-12-06; see per-startup sources. No email addresses stored.",
+    "count": 43,
+    "signalsCheckedAt": "2026-12-06T00:00:00.000Z"
   },
   "startups": [
     {
@@ -16,7 +16,14 @@
       "foundedYear": 2014,
       "oneLiner": "Full-stack payments, banking, and payroll infrastructure for Indian businesses.",
       "whyWanted": "High-bar distributed payments engineering and deep exposure to India's financial rails.",
-      "source": "https://razorpay.com",
+      "source": "https://razorpay.com/about/",
+      "sources": [
+        "https://razorpay.com/about/",
+        "https://razorpay.com/ai-instructions/",
+        "https://www.ycombinator.com/companies/razorpay",
+        "https://razorpay.com/newsroom/razorpay-raises-375-mn-led-by-lone-pine-capital-alkeon-capital-and-tcv-valuation-increases-to-7-5-bn/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "harshil-mathur",
@@ -38,18 +45,18 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://razorpay.com"
+            "https://razorpay.com/investor-relations/governance/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "shashank-kumar",
           "companyId": "razorpay",
           "name": "Shashank Kumar",
-          "role": "Co-founder & CTO",
+          "role": "Co-founder & Managing Director",
           "location": "Bengaluru",
           "education": [
             {
@@ -65,12 +72,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://razorpay.com"
+            "https://razorpay.com/about/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -78,7 +85,7 @@
           "round": "Series F",
           "amount": "$375M",
           "date": "2021-12",
-          "source": "https://razorpay.com"
+          "source": "https://razorpay.com/newsroom/razorpay-raises-375-mn-led-by-lone-pine-capital-alkeon-capital-and-tcv-valuation-increases-to-7-5-bn/"
         },
         "hiring": {
           "roles": [
@@ -100,13 +107,18 @@
       "foundedYear": 2010,
       "oneLiner": "Discount retail stockbroking and capital markets platform in India.",
       "whyWanted": "Known for lean engineering teams, open-source tooling, and zero-bloat product craft.",
-      "source": "https://zerodha.com",
+      "source": "https://zerodha.com/about/",
+      "sources": [
+        "https://zerodha.com/about/",
+        "https://en.wikipedia.org/wiki/Zerodha"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "nithin-kamath",
           "companyId": "zerodha",
           "name": "Nithin Kamath",
-          "role": "Co-founder & CEO",
+          "role": "Founder & CEO",
           "location": "Bengaluru",
           "education": [],
           "experience": [],
@@ -116,18 +128,18 @@
             "Personal finance education"
           ],
           "publicLinks": [
-            "https://zerodha.com"
+            "https://zerodha.com/about/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "nikhil-kamath",
           "companyId": "zerodha",
           "name": "Nikhil Kamath",
-          "role": "Co-founder",
+          "role": "Co-founder & CFO",
           "location": "Bengaluru",
           "education": [],
           "experience": [],
@@ -136,12 +148,12 @@
             "Entrepreneurship"
           ],
           "publicLinks": [
-            "https://zerodha.com"
+            "https://zerodha.com/about/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -156,57 +168,6 @@
       }
     },
     {
-      "id": "cred",
-      "name": "CRED",
-      "website": "https://cred.club",
-      "city": "Bengaluru",
-      "sector": "Fintech",
-      "stage": "Late Stage",
-      "foundedYear": 2018,
-      "oneLiner": "Members-only credit card bill payment, UPI, and personal finance app.",
-      "whyWanted": "Distinctive consumer design sensibility paired with high-throughput fintech systems.",
-      "source": "https://cred.club",
-      "founders": [
-        {
-          "id": "kunal-shah",
-          "companyId": "cred",
-          "name": "Kunal Shah",
-          "role": "Founder & CEO",
-          "location": "Bengaluru",
-          "education": [
-            {
-              "school": "Wilson College, Mumbai"
-            }
-          ],
-          "experience": [
-            {
-              "company": "FreeCharge",
-              "title": "Co-founder & CEO"
-            }
-          ],
-          "interests": [
-            "Behavioral economics",
-            "Consumer internet"
-          ],
-          "publicLinks": [
-            "https://cred.club"
-          ],
-          "email": null,
-          "emailConfidence": "unknown",
-          "emailSource": null,
-          "verified": false
-        }
-      ],
-      "signals": {
-        "funding": {
-          "round": "Series F",
-          "amount": "$140M",
-          "date": "2022-06",
-          "source": "https://cred.club"
-        }
-      }
-    },
-    {
       "id": "groww",
       "name": "Groww",
       "website": "https://groww.in",
@@ -216,7 +177,14 @@
       "foundedYear": 2016,
       "oneLiner": "Direct mutual fund, stock, and retail investing platform for India.",
       "whyWanted": "Mass-market consumer fintech clarity serving tens of millions of first-time investors.",
-      "source": "https://groww.in",
+      "source": "https://groww.in/blog/about-groww-founders-journey-investors-and-more",
+      "sources": [
+        "https://groww.in/blog/about-groww-founders-journey-investors-and-more",
+        "https://acr.iitbombay.org/awards/mr-lalit-keshre/",
+        "https://linkedin.com/in/harshjainiitd",
+        "https://linkedin.com/in/ishan-bansal-8678b216"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "lalit-keshre",
@@ -226,7 +194,8 @@
           "location": "Bengaluru",
           "education": [
             {
-              "school": "IIT Bombay"
+              "school": "IIT Bombay",
+              "degree": "B.Tech + M.Tech (Dual Degree), Electrical Engineering"
             }
           ],
           "experience": [
@@ -237,12 +206,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://groww.in"
+            "https://acr.iitbombay.org/awards/mr-lalit-keshre/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "harsh-jain-groww",
@@ -252,23 +221,28 @@
           "location": "Bengaluru",
           "education": [
             {
-              "school": "IIT Delhi"
+              "school": "IIT Delhi",
+              "degree": "B.Tech + M.Tech"
+            },
+            {
+              "school": "UCLA Anderson School of Management",
+              "degree": "MBA"
             }
           ],
           "experience": [
             {
               "company": "Flipkart",
-              "title": "Product Management"
+              "title": "Product Manager"
             }
           ],
           "interests": [],
           "publicLinks": [
-            "https://groww.in"
+            "https://linkedin.com/in/harshjainiitd"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "neeraj-singh-groww",
@@ -276,29 +250,47 @@
           "name": "Neeraj Singh",
           "role": "Co-founder & CTO",
           "location": "Bengaluru",
-          "education": [],
+          "education": [
+            {
+              "school": "ITM Gwalior",
+              "degree": "BE, Information Technology"
+            },
+            {
+              "school": "CDAC",
+              "degree": "PG Diploma, Advanced Computing"
+            }
+          ],
           "experience": [
             {
               "company": "Flipkart",
-              "title": "Engineering"
+              "title": "Engineering Manager"
             }
           ],
           "interests": [],
           "publicLinks": [
-            "https://groww.in"
+            "https://groww.in/blog/about-groww-founders-journey-investors-and-more"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "ishan-bansal",
           "companyId": "groww",
           "name": "Ishan Bansal",
-          "role": "Co-founder",
+          "role": "Co-founder & CFO",
           "location": "Bengaluru",
-          "education": [],
+          "education": [
+            {
+              "school": "BITS Pilani",
+              "degree": "BE"
+            },
+            {
+              "school": "XLRI Jamshedpur",
+              "degree": "MBA, Finance"
+            }
+          ],
           "experience": [
             {
               "company": "Flipkart",
@@ -307,12 +299,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://groww.in"
+            "https://linkedin.com/in/ishan-bansal-8678b216"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -337,11 +329,17 @@
       "website": "https://www.cashfree.com",
       "city": "Bengaluru",
       "sector": "Fintech",
-      "stage": "Series B",
+      "stage": "Series C",
       "foundedYear": 2015,
       "oneLiner": "Payment gateway, bulk payouts, and identity verification APIs for businesses.",
       "whyWanted": "Developer-facing payout APIs and banking integrations at scale.",
-      "source": "https://www.cashfree.com",
+      "source": "https://linkedin.com/in/sinhaakash",
+      "sources": [
+        "https://linkedin.com/in/sinhaakash",
+        "https://linkedin.com/in/reejudatta",
+        "https://techcrunch.com/2025/02/04/krafton-leads-cashfrees-53m-funding-at-700m-valuation/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "akash-sinha",
@@ -357,12 +355,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.cashfree.com"
+            "https://linkedin.com/in/sinhaakash"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "reeju-datta",
@@ -370,16 +368,20 @@
           "name": "Reeju Datta",
           "role": "Co-founder",
           "location": "Bengaluru",
-          "education": [],
+          "education": [
+            {
+              "school": "IIT Kharagpur"
+            }
+          ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.cashfree.com"
+            "https://linkedin.com/in/reejudatta"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -387,7 +389,7 @@
           "round": "Series C",
           "amount": "$53M",
           "date": "2025-02",
-          "source": "https://www.cashfree.com"
+          "source": "https://techcrunch.com/2025/02/04/krafton-leads-cashfrees-53m-funding-at-700m-valuation/"
         },
         "hiring": {
           "roles": [
@@ -400,75 +402,22 @@
       }
     },
     {
-      "id": "setu",
-      "name": "Setu",
-      "website": "https://setu.co",
-      "city": "Bengaluru",
-      "sector": "Fintech",
-      "stage": "Acquired",
-      "foundedYear": 2018,
-      "oneLiner": "API infrastructure for Account Aggregator, BBPS, UPI, and embedded finance.",
-      "whyWanted": "Clean developer documentation and foundational work on India Stack APIs.",
-      "source": "https://setu.co",
-      "founders": [
-        {
-          "id": "sahil-kini",
-          "companyId": "setu",
-          "name": "Sahil Kini",
-          "role": "Co-founder",
-          "location": "Bengaluru",
-          "education": [],
-          "experience": [],
-          "interests": [
-            "Digital public infrastructure"
-          ],
-          "publicLinks": [
-            "https://setu.co"
-          ],
-          "email": null,
-          "emailConfidence": "unknown",
-          "emailSource": null,
-          "verified": false
-        },
-        {
-          "id": "nikhil-kumar",
-          "companyId": "setu",
-          "name": "Nikhil Kumar",
-          "role": "Co-founder",
-          "location": "Bengaluru",
-          "education": [],
-          "experience": [],
-          "interests": [
-            "Digital public infrastructure"
-          ],
-          "publicLinks": [
-            "https://setu.co"
-          ],
-          "email": null,
-          "emailConfidence": "unknown",
-          "emailSource": null,
-          "verified": false
-        }
-      ],
-      "signals": {
-        "news": {
-          "title": "Acquired by Pine Labs to expand API infrastructure",
-          "date": "2022-06",
-          "source": "https://setu.co"
-        }
-      }
-    },
-    {
       "id": "juspay",
       "name": "Juspay",
-      "website": "https://juspay.in",
+      "website": "https://juspay.io",
       "city": "Bengaluru",
       "sector": "Fintech",
       "stage": "Series C",
       "foundedYear": 2012,
       "oneLiner": "Payments orchestration, checkout SDKs, and functional-programming payments infra.",
       "whyWanted": "Rare engineering culture using Haskell and PureScript in production at massive scale.",
-      "source": "https://juspay.in",
+      "source": "https://juspay.io/newsroom/juspay-secures-usd60-million-investment-round-led-by-kedaara-capital",
+      "sources": [
+        "https://juspay.io/newsroom/juspay-secures-usd60-million-investment-round-led-by-kedaara-capital",
+        "https://inc42.com/buzz/juspay-becomes-first-unicorn-of-2026-after-raising-50-mn/",
+        "https://www.edgepedia.org/vimal-kumar"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "vimal-kumar",
@@ -482,37 +431,20 @@
             "Functional programming"
           ],
           "publicLinks": [
-            "https://juspay.in"
+            "https://www.edgepedia.org/vimal-kumar"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
-        },
-        {
-          "id": "ramanathan-rv",
-          "companyId": "juspay",
-          "name": "Ramanathan RV",
-          "role": "Co-founder",
-          "location": "Bengaluru",
-          "education": [],
-          "experience": [],
-          "interests": [],
-          "publicLinks": [
-            "https://juspay.in"
-          ],
-          "email": null,
-          "emailConfidence": "unknown",
-          "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
-          "round": "Series D",
-          "amount": "$60M",
-          "date": "2025-04",
-          "source": "https://juspay.in"
+          "round": "Series D (follow-on)",
+          "amount": "$50M",
+          "date": "2026-01",
+          "source": "https://inc42.com/buzz/juspay-becomes-first-unicorn-of-2026-after-raising-50-mn/"
         },
         "hiring": {
           "roles": [
@@ -526,43 +458,50 @@
     },
     {
       "id": "slice",
-      "name": "Slice",
-      "website": "https://www.sliceit.com",
+      "name": "Slice Small Finance Bank",
+      "website": "https://slice.bank.in",
       "city": "Bengaluru",
       "sector": "Fintech",
-      "stage": "Late Stage",
+      "stage": "Merged into bank",
       "foundedYear": 2016,
       "oneLiner": "Consumer payments and digital banking products built around UPI and credit.",
       "whyWanted": "Fast-moving consumer product loops combined with regulated banking systems.",
-      "source": "https://www.sliceit.com",
+      "source": "https://techcrunch.com/2024/10/27/india-fintech-slice-now-bank/",
+      "sources": [
+        "https://techcrunch.com/2024/10/27/india-fintech-slice-now-bank/",
+        "https://bfsi.economictimes.indiatimes.com/articles/slice-sfb-names-rajan-bajaj-as-new-md-and-ceo-to-strengthen-digital-banking/128424324",
+        "https://linkedin.com/in/rajanbajaj"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "rajan-bajaj",
           "companyId": "slice",
           "name": "Rajan Bajaj",
-          "role": "Founder & CEO",
+          "role": "Founder, MD & CEO (Slice SFB)",
           "location": "Bengaluru",
           "education": [
             {
-              "school": "IIT Kharagpur"
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech, Civil Engineering"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.sliceit.com"
+            "https://linkedin.com/in/rajanbajaj"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "news": {
-          "title": "Completed merger with North East Small Finance Bank",
-          "date": "2024-10",
-          "source": "https://www.sliceit.com"
+          "title": "Became MD and CEO of Slice Small Finance Bank",
+          "date": "2026-02",
+          "source": "https://bfsi.economictimes.indiatimes.com/articles/slice-sfb-names-rajan-bajaj-as-new-md-and-ceo-to-strengthen-digital-banking/128424324"
         }
       }
     },
@@ -570,20 +509,27 @@
       "id": "postman",
       "name": "Postman",
       "website": "https://www.postman.com",
-      "city": "Bengaluru",
+      "city": "San Francisco",
       "sector": "Dev Tools",
       "stage": "Late Stage",
       "foundedYear": 2014,
       "oneLiner": "Collaborative API platform used globally for building, testing, and documenting APIs.",
       "whyWanted": "Iconic India-born developer tool company with deep engineering craft and global reach.",
-      "source": "https://www.postman.com",
+      "source": "https://www.postman.com/company/about-postman/",
+      "sources": [
+        "https://www.postman.com/company/about-postman/",
+        "https://www.businesswire.com/news/home/20250723358311/en/Postman-Announces-New-San-Francisco-Headquarters-to-Accelerate-Growth-and-Innovation",
+        "https://www.businesswire.com/news/home/20210818005151/en/Postman-Closes-%24225-Million-Series-D-Round-at-a-%245.6-Billion-Valuation-to-Power-the-API-First-World",
+        "https://linkedin.com/in/ankit-sobti"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "abhinav-asthana",
           "companyId": "postman",
           "name": "Abhinav Asthana",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [
             {
               "school": "BITS Pilani"
@@ -600,36 +546,45 @@
             "API design"
           ],
           "publicLinks": [
-            "https://www.postman.com"
+            "https://www.postman.com/company/about-postman/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "ankit-sobti",
           "companyId": "postman",
           "name": "Ankit Sobti",
           "role": "Co-founder & CTO",
-          "location": "Bengaluru",
-          "education": [],
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "NSIT (Netaji Subhas Institute of Technology)",
+              "degree": "B.E., Computer Science"
+            },
+            {
+              "school": "Indian School of Business",
+              "degree": "MBA"
+            }
+          ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.postman.com"
+            "https://linkedin.com/in/ankit-sobti"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "abhijit-kane",
           "companyId": "postman",
           "name": "Abhijit Kane",
           "role": "Co-founder",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [
             {
               "school": "BITS Pilani"
@@ -638,12 +593,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.postman.com"
+            "https://www.postman.com/company/about-postman/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -651,7 +606,7 @@
           "round": "Series D",
           "amount": "$225M",
           "date": "2021-08",
-          "source": "https://www.postman.com"
+          "source": "https://www.businesswire.com/news/home/20210818005151/en/Postman-Closes-%24225-Million-Series-D-Round-at-a-%245.6-Billion-Valuation-to-Power-the-API-First-World"
         },
         "hiring": {
           "roles": [
@@ -665,56 +620,59 @@
     },
     {
       "id": "hasura",
-      "name": "Hasura",
+      "name": "Hasura (PromptQL)",
       "website": "https://hasura.io",
-      "city": "Bengaluru",
+      "city": "San Francisco",
       "sector": "Dev Tools",
       "stage": "Series C",
       "foundedYear": 2017,
-      "oneLiner": "Instant GraphQL and data access APIs over databases and microservices.",
+      "oneLiner": "GraphQL and data-access infrastructure, now also building PromptQL for reliable business AI.",
       "whyWanted": "Deep compiler and query-engine work paired with strong open-source developer community.",
-      "source": "https://hasura.io",
+      "source": "https://promptql.io/about",
+      "sources": [
+        "https://promptql.io/about",
+        "https://hasura.io/blog/seriesc-100m-graphql-for-everyone",
+        "https://linkedin.com/in/tanmaig",
+        "https://linkedin.com/in/rajoshighosh"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "tanmai-gopal",
           "companyId": "hasura",
           "name": "Tanmai Gopal",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
-          "education": [
-            {
-              "school": "IIT Madras"
-            }
-          ],
+          "location": "San Francisco",
+          "education": [],
           "experience": [],
           "interests": [
             "Compilers",
             "Developer education"
           ],
           "publicLinks": [
-            "https://hasura.io"
+            "https://linkedin.com/in/tanmaig"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "rajoshi-ghosh",
           "companyId": "hasura",
           "name": "Rajoshi Ghosh",
-          "role": "Co-founder & COO",
-          "location": "Bengaluru",
+          "role": "Co-founder & Chief Ecosystem Officer",
+          "location": "San Francisco",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://hasura.io"
+            "https://linkedin.com/in/rajoshighosh"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -722,7 +680,7 @@
           "round": "Series C",
           "amount": "$100M",
           "date": "2022-02",
-          "source": "https://hasura.io"
+          "source": "https://hasura.io/blog/seriesc-100m-graphql-for-everyone"
         },
         "hiring": {
           "roles": [
@@ -744,7 +702,14 @@
       "foundedYear": 2011,
       "oneLiner": "Cloud web and mobile testing platform running on real browsers and devices.",
       "whyWanted": "Profitable developer infrastructure solving hard device-farm and virtualization problems.",
-      "source": "https://www.browserstack.com",
+      "source": "https://www.browserstack.com/press/browserstack-closes-200-million-in-series-b-funding-at-a-4-billion-valuation",
+      "sources": [
+        "https://www.browserstack.com/press/browserstack-closes-200-million-in-series-b-funding-at-a-4-billion-valuation",
+        "https://acr.iitbombay.org/awards/mr-ritesh-arora/",
+        "https://acr.iitbombay.org/awards/mr-nakul-aggarwal/",
+        "https://en.wikipedia.org/wiki/BrowserStack"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "ritesh-arora",
@@ -760,12 +725,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.browserstack.com"
+            "https://acr.iitbombay.org/awards/mr-ritesh-arora/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "nakul-aggarwal",
@@ -781,12 +746,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.browserstack.com"
+            "https://acr.iitbombay.org/awards/mr-nakul-aggarwal/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -794,7 +759,7 @@
           "round": "Series B",
           "amount": "$200M",
           "date": "2021-06",
-          "source": "https://www.browserstack.com"
+          "source": "https://www.browserstack.com/press/browserstack-closes-200-million-in-series-b-funding-at-a-4-billion-valuation"
         },
         "hiring": {
           "roles": [
@@ -810,20 +775,27 @@
       "id": "atlan",
       "name": "Atlan",
       "website": "https://atlan.com",
-      "city": "New Delhi",
+      "city": "San Francisco",
       "sector": "Dev Tools",
       "stage": "Series C",
       "foundedYear": 2018,
       "oneLiner": "Active metadata platform and data catalog for modern data and AI teams.",
       "whyWanted": "High-craft data tooling born out of real data-for-good engineering challenges.",
-      "source": "https://atlan.com",
+      "source": "https://atlan.com/atlan-raises-105m-funding/",
+      "sources": [
+        "https://atlan.com/atlan-raises-105m-funding/",
+        "https://linkedin.com/in/prukalpa",
+        "https://linkedin.com/in/varunbanka",
+        "https://tracxn.com/d/companies/atlan/__wmS8cTNiTpcWtSAsRTmxu2alNUcymWvjDPnevifoSnQ"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "prukalpa-sankar",
           "companyId": "atlan",
           "name": "Prukalpa Sankar",
           "role": "Co-founder",
-          "location": "New Delhi",
+          "location": "San Francisco",
           "education": [
             {
               "school": "Nanyang Technological University"
@@ -840,19 +812,19 @@
             "Public data"
           ],
           "publicLinks": [
-            "https://atlan.com"
+            "https://linkedin.com/in/prukalpa"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "varun-banka",
           "companyId": "atlan",
           "name": "Varun Banka",
           "role": "Co-founder",
-          "location": "New Delhi",
+          "location": "San Francisco",
           "education": [
             {
               "school": "Nanyang Technological University"
@@ -866,12 +838,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://atlan.com"
+            "https://linkedin.com/in/varunbanka"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -879,7 +851,7 @@
           "round": "Series C",
           "amount": "$105M",
           "date": "2024-05",
-          "source": "https://atlan.com"
+          "source": "https://atlan.com/atlan-raises-105m-funding/"
         },
         "hiring": {
           "roles": [
@@ -895,20 +867,26 @@
       "id": "appsmith",
       "name": "Appsmith",
       "website": "https://www.appsmith.com",
-      "city": "Bengaluru",
+      "city": "San Francisco",
       "sector": "Dev Tools",
       "stage": "Series B",
       "foundedYear": 2019,
       "oneLiner": "Open-source low-code platform for building internal dashboards and admin tools.",
       "whyWanted": "Open-source developer ergonomics and complex frontend canvas state architecture.",
-      "source": "https://www.appsmith.com",
+      "source": "https://www.accel.com/news/supporting-engineers-app-development-our-investment-in-appsmith",
+      "sources": [
+        "https://www.accel.com/news/supporting-engineers-app-development-our-investment-in-appsmith",
+        "https://www.appsmith.com/blog/series-b-funding",
+        "https://www.appsmith.com/team"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "abhishek-nayak",
           "companyId": "appsmith",
           "name": "Abhishek Nayak",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [],
           "experience": [],
           "interests": [
@@ -916,46 +894,46 @@
             "Developer tools"
           ],
           "publicLinks": [
-            "https://www.appsmith.com"
+            "https://www.accel.com/news/supporting-engineers-app-development-our-investment-in-appsmith"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "nikhil-nandagopal",
           "companyId": "appsmith",
           "name": "Nikhil Nandagopal",
           "role": "Co-founder & CTO",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.appsmith.com"
+            "https://www.accel.com/news/supporting-engineers-app-development-our-investment-in-appsmith"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "arpit-mohan",
           "companyId": "appsmith",
           "name": "Arpit Mohan",
           "role": "Co-founder",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.appsmith.com"
+            "https://www.accel.com/news/supporting-engineers-app-development-our-investment-in-appsmith"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -963,7 +941,7 @@
           "round": "Series B",
           "amount": "$41M",
           "date": "2022-06",
-          "source": "https://www.appsmith.com"
+          "source": "https://www.appsmith.com/blog/series-b-funding"
         },
         "hiring": {
           "roles": [
@@ -979,23 +957,36 @@
       "id": "signoz",
       "name": "SigNoz",
       "website": "https://signoz.io",
-      "city": "Bengaluru",
+      "city": "San Francisco",
       "sector": "Dev Tools",
       "stage": "Seed",
       "foundedYear": 2020,
       "oneLiner": "Open-source OpenTelemetry-native observability platform for logs, metrics, and traces.",
       "whyWanted": "Hands-on systems work on ClickHouse telemetry storage and open-source APM.",
-      "source": "https://signoz.io",
+      "source": "https://signoz.io/blog/signoz-funding/",
+      "sources": [
+        "https://signoz.io/blog/signoz-funding/",
+        "https://techcrunch.com/2023/09/28/open-source-datadog-rival-signoz-lands-on-the-cloud-with-6-5m-investment/",
+        "https://linkedin.com/in/pranay01",
+        "https://linkedin.com/in/ankitnayan",
+        "https://signoz.io/legal/terms-of-service/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "pranay-prateek",
           "companyId": "signoz",
           "name": "Pranay Prateek",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [
             {
-              "school": "IIT Bombay"
+              "school": "IIT Madras",
+              "degree": "B.Tech + M.Tech (Dual Degree), Electrical Engineering"
+            },
+            {
+              "school": "IIM Ahmedabad",
+              "degree": "MBA, Finance"
             }
           ],
           "experience": [],
@@ -1004,41 +995,42 @@
             "Observability"
           ],
           "publicLinks": [
-            "https://signoz.io"
+            "https://linkedin.com/in/pranay01"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "ankit-nayan",
           "companyId": "signoz",
           "name": "Ankit Nayan",
           "role": "Co-founder & CTO",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [
             {
-              "school": "IIT Delhi"
+              "school": "IIT Delhi",
+              "degree": "B.Tech + M.Tech, Electrical Engineering"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://signoz.io"
+            "https://linkedin.com/in/ankitnayan"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
           "round": "Seed",
           "amount": "$6.5M",
-          "date": "2023-05",
-          "source": "https://signoz.io"
+          "date": "2023-09",
+          "source": "https://techcrunch.com/2023/09/28/open-source-datadog-rival-signoz-lands-on-the-cloud-with-6-5m-investment/"
         },
         "hiring": {
           "roles": [
@@ -1060,7 +1052,14 @@
       "foundedYear": 2019,
       "oneLiner": "Lightweight, open-source API development ecosystem built for the web.",
       "whyWanted": "Remarkable solo-to-team open-source craftsmanship originating from Kerala.",
-      "source": "https://hoppscotch.io",
+      "source": "https://inc42.com/company/hoppscotch/",
+      "sources": [
+        "https://inc42.com/company/hoppscotch/",
+        "https://venturebeat.com/business/how-hoppscotch-is-building-an-open-source-api-development-ecosystem",
+        "https://linkedin.com/in/liyasthomas",
+        "https://founderspec.beehiiv.com/p/his-laptop-couldn-t-run-postman-so-he-built-an-api-tool-used-by-500-000-developers"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "liyas-thomas",
@@ -1068,75 +1067,99 @@
           "name": "Liyas Thomas",
           "role": "Founder & CEO",
           "location": "Kochi",
-          "education": [],
-          "experience": [],
+          "education": [
+            {
+              "school": "Nehru College of Engineering and Research Centre",
+              "degree": "B.Tech, Computer Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Zartek",
+              "title": "Developer"
+            }
+          ],
           "interests": [
             "Open source",
             "Web tooling"
           ],
           "publicLinks": [
-            "https://hoppscotch.io"
+            "https://linkedin.com/in/liyasthomas"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Seed",
+          "amount": "$3M",
+          "date": "2021-12",
+          "source": "https://venturebeat.com/business/how-hoppscotch-is-building-an-open-source-api-development-ecosystem"
+        }
+      }
     },
     {
       "id": "lambdatest",
-      "name": "LambdaTest",
-      "website": "https://www.lambdatest.com",
-      "city": "Noida",
+      "name": "TestMu AI (formerly LambdaTest)",
+      "website": "https://www.testmuai.com",
+      "city": "San Francisco",
       "sector": "Dev Tools",
-      "stage": "Series C",
+      "stage": "Series D",
       "foundedYear": 2017,
       "oneLiner": "AI-assisted test execution and cloud cross-browser testing platform.",
       "whyWanted": "Large-scale distributed test orchestration and developer CI/CD workflows.",
-      "source": "https://www.lambdatest.com",
+      "source": "https://www.testmuai.com/lambdatest-is-now-testmuai/",
+      "sources": [
+        "https://www.testmuai.com/lambdatest-is-now-testmuai/",
+        "https://www.testmuai.com/about/",
+        "https://techcrunch.com/2024/12/10/software-testing-platform-lambdatest-secures-38-million-in-ai-push/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "asad-khan",
           "companyId": "lambdatest",
           "name": "Asad Khan",
           "role": "Co-founder & CEO",
-          "location": "Noida",
+          "location": "San Francisco",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.lambdatest.com"
+            "https://www.testmuai.com/lambdatest-is-now-testmuai/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "jay-singh",
           "companyId": "lambdatest",
           "name": "Jay Singh",
-          "role": "Co-founder",
-          "location": "Noida",
+          "role": "Co-founder & Chief Customer Officer",
+          "location": "San Francisco",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.lambdatest.com"
+            "https://www.testmuai.com/lambdatest-is-now-testmuai/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
-          "round": "Series C",
-          "amount": "$45M",
-          "date": "2022-06",
-          "source": "https://www.lambdatest.com"
+          "round": "Series D",
+          "amount": "$38M",
+          "date": "2024-12",
+          "source": "https://techcrunch.com/2024/12/10/software-testing-platform-lambdatest-secures-38-million-in-ai-push/"
         },
         "hiring": {
           "roles": [
@@ -1154,11 +1177,19 @@
       "website": "https://www.sarvam.ai",
       "city": "Bengaluru",
       "sector": "AI",
-      "stage": "Series A",
+      "stage": "Series B",
       "foundedYear": 2023,
       "oneLiner": "Full-stack generative AI platform focused on Indian languages and voice agents.",
       "whyWanted": "Leading sovereign Indian foundation-model and voice-AI engineering team.",
-      "source": "https://www.sarvam.ai",
+      "source": "https://www.sarvam.ai/about-us",
+      "sources": [
+        "https://www.sarvam.ai/about-us",
+        "https://www.sarvam.ai/announcing-series-b",
+        "https://techcrunch.com/2026/06/15/sarvam-becomes-indias-newest-ai-unicorn-with-234-million-funding-round-led-by-hcltech/",
+        "https://linkedin.com/in/vivek-raghavan-16005424",
+        "https://linkedin.com/in/pratyush-kumar-8844a8a3"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "vivek-raghavan",
@@ -1169,8 +1200,12 @@
           "education": [],
           "experience": [
             {
-              "company": "AI4Bharat",
-              "title": "Chief Mentor"
+              "company": "EkStep Foundation",
+              "title": "Chief AI Evangelist"
+            },
+            {
+              "company": "Aadhaar (UIDAI)",
+              "title": "Biometrics lead"
             }
           ],
           "interests": [
@@ -1178,12 +1213,12 @@
             "Digital public infrastructure"
           ],
           "publicLinks": [
-            "https://www.sarvam.ai"
+            "https://linkedin.com/in/vivek-raghavan-16005424"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "pratyush-kumar",
@@ -1196,45 +1231,51 @@
             {
               "company": "AI4Bharat",
               "title": "Co-founder"
+            },
+            {
+              "company": "IIT Madras",
+              "title": "Faculty"
             }
           ],
           "interests": [
             "Indian language AI"
           ],
           "publicLinks": [
-            "https://www.sarvam.ai"
+            "https://linkedin.com/in/pratyush-kumar-8844a8a3"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
-          "round": "Series A",
-          "amount": "$41M",
-          "date": "2023-12",
-          "source": "https://www.sarvam.ai"
-        },
-        "news": {
-          "title": "Selected under IndiaAI Mission to build sovereign foundation models",
-          "date": "2025-04",
-          "source": "https://www.sarvam.ai"
+          "round": "Series B (first close)",
+          "amount": "$234M",
+          "date": "2026-06",
+          "source": "https://techcrunch.com/2026/06/15/sarvam-becomes-indias-newest-ai-unicorn-with-234-million-funding-round-led-by-hcltech/"
         }
       }
     },
     {
       "id": "krutrim",
       "name": "Krutrim",
-      "website": "https://chat.olakrutrim.com",
+      "website": "https://olakrutrim.com",
       "city": "Bengaluru",
       "sector": "AI",
       "stage": "Series A",
       "foundedYear": 2023,
-      "oneLiner": "Multilingual AI models, cloud GPU infrastructure, and AI compute stack in India.",
+      "oneLiner": "Ola group AI company, now focused on AI cloud infrastructure and enterprise services after dropping its own-model and chip plans.",
       "whyWanted": "Ambitious vertically integrated AI compute and multilingual model training effort.",
-      "source": "https://chat.olakrutrim.com",
+      "source": "https://olakrutrim.com/",
+      "sources": [
+        "https://olakrutrim.com/",
+        "https://techcrunch.com/2024/01/26/ola-founder-ai-startup-krutrim-unicorn-in-50m-funding/",
+        "https://techcrunch.com/2026/05/05/indias-first-genai-unicorn-shifts-to-cloud-services-as-ai-model-ambitions-face-reality/",
+        "https://inc42.com/buzz/krutrim-cuts-nearly-half-of-remaining-workforce-in-fresh-layoffs/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "bhavish-aggarwal",
@@ -1256,20 +1297,19 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://chat.olakrutrim.com"
+            "https://olakrutrim.com/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
-        "funding": {
-          "round": "Series A",
-          "amount": "$50M",
-          "date": "2024-01",
-          "source": "https://chat.olakrutrim.com"
+        "news": {
+          "title": "Pivoted to AI cloud and reported first profit; two layoff rounds in 2026",
+          "date": "2026-07",
+          "source": "https://techcrunch.com/2026/05/05/indias-first-genai-unicorn-shifts-to-cloud-services-as-ai-model-ambitions-face-reality/"
         }
       }
     },
@@ -1277,87 +1317,136 @@
       "id": "soket-ai-labs",
       "name": "Soket AI Labs",
       "website": "https://soket.ai",
-      "city": "Gurugram",
+      "city": "Bengaluru",
       "sector": "AI",
       "stage": "Seed",
-      "foundedYear": 2023,
+      "foundedYear": 2019,
       "oneLiner": "Open-source multilingual foundation models built for Indian enterprises.",
       "whyWanted": "Early-stage research-to-product AI lab tackling pretraining in India.",
-      "source": "https://soket.ai",
+      "source": "https://soket.ai/about",
+      "sources": [
+        "https://soket.ai/about",
+        "https://soket.ai/news/eka-1-launch-and-seed-round",
+        "https://techcrunch.com/2026/12/01/india-leads-sokets-27m-round-after-vcs-doubted-its-ai-model-ambitions/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "abhishek-upperwal",
           "companyId": "soket-ai-labs",
           "name": "Abhishek Upperwal",
           "role": "Founder & CEO",
-          "location": "Gurugram",
+          "location": "Bengaluru",
           "education": [],
           "experience": [],
           "interests": [
             "Open-source foundation models"
           ],
           "publicLinks": [
-            "https://soket.ai"
+            "https://soket.ai/about"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
+        },
+        {
+          "id": "mayank-singh-soket",
+          "companyId": "soket-ai-labs",
+          "name": "Mayank Singh",
+          "role": "Co-founder & Chief Science Officer",
+          "location": "Bengaluru",
+          "education": [],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://soket.ai/about"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Seed",
+          "amount": "$27M",
+          "date": "2026-12",
+          "source": "https://soket.ai/news/eka-1-launch-and-seed-round"
+        }
+      }
     },
     {
       "id": "composio",
       "name": "Composio",
       "website": "https://composio.dev",
-      "city": "Bengaluru",
+      "city": "San Francisco",
       "sector": "AI",
       "stage": "Series A",
       "foundedYear": 2023,
       "oneLiner": "Tool-calling, authentication, and integration layer for autonomous AI agents.",
       "whyWanted": "Fast-growing developer infrastructure right at the center of agentic workflows.",
-      "source": "https://composio.dev",
+      "source": "https://www.forbesindia.com/article/ai-special-2025/soham-ganatra-and-karan-vaidyas-composio-enabling-ai-systems-to-talk-to-each-other-and-the-real-world/96246/1",
+      "sources": [
+        "https://www.forbesindia.com/article/ai-special-2025/soham-ganatra-and-karan-vaidyas-composio-enabling-ai-systems-to-talk-to-each-other-and-the-real-world/96246/1",
+        "https://linkedin.com/in/soham-ganatra",
+        "https://linkedin.com/in/kaavee315",
+        "https://acr.iitbombay.org/allstory/alumni-startup-spotlight-2/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "soham-ganatra",
           "companyId": "composio",
           "name": "Soham Ganatra",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
-          "education": [],
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech, Computer Science"
+            }
+          ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://composio.dev"
+            "https://linkedin.com/in/soham-ganatra"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "karan-vaidya",
           "companyId": "composio",
           "name": "Karan Vaidya",
           "role": "Co-founder & CTO",
-          "location": "Bengaluru",
-          "education": [],
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech, Computer Science"
+            }
+          ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://composio.dev"
+            "https://linkedin.com/in/kaavee315"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
           "round": "Series A",
+          "amount": "$25M",
           "date": "2025-07",
-          "source": "https://composio.dev"
+          "source": "https://www.forbesindia.com/article/ai-special-2025/soham-ganatra-and-karan-vaidyas-composio-enabling-ai-systems-to-talk-to-each-other-and-the-real-world/96246/1"
         }
       }
     },
@@ -1367,11 +1456,18 @@
       "website": "https://neysa.ai",
       "city": "Mumbai",
       "sector": "AI",
-      "stage": "Series A",
+      "stage": "Growth",
       "foundedYear": 2023,
       "oneLiner": "AI acceleration cloud and managed GPU infrastructure built in India.",
       "whyWanted": "Deep cloud networking and GPU cluster engineering led by veteran infra builders.",
-      "source": "https://neysa.ai",
+      "source": "https://neysa.ai/press-release/blackstone-leads-funding-of-over-1-billion-dollar-to-neysa/",
+      "sources": [
+        "https://neysa.ai/press-release/blackstone-leads-funding-of-over-1-billion-dollar-to-neysa/",
+        "https://techcrunch.com/2026/02/15/blackstone-backs-neysa-in-up-to-1-2b-financing-as-india-pushes-to-build-domestic-ai-compute/",
+        "https://acr.iitbombay.org/awards/mr-sharad-sanghi/",
+        "https://linkedin.com/in/sharadsanghi"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "sharad-sanghi",
@@ -1381,7 +1477,12 @@
           "location": "Mumbai",
           "education": [
             {
-              "school": "IIT Bombay"
+              "school": "IIT Bombay",
+              "degree": "B.Tech, Electrical Engineering"
+            },
+            {
+              "school": "Columbia University",
+              "degree": "Master's"
             }
           ],
           "experience": [
@@ -1392,12 +1493,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://neysa.ai"
+            "https://acr.iitbombay.org/awards/mr-sharad-sanghi/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "anindya-das",
@@ -1409,20 +1510,20 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://neysa.ai"
+            "https://neysa.ai/press-release/blackstone-leads-funding-of-over-1-billion-dollar-to-neysa/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
-          "round": "Series A",
-          "amount": "$30M",
-          "date": "2024-10",
-          "source": "https://neysa.ai"
+          "round": "Blackstone-led equity + debt",
+          "amount": "$1.2B",
+          "date": "2026-02",
+          "source": "https://techcrunch.com/2026/02/15/blackstone-backs-neysa-in-up-to-1-2b-financing-as-india-pushes-to-build-domestic-ai-compute/"
         }
       }
     },
@@ -1430,71 +1531,78 @@
       "id": "yellow-ai",
       "name": "Yellow.ai",
       "website": "https://yellow.ai",
-      "city": "Bengaluru",
+      "city": "San Mateo",
       "sector": "AI",
       "stage": "Series C",
       "foundedYear": 2016,
       "oneLiner": "Enterprise conversational AI and customer service automation platform.",
       "whyWanted": "Production multi-LLM orchestration serving global enterprise support volumes.",
-      "source": "https://yellow.ai",
+      "source": "https://yellow.ai/about-us/",
+      "sources": [
+        "https://yellow.ai/about-us/",
+        "https://www.businesswire.com/news/home/20210804005587/en/yellow.ai-Raises-%2478.15M-to-Deliver-Total-Customer-Experience-Automation",
+        "https://www.prnewswire.com/news-releases/yellowai-a-global-leader-in-enterprise-agentic-ai-to-go-public-via-550-million-merger-with-bluerock-acquisition-corp-nasdaq-blrk-302840634.html"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "raghu-ravinutala",
           "companyId": "yellow-ai",
           "name": "Raghu Ravinutala",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
+          "location": "San Mateo",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://yellow.ai"
+            "https://yellow.ai/about-us/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "rashid-khan-yellow",
           "companyId": "yellow-ai",
           "name": "Rashid Khan",
-          "role": "Co-founder & CPO",
-          "location": "Bengaluru",
+          "role": "Co-founder & CMO",
+          "location": "San Mateo",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://yellow.ai"
+            "https://yellow.ai/about-us/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "jaya-kishore-reddy",
           "companyId": "yellow-ai",
           "name": "Jaya Kishore Reddy",
-          "role": "Co-founder & CTO",
-          "location": "Bengaluru",
+          "role": "Co-founder & Chief Product Officer",
+          "location": "San Mateo",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://yellow.ai"
+            "https://yellow.ai/about-us/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
           "round": "Series C",
+          "amount": "$78.15M",
           "date": "2021-08",
-          "source": "https://yellow.ai"
+          "source": "https://www.businesswire.com/news/home/20210804005587/en/yellow.ai-Raises-%2478.15M-to-Deliver-Total-Customer-Experience-Automation"
         },
         "hiring": {
           "roles": [
@@ -1503,6 +1611,11 @@
             "Product"
           ],
           "source": "https://yellow.ai/careers"
+        },
+        "news": {
+          "title": "Announced going public via $550M merger with Bluerock Acquisition Corp (Nasdaq: BLRK)",
+          "date": "2026",
+          "source": "https://www.prnewswire.com/news-releases/yellowai-a-global-leader-in-enterprise-agentic-ai-to-go-public-via-550-million-merger-with-bluerock-acquisition-corp-nasdaq-blrk-302840634.html"
         }
       }
     },
@@ -1510,47 +1623,54 @@
       "id": "observe-ai",
       "name": "Observe.AI",
       "website": "https://www.observe.ai",
-      "city": "Bengaluru",
+      "city": "Redwood City",
       "sector": "AI",
       "stage": "Series C",
       "foundedYear": 2017,
       "oneLiner": "Conversation intelligence and speech-AI platform for contact centers.",
       "whyWanted": "Real-time audio NLP pipelines and applied LLM evaluation in production.",
-      "source": "https://www.observe.ai",
+      "source": "https://www.observe.ai/about-us",
+      "sources": [
+        "https://www.observe.ai/about-us",
+        "https://www.observe.ai/press-releases/observe-ai-raises-125m-series-c-to-usher-in-ai-empowered-era-for-contact-centers",
+        "https://linkedin.com/in/voiceaiagent",
+        "https://linkedin.com/in/akash-singh-0b57b916"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "swapnil-jain-observe",
           "companyId": "observe-ai",
           "name": "Swapnil Jain",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
+          "location": "Redwood City",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.observe.ai"
+            "https://linkedin.com/in/voiceaiagent"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
-          "id": "akash-singh-observe",
+          "id": "jithendra-vepa",
           "companyId": "observe-ai",
-          "name": "Akash Singh",
+          "name": "Jithendra Vepa",
           "role": "Co-founder & CTO",
-          "location": "Bengaluru",
+          "location": "Redwood City",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.observe.ai"
+            "https://www.observe.ai/about-us"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -1558,7 +1678,7 @@
           "round": "Series C",
           "amount": "$125M",
           "date": "2022-04",
-          "source": "https://www.observe.ai"
+          "source": "https://www.observe.ai/press-releases/observe-ai-raises-125m-series-c-to-usher-in-ai-empowered-era-for-contact-centers"
         },
         "hiring": {
           "roles": [
@@ -1580,13 +1700,18 @@
       "foundedYear": 2015,
       "oneLiner": "Zero-commission value e-commerce marketplace serving Tier 2 and Tier 3 India.",
       "whyWanted": "Fascinating supply-chain, search ranking, and low-bandwidth consumer scale challenges.",
-      "source": "https://www.meesho.com",
+      "source": "https://yourstory.com/2025/12/meesho-ipo-dalal-street-debut-koramangala-vidit-aatrey-softbank-prosus",
+      "sources": [
+        "https://yourstory.com/2025/12/meesho-ipo-dalal-street-debut-koramangala-vidit-aatrey-softbank-prosus",
+        "https://investor.meesho.com/governance/vidit-aatrey"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "vidit-aatrey",
           "companyId": "meesho",
           "name": "Vidit Aatrey",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder, Chairman, MD & CEO",
           "location": "Bengaluru",
           "education": [
             {
@@ -1597,12 +1722,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.meesho.com"
+            "https://yourstory.com/2025/12/meesho-ipo-dalal-street-debut-koramangala-vidit-aatrey-softbank-prosus"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "sanjeev-barnwal",
@@ -1613,18 +1738,18 @@
           "education": [
             {
               "school": "IIT Delhi",
-              "degree": "B.Tech"
+              "degree": "B.Tech, Electrical Engineering"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.meesho.com"
+            "https://yourstory.com/2025/12/meesho-ipo-dalal-street-debut-koramangala-vidit-aatrey-softbank-prosus"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -1637,9 +1762,9 @@
           "source": "https://www.meesho.io/jobs"
         },
         "news": {
-          "title": "Completed public market IPO listing in India",
+          "title": "Listed on NSE and BSE after IPO",
           "date": "2025-12",
-          "source": "https://www.meesho.com"
+          "source": "https://yourstory.com/2025/12/meesho-ipo-dalal-street-debut-koramangala-vidit-aatrey-softbank-prosus"
         }
       }
     },
@@ -1653,7 +1778,12 @@
       "foundedYear": 2021,
       "oneLiner": "10-minute quick commerce delivery network powered by urban dark stores.",
       "whyWanted": "Intense operational speed, real-time inventory routing, and hyper-growth execution.",
-      "source": "https://www.zeptonow.com",
+      "source": "https://www.business-standard.com/markets/news/zepto-seals-pre-ipo-fundraise-defers-listing-to-focus-on-execution-126080101115_1.html",
+      "sources": [
+        "https://www.business-standard.com/markets/news/zepto-seals-pre-ipo-fundraise-defers-listing-to-focus-on-execution-126080101115_1.html",
+        "https://techcrunch.com/2024/11/21/zepto-raises-another-350-million-amid-retail-upheaval-in-india/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "aadit-palicha",
@@ -1665,12 +1795,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.zeptonow.com"
+            "https://www.business-standard.com/markets/news/zepto-seals-pre-ipo-fundraise-defers-listing-to-focus-on-execution-126080101115_1.html"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "kaivalya-vohra",
@@ -1682,21 +1812,15 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.zeptonow.com"
+            "https://www.business-standard.com/markets/news/zepto-seals-pre-ipo-fundraise-defers-listing-to-focus-on-execution-126080101115_1.html"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
-        "funding": {
-          "round": "Late Stage",
-          "amount": "$350M",
-          "date": "2024-11",
-          "source": "https://www.zeptonow.com"
-        },
         "hiring": {
           "roles": [
             "Supply Chain Tech",
@@ -1704,6 +1828,11 @@
             "Data"
           ],
           "source": "https://www.zeptonow.com/careers"
+        },
+        "news": {
+          "title": "Closed pre-IPO private placement and deferred listing to 2027",
+          "date": "2026-08",
+          "source": "https://www.business-standard.com/markets/news/zepto-seals-pre-ipo-fundraise-defers-listing-to-focus-on-execution-126080101115_1.html"
         }
       }
     },
@@ -1717,49 +1846,39 @@
       "foundedYear": 2014,
       "oneLiner": "On-demand food delivery and quick-commerce logistics platform across India.",
       "whyWanted": "Hard real-time dispatch optimization, ETA modeling, and marketplace data science.",
-      "source": "https://www.swiggy.com",
+      "source": "https://www.swiggy.com/corporate/governance/",
+      "sources": [
+        "https://www.swiggy.com/corporate/governance/",
+        "https://timesofindia.indiatimes.com/education/news/meet-sriharsha-majety-the-bits-pilani-graduate-and-iim-calcutta-alumnus-who-co-founded-swiggy/articleshow/134966325.cms",
+        "https://www.india.com/business/swiggy-co-founder-exit-who-is-nandan-reddy-phani-kishan-rahul-bothra-executive-directors-sriharsha-majety-8376350/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "sriharsha-majety",
           "companyId": "swiggy",
           "name": "Sriharsha Majety",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder & Group CEO",
           "location": "Bengaluru",
           "education": [
             {
-              "school": "BITS Pilani"
+              "school": "BITS Pilani",
+              "degree": "B.E., Electrical and Electronics"
+            },
+            {
+              "school": "IIM Calcutta",
+              "degree": "PGDM"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.swiggy.com"
+            "https://www.swiggy.com/corporate/governance/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
-        },
-        {
-          "id": "nandan-reddy",
-          "companyId": "swiggy",
-          "name": "Nandan Reddy",
-          "role": "Co-founder",
-          "location": "Bengaluru",
-          "education": [
-            {
-              "school": "BITS Pilani"
-            }
-          ],
-          "experience": [],
-          "interests": [],
-          "publicLinks": [
-            "https://www.swiggy.com"
-          ],
-          "email": null,
-          "emailConfidence": "unknown",
-          "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -1780,7 +1899,7 @@
     },
     {
       "id": "zomato",
-      "name": "Zomato",
+      "name": "Zomato (Eternal)",
       "website": "https://www.zomato.com",
       "city": "Gurugram",
       "sector": "Consumer Tech",
@@ -1788,13 +1907,18 @@
       "foundedYear": 2008,
       "oneLiner": "Food delivery, dining discovery, and going-out commerce platform.",
       "whyWanted": "High-ownership consumer product shipping and massive hyperlocal logistics scale.",
-      "source": "https://www.zomato.com",
+      "source": "https://www.reuters.com/sustainability/boards-policy-regulation/eternals-deepinder-goyal-step-down-ceo-2026-01-21/",
+      "sources": [
+        "https://www.reuters.com/sustainability/boards-policy-regulation/eternals-deepinder-goyal-step-down-ceo-2026-01-21/",
+        "https://www.moneycontrol.com/news/business/zomato-shareholders-approve-renaming-the-company-to-eternal-12960483.html"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "deepinder-goyal",
           "companyId": "zomato",
           "name": "Deepinder Goyal",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder, Vice Chairman (stepped down as CEO Feb 2026)",
           "location": "Gurugram",
           "education": [
             {
@@ -1809,12 +1933,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://www.zomato.com"
+            "https://www.reuters.com/sustainability/boards-policy-regulation/eternals-deepinder-goyal-step-down-ceo-2026-01-21/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -1827,9 +1951,9 @@
           "source": "https://www.zomato.com/careers"
         },
         "news": {
-          "title": "Renamed corporate parent entity to Eternal",
-          "date": "2025-02",
-          "source": "https://www.zomato.com"
+          "title": "Deepinder Goyal stepped down as Eternal CEO; Albinder Dhindsa took over",
+          "date": "2026-01",
+          "source": "https://www.reuters.com/sustainability/boards-policy-regulation/eternals-deepinder-goyal-step-down-ceo-2026-01-21/"
         }
       }
     },
@@ -1843,13 +1967,17 @@
       "foundedYear": 2013,
       "oneLiner": "Instant grocery and essentials delivery platform operating dense dark-store grids.",
       "whyWanted": "Category-defining quick-commerce execution and store-level demand forecasting.",
-      "source": "https://blinkit.com",
+      "source": "https://www.moneycontrol.com/news/business/startup/deepinder-goyal-formally-resigns-as-md-ceo-and-director-of-eternal-albinder-dhindsa-takes-charge-13816328.html",
+      "sources": [
+        "https://www.moneycontrol.com/news/business/startup/deepinder-goyal-formally-resigns-as-md-ceo-and-director-of-eternal-albinder-dhindsa-takes-charge-13816328.html"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "albinder-dhindsa",
           "companyId": "blinkit",
           "name": "Albinder Dhindsa",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder, Group CEO of Eternal (ex-Blinkit CEO)",
           "location": "Gurugram",
           "education": [
             {
@@ -1859,19 +1987,19 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://blinkit.com"
+            "https://www.moneycontrol.com/news/business/startup/deepinder-goyal-formally-resigns-as-md-ceo-and-director-of-eternal-albinder-dhindsa-takes-charge-13816328.html"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "news": {
-          "title": "Acquired by Zomato to expand quick-commerce delivery",
-          "date": "2022-08",
-          "source": "https://blinkit.com"
+          "title": "Albinder Dhindsa became Eternal Group CEO",
+          "date": "2026-02",
+          "source": "https://www.moneycontrol.com/news/business/startup/deepinder-goyal-formally-resigns-as-md-ceo-and-director-of-eternal-albinder-dhindsa-takes-charge-13816328.html"
         }
       }
     },
@@ -1885,7 +2013,12 @@
       "foundedYear": 2015,
       "oneLiner": "Farm-to-fork fresh meat and seafood D2C brand with cold-chain logistics.",
       "whyWanted": "Full-stack consumer brand combining perishable cold-chain software and retail.",
-      "source": "https://www.licious.in",
+      "source": "https://m.economictimes.com/tech/startups/licious-founders-push-ipo-to-2027-28-call-unicorn-tag-a-digression/amp_articleshow/123468591.cms",
+      "sources": [
+        "https://m.economictimes.com/tech/startups/licious-founders-push-ipo-to-2027-28-call-unicorn-tag-a-digression/amp_articleshow/123468591.cms",
+        "https://www.thefoundernation.com/abhay-hanjura-and-vivek-gupta-how-they-built-licious-into-indias-leading-d2c-meat-and-seafood-brand/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "abhay-hanjura",
@@ -1897,31 +2030,38 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.licious.in"
+            "https://m.economictimes.com/tech/startups/licious-founders-push-ipo-to-2027-28-call-unicorn-tag-a-digression/amp_articleshow/123468591.cms"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "vivek-gupta-licious",
           "companyId": "licious",
           "name": "Vivek Gupta",
-          "role": "Co-founder",
+          "role": "Co-founder, MD & CEO",
           "location": "Bengaluru",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.licious.in"
+            "https://m.economictimes.com/tech/startups/licious-founders-push-ipo-to-2027-28-call-unicorn-tag-a-digression/amp_articleshow/123468591.cms"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
-      ]
+      ],
+      "signals": {
+        "news": {
+          "title": "Founders push IPO to 2027-28 after reaching profitability",
+          "date": "2026",
+          "source": "https://m.economictimes.com/tech/startups/licious-founders-push-ipo-to-2027-28-call-unicorn-tag-a-digression/amp_articleshow/123468591.cms"
+        }
+      }
     },
     {
       "id": "urban-company",
@@ -1933,58 +2073,67 @@
       "foundedYear": 2014,
       "oneLiner": "Managed marketplace for home services, repairs, and beauty professionals.",
       "whyWanted": "Deep marketplace matching, service quality tooling, and strong product discipline.",
-      "source": "https://www.urbancompany.com",
+      "source": "https://www.iitk.ac.in/dora/profile/Mr-Abhiraj-Singh-Bhal",
+      "sources": [
+        "https://www.iitk.ac.in/dora/profile/Mr-Abhiraj-Singh-Bhal",
+        "https://iitk.ac.in/dora/profile/varun-khaitan",
+        "https://investorrelations.urbancompany.com/board-members/abhiraj-singh-bhal-chairman-managing-director-ceo"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "abhiraj-singh-bhal",
           "companyId": "urban-company",
           "name": "Abhiraj Singh Bhal",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder, Chairman, MD & CEO",
           "location": "Gurugram",
           "education": [
             {
-              "school": "IIT Kanpur"
+              "school": "IIT Kanpur",
+              "degree": "B.Tech, Electrical Engineering"
             },
             {
-              "school": "IIM Ahmedabad"
+              "school": "IIM Ahmedabad",
+              "degree": "PGDM"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.urbancompany.com"
+            "https://investorrelations.urbancompany.com/board-members/abhiraj-singh-bhal-chairman-managing-director-ceo"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "varun-khaitan",
           "companyId": "urban-company",
           "name": "Varun Khaitan",
-          "role": "Co-founder",
+          "role": "Co-founder, Executive Director & COO",
           "location": "Gurugram",
           "education": [
             {
-              "school": "IIT Kanpur"
+              "school": "IIT Kanpur",
+              "degree": "B.Tech, Electrical Engineering"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.urbancompany.com"
+            "https://iitk.ac.in/dora/profile/varun-khaitan"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "raghav-chandra",
           "companyId": "urban-company",
           "name": "Raghav Chandra",
-          "role": "Co-founder",
+          "role": "Co-founder, Executive Director & CTPO",
           "location": "Gurugram",
           "education": [
             {
@@ -1994,12 +2143,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.urbancompany.com"
+            "https://investorrelations.urbancompany.com/board-members/raghav-chandra-executive-director-cpto"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2028,7 +2177,12 @@
       "foundedYear": 2013,
       "oneLiner": "Connected electric scooters and fast-charging infrastructure engineered in India.",
       "whyWanted": "Rare hardware-software integration across embedded OS, telemetry, and EV design.",
-      "source": "https://www.atherenergy.com",
+      "source": "https://www.atherenergy.com/investor-relations/governance",
+      "sources": [
+        "https://www.atherenergy.com/investor-relations/governance",
+        "https://www.dnaindia.com/business/report-tarun-mehta-swapnil-jain-iit-madras-alums-disrupting-india-s-ev-market-with-their-800-million-company-ather-3035728"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "tarun-mehta",
@@ -2038,7 +2192,8 @@
           "location": "Bengaluru",
           "education": [
             {
-              "school": "IIT Madras"
+              "school": "IIT Madras",
+              "degree": "Engineering Design"
             }
           ],
           "experience": [],
@@ -2047,12 +2202,12 @@
             "Hardware engineering"
           ],
           "publicLinks": [
-            "https://www.atherenergy.com"
+            "https://www.atherenergy.com/investor-relations/governance"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "swapnil-jain-ather",
@@ -2062,18 +2217,19 @@
           "location": "Bengaluru",
           "education": [
             {
-              "school": "IIT Madras"
+              "school": "IIT Madras",
+              "degree": "Engineering Design"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.atherenergy.com"
+            "https://www.atherenergy.com/investor-relations/governance"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2102,7 +2258,12 @@
       "foundedYear": 2010,
       "oneLiner": "Omnichannel eyewear brand combining 3D try-on tech with automated manufacturing.",
       "whyWanted": "Unique blend of computer-vision retail software and vertically integrated manufacturing.",
-      "source": "https://www.lenskart.com",
+      "source": "https://www.lenskart.com/corporate/about",
+      "sources": [
+        "https://www.lenskart.com/corporate/about",
+        "https://en.wikipedia.org/wiki/Lenskart"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "peyush-bansal",
@@ -2126,19 +2287,19 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://www.lenskart.com"
+            "https://www.lenskart.com/corporate/about"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "news": {
-          "title": "Completed public market IPO listing in India",
+          "title": "Listed on NSE and BSE after IPO",
           "date": "2025-11",
-          "source": "https://www.lenskart.com"
+          "source": "https://en.wikipedia.org/wiki/Lenskart"
         }
       }
     },
@@ -2152,13 +2313,18 @@
       "foundedYear": 2016,
       "oneLiner": "Consumer audio and wearables brand built for young Indian buyers.",
       "whyWanted": "Sharp consumer positioning, supply-chain agility, and connected wearable software.",
-      "source": "https://www.boat-lifestyle.com",
+      "source": "https://www.cnbctv18.com/business/companies/exclusive-boat-ipo-deferred-again-despite-sebi-clearance-sources-say-19835092.htm",
+      "sources": [
+        "https://www.cnbctv18.com/business/companies/exclusive-boat-ipo-deferred-again-despite-sebi-clearance-sources-say-19835092.htm",
+        "https://www.fortuneindia.com/business-news/aman-gupta-announces-offbeat-studios-as-boat-rejigs-leadership-amid-ipo-uncertainty/130912"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "aman-gupta",
           "companyId": "boat",
           "name": "Aman Gupta",
-          "role": "Co-founder & CMO",
+          "role": "Co-founder & Non-Executive Director",
           "location": "New Delhi",
           "education": [
             {
@@ -2168,31 +2334,38 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.boat-lifestyle.com"
+            "https://www.cnbctv18.com/business/companies/exclusive-boat-ipo-deferred-again-despite-sebi-clearance-sources-say-19835092.htm"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "sameer-mehta",
           "companyId": "boat",
           "name": "Sameer Mehta",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder & Executive Director",
           "location": "Mumbai",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.boat-lifestyle.com"
+            "https://www.cnbctv18.com/business/companies/exclusive-boat-ipo-deferred-again-despite-sebi-clearance-sources-say-19835092.htm"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
-      ]
+      ],
+      "signals": {
+        "news": {
+          "title": "Gaurav Nayyar is CEO; IPO cleared by SEBI but not launched",
+          "date": "2026",
+          "source": "https://www.cnbctv18.com/business/companies/exclusive-boat-ipo-deferred-again-despite-sebi-clearance-sources-say-19835092.htm"
+        }
+      }
     },
     {
       "id": "nykaa",
@@ -2204,13 +2377,18 @@
       "foundedYear": 2012,
       "oneLiner": "Omnichannel beauty, wellness, and fashion retail platform across India.",
       "whyWanted": "Large-scale inventory merchandising, personalization, and omnichannel retail tech.",
-      "source": "https://www.nykaa.com",
+      "source": "https://www.nykaa.com/board-of-director-falguni-nayar",
+      "sources": [
+        "https://www.nykaa.com/board-of-director-falguni-nayar",
+        "https://www.nykaa.com/key-management-personnel"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "falguni-nayar",
           "companyId": "nykaa",
           "name": "Falguni Nayar",
-          "role": "Founder & CEO",
+          "role": "Founder, Executive Chairperson, MD & CEO",
           "location": "Mumbai",
           "education": [
             {
@@ -2225,12 +2403,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://www.nykaa.com"
+            "https://www.nykaa.com/board-of-director-falguni-nayar"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2259,7 +2437,13 @@
       "foundedYear": 2019,
       "oneLiner": "Tech upskilling academy and engineering career platform from InterviewBit.",
       "whyWanted": "Engineering-led pedagogy and automated coding assessment infrastructure.",
-      "source": "https://www.scaler.com",
+      "source": "https://linkedin.com/in/anshumansingh26",
+      "sources": [
+        "https://linkedin.com/in/anshumansingh26",
+        "https://linkedin.com/in/abhimanyusaxena",
+        "https://www.scaler.com/about/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "anshuman-singh",
@@ -2269,7 +2453,8 @@
           "location": "Bengaluru",
           "education": [
             {
-              "school": "IIIT Hyderabad"
+              "school": "IIIT Hyderabad",
+              "degree": "B.Tech, Computer Science and Engineering"
             }
           ],
           "experience": [
@@ -2283,12 +2468,12 @@
             "Competitive programming"
           ],
           "publicLinks": [
-            "https://www.scaler.com"
+            "https://linkedin.com/in/anshumansingh26"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "abhimanyu-saxena",
@@ -2298,18 +2483,19 @@
           "location": "Bengaluru",
           "education": [
             {
-              "school": "IIIT Hyderabad"
+              "school": "IIIT Hyderabad",
+              "degree": "B.Tech, Computer Science"
             }
           ],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.scaler.com"
+            "https://linkedin.com/in/abhimanyusaxena"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2339,13 +2525,18 @@
       "foundedYear": 2020,
       "oneLiner": "Affordable test-prep and skills learning platform reaching students across Bharat.",
       "whyWanted": "Low-cost, high-concurrency live streaming and adaptive learning at massive scale.",
-      "source": "https://www.pw.live",
+      "source": "https://www.pw.live/about-us",
+      "sources": [
+        "https://www.pw.live/about-us",
+        "https://www.pw.live/investor-relations/governance/key-managerial-personnel"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "alakh-pandey",
           "companyId": "physicswallah",
           "name": "Alakh Pandey",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder, CEO & Whole-time Director",
           "location": "Noida",
           "education": [],
           "experience": [],
@@ -2354,18 +2545,18 @@
             "Affordable learning"
           ],
           "publicLinks": [
-            "https://www.pw.live"
+            "https://www.pw.live/about-us"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "prateek-maheshwari",
           "companyId": "physicswallah",
           "name": "Prateek Maheshwari",
-          "role": "Co-founder",
+          "role": "Co-founder & Whole-time Director",
           "location": "Noida",
           "education": [
             {
@@ -2375,25 +2566,19 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.pw.live"
+            "https://www.pw.live/about-us"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
-        "funding": {
-          "round": "Series B",
-          "amount": "$210M",
-          "date": "2024-09",
-          "source": "https://www.pw.live"
-        },
         "news": {
-          "title": "Completed public market IPO listing in India",
+          "title": "Listed on NSE and BSE after IPO",
           "date": "2025-11",
-          "source": "https://www.pw.live"
+          "source": "https://www.pw.live/investor-relations/governance/key-managerial-personnel"
         }
       }
     },
@@ -2407,7 +2592,12 @@
       "foundedYear": 2015,
       "oneLiner": "Curated tech hiring platform matching startups with vetted Indian engineers.",
       "whyWanted": "Signal-focused recruiting product closely aligned with high-intent startup hiring.",
-      "source": "https://cutshort.io",
+      "source": "https://cutshort.io/about",
+      "sources": [
+        "https://cutshort.io/about",
+        "https://linkedin.com/in/anubhav-gupta-pv"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "nikunj-verma",
@@ -2421,12 +2611,29 @@
             "Tech recruiting"
           ],
           "publicLinks": [
-            "https://cutshort.io"
+            "https://cutshort.io/about"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
+        },
+        {
+          "id": "anubhav-gupta-cutshort",
+          "companyId": "cutshort",
+          "name": "Anubhav Gupta",
+          "role": "Co-founder & CTO",
+          "location": "Pune",
+          "education": [],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/anubhav-gupta-pv"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
         }
       ]
     },
@@ -2440,43 +2647,57 @@
       "foundedYear": 2021,
       "oneLiner": "Creator and mentor storefront for 1:1 career calls, cohorts, and digital resources.",
       "whyWanted": "Lean consumer-SaaS product beloved by Indian tech mentors and students.",
-      "source": "https://topmate.io",
+      "source": "https://topmate.io/about",
+      "sources": [
+        "https://topmate.io/about",
+        "https://www.linkedin.com/posts/ankitagarwal6_our-founder-and-cto-dinesh-singh-is-becoming-activity-7476840437723381760-Lkto",
+        "https://www.vestedvc.com/portfolio/topmate"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "ankit-agarwal-topmate",
           "companyId": "topmate",
           "name": "Ankit Agarwal",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://topmate.io/about"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "dinesh-singh-yadav",
+          "companyId": "topmate",
+          "name": "Dinesh Singh",
           "role": "Co-founder & CEO",
           "location": "Bengaluru",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://topmate.io"
+            "https://topmate.io/about"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
-        },
-        {
-          "id": "dinesh-singh-yadav",
-          "companyId": "topmate",
-          "name": "Dinesh Singh Yadav",
-          "role": "Co-founder & CTO",
-          "location": "Bengaluru",
-          "education": [],
-          "experience": [],
-          "interests": [],
-          "publicLinks": [
-            "https://topmate.io"
-          ],
-          "email": null,
-          "emailConfidence": "unknown",
-          "emailSource": null,
-          "verified": false
+          "verified": true
         }
-      ]
+      ],
+      "signals": {
+        "funding": {
+          "round": "Pre-seed",
+          "amount": "$6M",
+          "date": "2024-08",
+          "source": "https://www.vestedvc.com/portfolio/topmate"
+        }
+      }
     },
     {
       "id": "upgrad",
@@ -2488,7 +2709,13 @@
       "foundedYear": 2015,
       "oneLiner": "Online higher education and career-transition platform for working professionals.",
       "whyWanted": "Large-scale cohort learning tools and university-integrated curriculum systems.",
-      "source": "https://www.upgrad.com",
+      "source": "https://programs.upgrad.com/about",
+      "sources": [
+        "https://programs.upgrad.com/about",
+        "https://linkedin.com/in/phalgun-kompalli-2a37083a",
+        "https://linkedin.com/in/ronniescrewvala"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "ronnie-screwvala",
@@ -2500,46 +2727,46 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.upgrad.com"
+            "https://programs.upgrad.com/about"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "mayank-kumar",
           "companyId": "upgrad",
           "name": "Mayank Kumar",
-          "role": "Co-founder",
+          "role": "Co-founder & Managing Director",
           "location": "Mumbai",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.upgrad.com"
+            "https://programs.upgrad.com/about"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "phalgun-kompalli",
           "companyId": "upgrad",
           "name": "Phalgun Kompalli",
-          "role": "Co-founder",
+          "role": "Co-founder (global go-to-market, US operations)",
           "location": "Mumbai",
           "education": [],
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.upgrad.com"
+            "https://programs.upgrad.com/about"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2559,11 +2786,16 @@
       "website": "https://www.pixxel.space",
       "city": "Bengaluru",
       "sector": "Infra",
-      "stage": "Series B",
+      "stage": "Series C",
       "foundedYear": 2019,
       "oneLiner": "Hyperspectral earth-observation satellite constellation and geospatial analytics platform.",
       "whyWanted": "Cutting-edge space-tech combined with ML pipelines for high-dimensional satellite imagery.",
-      "source": "https://www.pixxel.space",
+      "source": "https://www.pixxel.space/news/pixxel-raises-100-million-in-series-c-funding-to-build-the-infrastructure-for-a-changing-planet",
+      "sources": [
+        "https://www.pixxel.space/news/pixxel-raises-100-million-in-series-c-funding-to-build-the-infrastructure-for-a-changing-planet",
+        "https://www.vccircle.com/temaseklondon-listed-seraphim-lead-spacetech-startup-pixxel-s-series-c"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "awais-ahmed",
@@ -2582,12 +2814,12 @@
             "Earth observation"
           ],
           "publicLinks": [
-            "https://www.pixxel.space"
+            "https://www.pixxel.space/news/pixxel-raises-100-million-in-series-c-funding-to-build-the-infrastructure-for-a-changing-planet"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "kshitij-khandelwal",
@@ -2603,20 +2835,20 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.pixxel.space"
+            "https://www.pixxel.space/news/pixxel-raises-100-million-in-series-c-funding-to-build-the-infrastructure-for-a-changing-planet"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
-          "round": "Series B extension",
-          "amount": "$24M",
-          "date": "2024-12",
-          "source": "https://www.pixxel.space"
+          "round": "Series C",
+          "amount": "$100M",
+          "date": "2026-09",
+          "source": "https://www.pixxel.space/news/pixxel-raises-100-million-in-series-c-funding-to-build-the-infrastructure-for-a-changing-planet"
         },
         "hiring": {
           "roles": [
@@ -2625,11 +2857,6 @@
             "Satellite Systems"
           ],
           "source": "https://www.pixxel.space/careers"
-        },
-        "news": {
-          "title": "Launched first commercial Firefly hyperspectral satellites",
-          "date": "2025-01",
-          "source": "https://www.pixxel.space"
         }
       }
     },
@@ -2643,7 +2870,13 @@
       "foundedYear": 2017,
       "oneLiner": "Private orbital launch vehicle builder developing 3D-printed rocket engines.",
       "whyWanted": "Pioneering Indian private spaceflight hardware, avionics, and flight software.",
-      "source": "https://agnikul.in",
+      "source": "https://yourstory.com/2023/10/funding-spacetech-startup-agnikul-cosmos-series-b",
+      "sources": [
+        "https://yourstory.com/2023/10/funding-spacetech-startup-agnikul-cosmos-series-b",
+        "https://agnikul.in/missions/",
+        "https://m.economictimes.com/tech/startups/spacetech-firm-agnikul-eyes-50-75-million-at-flat-500-million-value/amp_articleshow/130996599.cms"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "srinath-ravichandran",
@@ -2658,12 +2891,12 @@
             "Spaceflight"
           ],
           "publicLinks": [
-            "https://agnikul.in"
+            "https://yourstory.com/2023/10/funding-spacetech-startup-agnikul-cosmos-series-b"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "moin-spm",
@@ -2675,12 +2908,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://agnikul.in"
+            "https://yourstory.com/2023/10/funding-spacetech-startup-agnikul-cosmos-series-b"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2688,7 +2921,7 @@
           "round": "Series B",
           "amount": "$26.7M",
           "date": "2023-10",
-          "source": "https://agnikul.in"
+          "source": "https://yourstory.com/2023/10/funding-spacetech-startup-agnikul-cosmos-series-b"
         },
         "hiring": {
           "roles": [
@@ -2699,9 +2932,9 @@
           "source": "https://agnikul.in/careers"
         },
         "news": {
-          "title": "Completed first sub-orbital test launch of Agnibaan SOrTeD",
-          "date": "2024-05",
-          "source": "https://agnikul.in"
+          "title": "In talks to raise $50-75M Series C at about $500M valuation",
+          "date": "2026-05",
+          "source": "https://m.economictimes.com/tech/startups/spacetech-firm-agnikul-eyes-50-75-million-at-flat-500-million-value/amp_articleshow/130996599.cms"
         }
       }
     },
@@ -2711,11 +2944,17 @@
       "website": "https://skyroot.in",
       "city": "Hyderabad",
       "sector": "Infra",
-      "stage": "Series B",
+      "stage": "Late Stage",
       "foundedYear": 2018,
       "oneLiner": "Private Indian launch-vehicle developer building the Vikram rocket series.",
       "whyWanted": "First Indian private company to reach space, offering deep aerospace systems work.",
-      "source": "https://skyroot.in",
+      "source": "https://techcrunch.com/2026/05/07/indias-first-space-tech-unicorn-emerges-as-skyroot-gears-up-for-orbital-launch/",
+      "sources": [
+        "https://techcrunch.com/2026/05/07/indias-first-space-tech-unicorn-emerges-as-skyroot-gears-up-for-orbital-launch/",
+        "https://www.financialexpress.com/india-news/skyroot-aerospace-vikram-1-the-rocket-builders-pawan-kumar-chandana-and-naga-bharath-daka/4295290/",
+        "https://timesofindia.indiatimes.com/education/news/pawan-kumar-chandana-education-iit-kharagpur-alumnus-who-went-from-maths-struggles-to-skyroots-vikram-1-launch/articleshow/132476233.cms"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "pawan-kumar-chandana",
@@ -2725,7 +2964,8 @@
           "location": "Hyderabad",
           "education": [
             {
-              "school": "IIT Kharagpur"
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech, Mechanical Engineering"
             }
           ],
           "experience": [
@@ -2736,12 +2976,12 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://skyroot.in"
+            "https://techcrunch.com/2026/05/07/indias-first-space-tech-unicorn-emerges-as-skyroot-gears-up-for-orbital-launch/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "naga-bharath-daka",
@@ -2751,7 +2991,8 @@
           "location": "Hyderabad",
           "education": [
             {
-              "school": "IIT Madras"
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech, Mechanical Engineering"
             }
           ],
           "experience": [
@@ -2762,20 +3003,20 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://skyroot.in"
+            "https://techcrunch.com/2026/05/07/indias-first-space-tech-unicorn-emerges-as-skyroot-gears-up-for-orbital-launch/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
-          "round": "Pre-Series C",
-          "amount": "$27.5M",
-          "date": "2023-10",
-          "source": "https://skyroot.in"
+          "round": "Growth round (unicorn)",
+          "amount": "$60M",
+          "date": "2026-05",
+          "source": "https://techcrunch.com/2026/05/07/indias-first-space-tech-unicorn-emerges-as-skyroot-gears-up-for-orbital-launch/"
         },
         "hiring": {
           "roles": [
@@ -2793,11 +3034,16 @@
       "website": "https://porter.in",
       "city": "Bengaluru",
       "sector": "Infra",
-      "stage": "Series E",
+      "stage": "Series F",
       "foundedYear": 2014,
       "oneLiner": "On-demand intra-city logistics and enterprise freight marketplace across India.",
       "whyWanted": "Real-world geo-routing, pricing, and fleet utilization problems at city scale.",
-      "source": "https://porter.in",
+      "source": "https://kedaara.com/porter-closes-series-f-funding-round-led-by-kedaara-capital-and-wellington-management/",
+      "sources": [
+        "https://kedaara.com/porter-closes-series-f-funding-round-led-by-kedaara-capital-and-wellington-management/",
+        "https://www.etnownews.com/success-stories/meet-porter-founders-uttam-digga-and-pranav-goel-iit-kharagpur-alumni-behind-rs-4306-crore-revenue-unicorn-article-153958263"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "pranav-goel",
@@ -2813,12 +3059,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://porter.in"
+            "https://kedaara.com/porter-closes-series-f-funding-round-led-by-kedaara-capital-and-wellington-management/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "uttam-digga",
@@ -2834,12 +3080,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://porter.in"
+            "https://kedaara.com/porter-closes-series-f-funding-round-led-by-kedaara-capital-and-wellington-management/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "vikas-choudhary",
@@ -2851,12 +3097,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://porter.in"
+            "https://kedaara.com/porter-closes-series-f-funding-round-led-by-kedaara-capital-and-wellington-management/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2864,7 +3110,7 @@
           "round": "Series F",
           "amount": "$200M",
           "date": "2025-05",
-          "source": "https://porter.in"
+          "source": "https://kedaara.com/porter-closes-series-f-funding-round-led-by-kedaara-capital-and-wellington-management/"
         },
         "hiring": {
           "roles": [
@@ -2886,13 +3132,19 @@
       "foundedYear": 2011,
       "oneLiner": "Integrated parcel, freight, and supply-chain infrastructure network across India.",
       "whyWanted": "Massive physical-digital logistics orchestration, address parsing, and hub automation.",
-      "source": "https://www.delhivery.com",
+      "source": "https://www.delhivery.com/company/governance",
+      "sources": [
+        "https://www.delhivery.com/company/governance",
+        "https://www.iimb.ac.in/iimb-alumnus-et-startup-awards-2019",
+        "https://www.delhivery.com/uploads/2026/08/Outcome08082026_sd.pdf"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "sahil-barua",
           "companyId": "delhivery",
           "name": "Sahil Barua",
-          "role": "Co-founder & CEO",
+          "role": "Co-founder, MD & CEO",
           "location": "Gurugram",
           "education": [
             {
@@ -2910,18 +3162,18 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://www.delhivery.com"
+            "https://www.delhivery.com/company/governance"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "kapil-bharati",
           "companyId": "delhivery",
           "name": "Kapil Bharati",
-          "role": "Co-founder & CTO",
+          "role": "Co-founder, Executive Director & CTO",
           "location": "Gurugram",
           "education": [
             {
@@ -2931,12 +3183,12 @@
           "experience": [],
           "interests": [],
           "publicLinks": [
-            "https://www.delhivery.com"
+            "https://www.delhivery.com/company/governance"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
@@ -2959,20 +3211,26 @@
       "id": "sprinto",
       "name": "Sprinto",
       "website": "https://sprinto.com",
-      "city": "Bengaluru",
+      "city": "San Francisco",
       "sector": "Infra",
       "stage": "Series B",
       "foundedYear": 2020,
       "oneLiner": "Automated security compliance and cloud risk monitoring platform for SaaS teams.",
       "whyWanted": "Deep cloud-infra integrations built by repeat SaaS founders with strong product craft.",
-      "source": "https://sprinto.com",
+      "source": "https://sprinto.com/blog/sprinto-series-b/",
+      "sources": [
+        "https://sprinto.com/blog/sprinto-series-b/",
+        "https://techcrunch.com/2024/04/09/sprinto-funding-security-compliance-management/",
+        "https://sprinto.com/"
+      ],
+      "verifiedAt": "2026-12-06",
       "founders": [
         {
           "id": "girish-redekar",
           "companyId": "sprinto",
           "name": "Girish Redekar",
           "role": "Co-founder & CEO",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [],
           "experience": [
             {
@@ -2982,19 +3240,19 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://sprinto.com"
+            "https://sprinto.com/blog/sprinto-series-b/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         },
         {
           "id": "raghuveer-kancherla",
           "companyId": "sprinto",
           "name": "Raghuveer Kancherla",
           "role": "Co-founder & CTO",
-          "location": "Bengaluru",
+          "location": "San Francisco",
           "education": [],
           "experience": [
             {
@@ -3004,20 +3262,20 @@
           ],
           "interests": [],
           "publicLinks": [
-            "https://sprinto.com"
+            "https://sprinto.com/blog/sprinto-series-b/"
           ],
           "email": null,
           "emailConfidence": "unknown",
           "emailSource": null,
-          "verified": false
+          "verified": true
         }
       ],
       "signals": {
         "funding": {
           "round": "Series B",
           "amount": "$20M",
-          "date": "2024-03",
-          "source": "https://sprinto.com"
+          "date": "2024-04",
+          "source": "https://sprinto.com/blog/sprinto-series-b/"
         },
         "hiring": {
           "roles": [

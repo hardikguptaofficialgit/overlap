@@ -14,6 +14,7 @@ import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { requireUser } from "@/lib/auth/session";
 import { factCheckDraft } from "@/lib/draft/factcheck";
 import { buildAllowedFacts } from "@/lib/draft/facts";
+import { filterActiveDrafts } from "@/lib/outreach/board";
 import { getStore } from "@/lib/store";
 import type { DraftTone } from "@/lib/types";
 
@@ -51,7 +52,7 @@ async function DraftsListContent() {
   ]);
 
   const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
-  const sorted = [...drafts].sort((a, b) =>
+  const sorted = filterActiveDrafts(drafts, peopleMap).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt)
   );
 

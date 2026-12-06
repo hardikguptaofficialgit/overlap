@@ -23,6 +23,8 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
     oneLiner: "Payments infrastructure for small merchants.",
     whyWanted: "High ownership engineering.",
     source: "https://acmepay.example",
+    sources: ["https://acmepay.example"],
+    verifiedAt: "2026-12-06",
     ...overrides,
   };
 }

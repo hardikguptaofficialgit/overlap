@@ -22,6 +22,8 @@ function makeCompany(signals?: Company["signals"]): Company {
     oneLiner: "Test one-liner",
     whyWanted: "Test why wanted",
     source: "https://example.com",
+    sources: ["https://example.com"],
+    verifiedAt: "2026-12-06",
     signals,
   };
 }

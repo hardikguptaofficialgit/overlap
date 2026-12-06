@@ -26,7 +26,7 @@ export interface CompanyHiringSignal {
 
 export interface CompanyNewsSignal {
   title: string;
-  date: string; // YYYY-MM
+  date: string; // YYYY-MM or YYYY
   source: string;
 }
 
@@ -47,6 +47,8 @@ export interface Company {
   oneLiner: string;
   whyWanted: string;
   source: string;
+  sources: string[];
+  verifiedAt: string;
   signals?: CompanySignals;
 }
 

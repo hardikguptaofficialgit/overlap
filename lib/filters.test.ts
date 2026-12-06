@@ -24,6 +24,8 @@ const COMPANIES: Company[] = [
     oneLiner: "Payments API",
     whyWanted: "Scale",
     source: "https://alphapay.example",
+    sources: ["https://alphapay.example"],
+    verifiedAt: "2026-12-06",
     signals: {
       funding: { round: "Series C", date: "2025-04", source: "https://alphapay.example" },
       hiring: { roles: ["Backend"], source: "https://alphapay.example/careers" },
@@ -40,6 +42,8 @@ const COMPANIES: Company[] = [
     oneLiner: "CLI observability",
     whyWanted: "OSS",
     source: "https://betadev.example",
+    sources: ["https://betadev.example"],
+    verifiedAt: "2026-12-06",
     signals: {
       funding: { round: "Seed", date: "2023-05", source: "https://betadev.example" },
     },
@@ -55,6 +59,8 @@ const COMPANIES: Company[] = [
     oneLiner: "Clinical models",
     whyWanted: "ML",
     source: "https://gamma.example",
+    sources: ["https://gamma.example"],
+    verifiedAt: "2026-12-06",
     signals: {
       hiring: { roles: ["ML Engineer"], source: "https://gamma.example/careers" },
     },

@@ -16,6 +16,8 @@ const sampleCompany: Company = {
     "Full-stack payments, banking, and payroll infrastructure for Indian businesses.",
   whyWanted: "Payments engineering.",
   source: "https://razorpay.com",
+  sources: ["https://razorpay.com"],
+  verifiedAt: "2026-12-06",
 };
 
 const samplePerson: Person = {

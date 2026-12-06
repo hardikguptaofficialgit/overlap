@@ -50,7 +50,7 @@ async function DraftDetailContent({
     store.listFacts(user.id),
   ]);
 
-  if (!personRecord) {
+  if (!personRecord || personRecord.company.id !== draft.companyId) {
     notFound();
   }
 

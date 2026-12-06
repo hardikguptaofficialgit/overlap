@@ -144,7 +144,7 @@ export async function listEnrichedMatchesForUser(
   for (const match of matchRows) {
     if (match.score <= 0) continue;
     const personRecord = peopleMap.get(match.personId);
-    if (!personRecord) continue;
+    if (!personRecord || personRecord.company.id !== match.companyId) continue;
 
     const reasons = Array.isArray(match.reasons) ? match.reasons : [];
     if (reasons.length === 0) continue;
