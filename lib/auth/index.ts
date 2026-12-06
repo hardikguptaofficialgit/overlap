@@ -5,7 +5,7 @@ import GitHub, { type GitHubProfile } from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import { z } from "zod";
 import { getAuthAdapter } from "./adapter";
-import { sanitizeCallbackUrl } from "./callback";
+import { resolveAuthRedirectUrl } from "./callback";
 import {
   isDevLoginEnabled,
   isGitHubConfigured,
@@ -238,8 +238,7 @@ export function buildAuthConfig(): NextAuthConfig {
         return true;
       },
       redirect({ url, baseUrl }) {
-        const safePath = sanitizeCallbackUrl(url, baseUrl);
-        return new URL(safePath, baseUrl).toString();
+        return resolveAuthRedirectUrl({ url, baseUrl });
       },
       jwt({ token, user }) {
         if (user?.id) {

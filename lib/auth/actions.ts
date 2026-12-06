@@ -1,9 +1,14 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth";
-import { sanitizeCallbackUrl } from "./callback";
+import { sanitizeCallbackUrl, SIGN_OUT_REDIRECT_TO } from "./callback";
 import { isGitHubConfigured, isGoogleConfigured } from "./capabilities";
+import {
+  getAllSignOutCookieNames,
+  getCookieClearOptions,
+} from "./cookies";
 
 /** Server action for OAuth sign-in with sanitized same-origin redirectTo. */
 export async function signInWithProviderAction(formData: FormData) {
@@ -26,7 +31,25 @@ export async function signInWithProviderAction(formData: FormData) {
   await signIn(provider, { redirectTo });
 }
 
-/** Server action that clears the Auth.js session and redirects to "/". */
+/**
+ * Server action that clears all Auth.js session cookies (both secure and
+ * non-secure plus chunked variants) and redirects to "/".
+ */
 export async function signOutAction() {
-  await signOut({ redirectTo: "/" });
+  try {
+    await signOut({ redirectTo: SIGN_OUT_REDIRECT_TO, redirect: false });
+  } catch (err) {
+    console.error(
+      "[auth] signOutAction error:",
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+
+  const cookieStore = await cookies();
+  const presentNames = cookieStore.getAll().map((cookie) => cookie.name);
+  for (const name of getAllSignOutCookieNames(presentNames)) {
+    cookieStore.set(name, "", getCookieClearOptions(name));
+  }
+
+  redirect(SIGN_OUT_REDIRECT_TO);
 }

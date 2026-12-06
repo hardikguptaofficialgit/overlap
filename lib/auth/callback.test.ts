@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_CALLBACK_URL, sanitizeCallbackUrl } from "./callback";
+import {
+  DEFAULT_CALLBACK_URL,
+  resolveAuthRedirectUrl,
+  sanitizeCallbackUrl,
+} from "./callback";
 
 describe("sanitizeCallbackUrl", () => {
   it("keeps safe relative paths with queries and hashes", () => {
@@ -85,5 +89,28 @@ describe("sanitizeCallbackUrl", () => {
         process.env.AUTH_URL = prevAuthUrl;
       }
     }
+  });
+
+  it("resolveAuthRedirectUrl allows '/' and rejects external URLs", () => {
+    const baseUrl = "https://overlap-proofr.vercel.app";
+    assert.equal(
+      resolveAuthRedirectUrl({ url: "/", baseUrl }),
+      "https://overlap-proofr.vercel.app/"
+    );
+    assert.equal(
+      resolveAuthRedirectUrl({
+        url: "https://overlap-proofr.vercel.app/",
+        baseUrl,
+      }),
+      "https://overlap-proofr.vercel.app/"
+    );
+    assert.equal(
+      resolveAuthRedirectUrl({ url: "https://evil.com/phish", baseUrl }),
+      "https://overlap-proofr.vercel.app/matches"
+    );
+    assert.equal(
+      resolveAuthRedirectUrl({ url: "//evil.com", baseUrl }),
+      "https://overlap-proofr.vercel.app/matches"
+    );
   });
 });

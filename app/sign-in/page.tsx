@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInCard } from "@/components/sign-in-card";
 import { sanitizeCallbackUrl } from "@/lib/auth/callback";
 import { getAuthCapabilities } from "@/lib/auth/capabilities";
-import { getCurrentUser, getSignedInHomePath } from "@/lib/auth/session";
+import {
+  getCurrentUser,
+  resolveSignedInRedirectPath,
+} from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -25,25 +29,15 @@ async function SignInLoader({
   searchParams: Promise<RawSearchParams>;
 }) {
   await connection();
+  await cookies();
   const resolved = await searchParams;
   const rawCallback = readParam(resolved, "callbackUrl");
   const callbackUrl = sanitizeCallbackUrl(rawCallback);
 
   const user = await getCurrentUser();
   if (user) {
-    const homePath = await getSignedInHomePath(user.id);
-    if (homePath === "/start") {
-      redirect("/start");
-    }
-    if (
-      rawCallback &&
-      callbackUrl !== "/sign-in" &&
-      callbackUrl !== "/signin" &&
-      callbackUrl !== "/"
-    ) {
-      redirect(callbackUrl);
-    }
-    redirect("/matches");
+    const destination = await resolveSignedInRedirectPath(user.id, rawCallback);
+    redirect(destination);
   }
 
   const initialError = readParam(resolved, "error");

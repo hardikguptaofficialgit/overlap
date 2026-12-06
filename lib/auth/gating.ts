@@ -58,6 +58,14 @@ export function isApiPath(pathname: string): boolean {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
 
+/** Returns true for Next.js Server Action POST requests so proxy never swallows or redirects them. */
+export function isServerActionRequest(
+  method?: string,
+  hasNextActionHeader?: boolean
+): boolean {
+  return method?.toUpperCase() === "POST" && Boolean(hasNextActionHeader);
+}
+
 export type ProxyGateDecision =
   | { action: "next" }
   | { action: "unauthorized" }
@@ -71,14 +79,27 @@ export function decideProxyAction(input: {
   search?: string;
   isAuthenticated: boolean;
   baseOrigin?: string | null;
+  method?: string;
+  isServerAction?: boolean;
 }): ProxyGateDecision {
-  const { pathname, search = "", isAuthenticated, baseOrigin } = input;
+  const {
+    pathname,
+    search = "",
+    isAuthenticated,
+    baseOrigin,
+    method,
+    isServerAction,
+  } = input;
 
   if (isSignInAliasPath(pathname)) {
     return {
       action: "redirect",
       location: `/sign-in${search}`,
     };
+  }
+
+  if (isServerActionRequest(method, isServerAction)) {
+    return { action: "next" };
   }
 
   if (isPublicPath(pathname)) {

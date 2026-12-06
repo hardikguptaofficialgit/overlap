@@ -1,34 +1,50 @@
-import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { apiError } from "@/lib/api-error";
 import { getStore } from "@/lib/store";
 import { sanitizeCallbackUrl } from "./callback";
+import {
+  decodeSessionUserFromCookies,
+  type SessionUser,
+} from "./cookies";
 import { auth } from "./index";
 
-export interface SessionUser {
-  id: string;
-  email: string | null;
-  name: string | null;
-  image: string | null;
-}
+export type { SessionUser };
 
 /**
- * Returns the signed-in user from Auth.js session, or null if unauthenticated.
- * Never throws on expired, malformed, or missing-secret sessions.
+ * Returns the signed-in user from Auth.js session or JWT session cookies
+ * (supporting both `__Secure-` and plain cookies plus chunked `.0`/`.1`),
+ * or null if unauthenticated. Never throws on expired or malformed cookies.
  */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   try {
     const session = await auth();
     const user = session?.user;
-    if (!user?.id) {
-      return null;
+    if (user?.id) {
+      return {
+        id: user.id,
+        email: user.email ?? null,
+        name: user.name ?? null,
+        image: user.image ?? null,
+      };
     }
-    return {
-      id: user.id,
-      email: user.email ?? null,
-      name: user.name ?? null,
-      image: user.image ?? null,
-    };
-  } catch {
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error(
+      "[auth] getCurrentUser auth() failed:",
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+
+  try {
+    const cookieStore = await cookies();
+    return await decodeSessionUserFromCookies(cookieStore.getAll());
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error(
+      "[auth] getCurrentUser cookie decode failed:",
+      err instanceof Error ? err.message : String(err)
+    );
     return null;
   }
 }
@@ -41,6 +57,31 @@ export async function getSignedInHomePath(
 ): Promise<"/matches" | "/start"> {
   const profile = await getStore().getProfile(userId);
   return profile ? "/matches" : "/start";
+}
+
+/**
+ * Resolves where a signed-in user visiting `/` or `/sign-in` should redirect,
+ * honoring a safe non-auth callbackUrl when the user already has a profile.
+ */
+export async function resolveSignedInRedirectPath(
+  userId: string,
+  rawCallback?: string | null
+): Promise<string> {
+  const homePath = await getSignedInHomePath(userId);
+  if (homePath === "/start") {
+    return "/start";
+  }
+  if (rawCallback) {
+    const callbackUrl = sanitizeCallbackUrl(rawCallback);
+    if (
+      callbackUrl !== "/sign-in" &&
+      callbackUrl !== "/signin" &&
+      callbackUrl !== "/"
+    ) {
+      return callbackUrl;
+    }
+  }
+  return "/matches";
 }
 
 /**

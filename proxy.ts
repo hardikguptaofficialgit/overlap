@@ -7,26 +7,16 @@ import {
 } from "next/server";
 import { auth } from "@/lib/auth";
 import {
+  decodeSessionUserFromCookies,
+  hasSessionCookie,
+} from "@/lib/auth/cookies";
+import {
   decideProxyAction,
   isPublicPath,
+  isServerActionRequest,
   isSignInAliasPath,
 } from "@/lib/auth/gating";
-
-const SESSION_COOKIE_PREFIXES = [
-  "authjs.session-token",
-  "__Secure-authjs.session-token",
-  "next-auth.session-token",
-  "__Secure-next-auth.session-token",
-];
-
-function hasSessionCookie(request: NextRequest): boolean {
-  return request.cookies.getAll().some(({ name, value }) => {
-    if (!value) return false;
-    return SESSION_COOKIE_PREFIXES.some(
-      (prefix) => name === prefix || name.startsWith(`${prefix}.`)
-    );
-  });
-}
+import { resolveSignedInRedirectPath } from "@/lib/auth/session";
 
 function toProxyResponse(
   request: NextRequest,
@@ -38,6 +28,8 @@ function toProxyResponse(
     search,
     isAuthenticated,
     baseOrigin: origin,
+    method: request.method,
+    isServerAction: request.headers.has("next-action"),
   });
 
   if (decision.action === "next") {
@@ -61,13 +53,20 @@ function toProxyResponse(
 }
 
 const authProxy: NextMiddleware = auth(
-  (request: NextAuthRequest, _event: NextFetchEvent) => {
+  async (request: NextAuthRequest, _event: NextFetchEvent) => {
     void _event;
-    return toProxyResponse(request, Boolean(request.auth?.user));
+    let isAuthenticated = Boolean(request.auth?.user);
+    if (!isAuthenticated) {
+      const fallbackUser = await decodeSessionUserFromCookies(
+        request.cookies.getAll()
+      );
+      isAuthenticated = Boolean(fallbackUser?.id);
+    }
+    return toProxyResponse(request, isAuthenticated);
   }
 );
 
-export function proxy(request: NextRequest, event: NextFetchEvent) {
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname, search } = request.nextUrl;
 
   if (isSignInAliasPath(pathname)) {
@@ -77,11 +76,48 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.redirect(target);
   }
 
+  if (
+    isServerActionRequest(
+      request.method,
+      request.headers.has("next-action")
+    )
+  ) {
+    return NextResponse.next();
+  }
+
+  const cookies = request.cookies.getAll();
+
+  if (
+    (pathname === "/" || pathname === "/sign-in") &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
+    if (hasSessionCookie(cookies)) {
+      const user = await decodeSessionUserFromCookies(cookies);
+      if (user) {
+        const rawCallback =
+          pathname === "/sign-in"
+            ? request.nextUrl.searchParams.get("callbackUrl")
+            : undefined;
+        let destination = "/matches";
+        try {
+          destination = await resolveSignedInRedirectPath(user.id, rawCallback);
+        } catch (err) {
+          console.error(
+            "[auth] proxy redirect path error:",
+            err instanceof Error ? err.message : String(err)
+          );
+        }
+        return NextResponse.redirect(new URL(destination, request.nextUrl));
+      }
+    }
+    return NextResponse.next();
+  }
+
   if (isPublicPath(pathname)) {
     return NextResponse.next();
   }
 
-  if (!hasSessionCookie(request)) {
+  if (!hasSessionCookie(cookies)) {
     return toProxyResponse(request, false);
   }
 

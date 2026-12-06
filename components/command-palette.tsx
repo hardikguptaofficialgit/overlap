@@ -16,7 +16,6 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
 import {
   useCallback,
@@ -27,6 +26,7 @@ import {
   useState,
 } from "react";
 import type { SearchIndexPayload } from "@/app/api/search-index/route";
+import { signOutAction } from "@/lib/auth/actions";
 
 interface CommandPaletteProps {
   isAuthenticated: boolean;
@@ -375,7 +375,7 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
           break;
         case "sign-out":
           closePalette();
-          void signOut({ callbackUrl: "/" });
+          void signOutAction();
           break;
         case "draft-person":
           await handleDraftToPerson(item.action.personId);
@@ -486,6 +486,10 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
     safeActiveIndex >= 0 && items[safeActiveIndex]
       ? `palette-opt-${items[safeActiveIndex]!.id}`
       : undefined;
+
+  if (pathname === "/sign-in" || pathname === "/signin") {
+    return null;
+  }
 
   return (
     <>

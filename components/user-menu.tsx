@@ -7,12 +7,14 @@ import {
   SignIn,
   SignOut,
   SlidersHorizontal,
+  SpinnerGap,
   Sun,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useFormStatus } from "react-dom";
 import { signOutAction } from "@/lib/auth/actions";
 import type { SessionUser } from "@/lib/auth/session";
 
@@ -25,6 +27,42 @@ function getInitials(user: SessionUser): string {
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   }
   return source.slice(0, 2).toUpperCase();
+}
+
+function SignOutMenuButton({ onDone }: { onDone: () => void }) {
+  const { pending } = useFormStatus();
+  const wasPendingRef = useRef(false);
+
+  useEffect(() => {
+    if (pending) {
+      wasPendingRef.current = true;
+    } else if (wasPendingRef.current) {
+      wasPendingRef.current = false;
+      onDone();
+    }
+  }, [pending, onDone]);
+
+  return (
+    <button
+      type="submit"
+      role="menuitem"
+      disabled={pending}
+      aria-busy={pending}
+      className="clay-btn-secondary clay-focus flex w-full cursor-pointer items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {pending ? (
+        <SpinnerGap
+          size={15}
+          weight="bold"
+          className="animate-spin"
+          aria-hidden="true"
+        />
+      ) : (
+        <SignOut size={15} weight="bold" aria-hidden="true" />
+      )}
+      <span>{pending ? "Signing out…" : "Sign out"}</span>
+    </button>
+  );
 }
 
 export function UserMenu({ user }: { user: SessionUser | null }) {
@@ -89,6 +127,10 @@ export function UserMenu({ user }: { user: SessionUser | null }) {
       document.removeEventListener("mousedown", handlePointerDown);
     };
   }, [open]);
+
+  if (pathname === "/sign-in" || pathname === "/signin") {
+    return null;
+  }
 
   if (!user) {
     return (
@@ -237,15 +279,7 @@ export function UserMenu({ user }: { user: SessionUser | null }) {
             action={signOutAction}
             className="border-t border-[var(--border-clay)] pt-2"
           >
-            <button
-              type="submit"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="clay-btn-secondary clay-focus flex w-full cursor-pointer items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold"
-            >
-              <SignOut size={15} weight="bold" aria-hidden="true" />
-              <span>Sign out</span>
-            </button>
+            <SignOutMenuButton onDone={() => setOpen(false)} />
           </form>
         </div>
       ) : null}

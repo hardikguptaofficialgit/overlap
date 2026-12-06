@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LegalLinks } from "./legal-links";
 import { OAuthButtons } from "./oauth-buttons";
+import { ThemeToggle } from "./theme-toggle";
 
 describe("landing shared components", () => {
   it("renders continue with Google and continue with GitHub with /matches callback", () => {
@@ -14,6 +15,13 @@ describe("landing shared components", () => {
     assert.ok(html.includes('name="provider" value="google"'));
     assert.ok(html.includes('name="provider" value="github"'));
     assert.ok(html.includes('name="callbackUrl" value="/matches"'));
+    assert.ok(html.includes('aria-live="polite"'));
+    assert.ok(html.includes('aria-busy="false"'));
+  });
+
+  it("renders accessible ThemeToggle for landing header", () => {
+    const html = renderToStaticMarkup(<ThemeToggle />);
+    assert.ok(html.includes('aria-label="Switch to dark mode"'));
   });
 
   it("respects provider visibility flags for sign-in page reuse", () => {

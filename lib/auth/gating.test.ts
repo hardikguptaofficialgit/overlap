@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { encode } from "next-auth/jwt";
 import { NextRequest } from "next/server";
+import { SIGN_OUT_REDIRECT_TO } from "./callback";
 import {
   decideProxyAction,
   isPublicPath,
+  isServerActionRequest,
   isSignInAliasPath,
 } from "./gating";
 import { proxy } from "@/proxy";
@@ -136,5 +139,109 @@ describe("auth gating rules", () => {
     assert.equal(apiRes.status, 401);
     const body = (await apiRes.json()) as { error?: { code?: string } };
     assert.equal(body.error?.code, "UNAUTHORIZED");
+  });
+
+  it("never intercepts server-action POSTs or /api/auth/signout and sets sign-out target to '/'", async () => {
+    assert.equal(SIGN_OUT_REDIRECT_TO, "/");
+    assert.equal(isPublicPath("/"), true);
+    assert.equal(isPublicPath("/api/auth/signout"), true);
+    assert.equal(isServerActionRequest("POST", true), true);
+    assert.equal(isServerActionRequest("POST", false), false);
+
+    assert.deepEqual(
+      decideProxyAction({
+        pathname: "/matches",
+        method: "POST",
+        isServerAction: true,
+        isAuthenticated: false,
+      }),
+      { action: "next" }
+    );
+
+    assert.deepEqual(
+      decideProxyAction({
+        pathname: "/api/auth/signout",
+        method: "POST",
+        isAuthenticated: false,
+      }),
+      { action: "next" }
+    );
+
+    const fakeEvent = {
+      waitUntil: () => undefined,
+    } as unknown as Parameters<typeof proxy>[1];
+
+    const actionRes = await proxy(
+      new NextRequest("http://localhost:3000/matches", {
+        method: "POST",
+        headers: { "next-action": "abc123" },
+      }),
+      fakeEvent
+    );
+    assert.equal(actionRes?.status, 200);
+
+    const signOutRouteRes = await proxy(
+      new NextRequest("http://localhost:3000/api/auth/signout", {
+        method: "POST",
+      }),
+      fakeEvent
+    );
+    assert.equal(signOutRouteRes?.status, 200);
+  });
+
+  it("redirects signed-in '/' and '/sign-in' requests cleanly and ignores garbage cookies", async () => {
+    const prevSecret = process.env.AUTH_SECRET;
+    process.env.AUTH_SECRET = "testsecret";
+    const fakeEvent = {
+      waitUntil: () => undefined,
+    } as unknown as Parameters<typeof proxy>[1];
+
+    try {
+      const secureToken = await encode({
+        token: { sub: "u1", userId: "u1", email: "a@b.c", name: "A" },
+        secret: "testsecret",
+        salt: "__Secure-authjs.session-token",
+      });
+
+      const landingSignedIn = await proxy(
+        new NextRequest("https://localhost:3000/", {
+          headers: {
+            cookie: `__Secure-authjs.session-token=${secureToken}`,
+          },
+        }),
+        fakeEvent
+      );
+      assert.equal(landingSignedIn?.status, 307);
+      const landingDest = new URL(
+        landingSignedIn?.headers.get("location") ?? ""
+      ).pathname;
+      assert.ok(landingDest === "/start" || landingDest === "/matches");
+
+      const signInSignedIn = await proxy(
+        new NextRequest("https://localhost:3000/sign-in", {
+          headers: {
+            cookie: `__Secure-authjs.session-token=${secureToken}`,
+          },
+        }),
+        fakeEvent
+      );
+      assert.equal(signInSignedIn?.status, 307);
+
+      const garbageLanding = await proxy(
+        new NextRequest("https://localhost:3000/", {
+          headers: {
+            cookie: "__Secure-authjs.session-token=garbage.jwt.value",
+          },
+        }),
+        fakeEvent
+      );
+      assert.equal(garbageLanding?.status, 200);
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.AUTH_SECRET;
+      } else {
+        process.env.AUTH_SECRET = prevSecret;
+      }
+    }
   });
 });

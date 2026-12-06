@@ -10,6 +10,7 @@ import {
   Users,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -82,22 +83,41 @@ const FEATURE_CARDS = [
   },
 ] as const;
 
-async function SignedInRedirectGate() {
+function LandingShellFallback() {
+  return (
+    <div className="space-y-8 sm:space-y-10" aria-busy="true">
+      <div className="flex items-center justify-between gap-3">
+        <div className="clay-pill h-9 w-28 bg-[var(--bg-surface-soft)]" />
+        <div className="clay-pill h-10 w-10 sm:w-24 bg-[var(--bg-surface-soft)]" />
+      </div>
+      <div className="clay-card h-56 p-6 sm:p-10" />
+    </div>
+  );
+}
+
+async function LandingContent() {
   await connection();
+  await cookies();
   const user = await getCurrentUser();
   if (user) {
     const destination = await getSignedInHomePath(user.id);
     redirect(destination);
   }
-  return null;
-}
 
-export default function HomePage() {
   return (
     <div className="space-y-8 sm:space-y-10">
-      <Suspense fallback={null}>
-        <SignedInRedirectGate />
-      </Suspense>
+      <header className="flex items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2.5">
+          <span className="clay-chip-sage inline-flex h-9 w-9 shrink-0 items-center justify-center">
+            <Intersect size={18} weight="bold" aria-hidden="true" />
+          </span>
+          <span className="text-base font-semibold tracking-tight">
+            Overlap
+          </span>
+        </div>
+
+        <ThemeToggle />
+      </header>
 
       <section
         aria-labelledby="hero-heading"
@@ -228,9 +248,16 @@ export default function HomePage() {
             <GithubLogo size={17} weight="bold" aria-hidden="true" />
             <span>GitHub</span>
           </a>
-          <ThemeToggle />
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<LandingShellFallback />}>
+      <LandingContent />
+    </Suspense>
   );
 }

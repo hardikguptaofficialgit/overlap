@@ -1,4 +1,5 @@
 export const DEFAULT_CALLBACK_URL = "/matches";
+export const SIGN_OUT_REDIRECT_TO = "/";
 
 const CONTROL_CHAR_REGEX = /[\u0000-\u001f\u007f]/;
 const ENCODED_CONTROL_REGEX = /%(?:0[0-9a-f]|1[0-9a-f]|7f)/i;
@@ -147,4 +148,19 @@ export function sanitizeCallbackUrl(
   }
 
   return validateRelativePath(trimmed) ?? DEFAULT_CALLBACK_URL;
+}
+
+/**
+ * Auth.js `callbacks.redirect` helper: allows same-origin relative paths
+ * (including "/") and rejects external or unsafe URLs.
+ */
+export function resolveAuthRedirectUrl({
+  url,
+  baseUrl,
+}: {
+  url: string;
+  baseUrl: string;
+}): string {
+  const safePath = sanitizeCallbackUrl(url, baseUrl);
+  return new URL(safePath, baseUrl).toString();
 }
