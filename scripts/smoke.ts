@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import startupsDataset from "../data/startups.json";
 import { extractFromAnswers, extractFromText } from "../lib/extract";
 import type { BoardState } from "../lib/outreach/board";
 import {
@@ -175,8 +176,21 @@ async function main() {
       companies: Array<{ id: string }>;
       people: Array<{ id: string }>;
     };
-    assert.equal(index.companies.length, 45, "Expected 45 companies in index");
-    assert.equal(index.people.length, 88, "Expected 88 people in index");
+    const expectedCompanies = startupsDataset.startups.length;
+    const expectedPeople = startupsDataset.startups.reduce(
+      (sum, startup) => sum + startup.founders.length,
+      0
+    );
+    assert.equal(
+      index.companies.length,
+      expectedCompanies,
+      `Expected ${expectedCompanies} companies in index`
+    );
+    assert.equal(
+      index.people.length,
+      expectedPeople,
+      `Expected ${expectedPeople} people in index`
+    );
 
     const companiesPageRes = await fetchWithJar(
       jar1,
