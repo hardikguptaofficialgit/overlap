@@ -195,6 +195,40 @@ main {
   box-shadow: var(--shadow-clay-pill);
 }
 
+/* Landing illustration tiles stay light pastel in dark mode so off-white clay art reads on #000 */
+.clay-tile-sage,
+.clay-tile-lilac,
+.clay-tile-sky,
+.clay-tile-butter {
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  border-radius: 1rem;
+  box-shadow:
+    0 4px 10px rgba(17, 17, 17, 0.06),
+    0 1px 2px rgba(17, 17, 17, 0.04),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -2px 4px rgba(17, 17, 17, 0.05);
+}
+
+.clay-tile-sage {
+  background-color: #dff0e6;
+  color: #173a29;
+}
+
+.clay-tile-lilac {
+  background-color: #e7e5f6;
+  color: #2c2654;
+}
+
+.clay-tile-sky {
+  background-color: #e2eef7;
+  color: #1a3548;
+}
+
+.clay-tile-butter {
+  background-color: #f4efd8;
+  color: #423712;
+}
+
 .clay-focus:focus-visible {
   outline: 2px solid var(--text-primary);
   outline-offset: 2px;

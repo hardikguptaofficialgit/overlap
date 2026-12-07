@@ -1,9 +1,9 @@
-import { Intersect } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CommandPalette } from "./command-palette";
+import { LogoMark } from "./logo-mark";
 import { ShellHeaderGate } from "./shell-header-gate";
 import { ShellNav } from "./shell-nav";
 import { ThemeToggle } from "./theme-toggle";
@@ -68,9 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href="/"
                 className="clay-focus inline-flex shrink-0 items-center gap-2.5 rounded-full px-1 py-0.5"
               >
-                <span className="clay-chip-sage inline-flex h-9 w-9 items-center justify-center">
-                  <Intersect size={20} weight="bold" aria-hidden="true" />
-                </span>
+                <LogoMark size={36} />
                 <span className="text-lg font-semibold tracking-tight">
                   Overlap
                 </span>

@@ -1,15 +1,11 @@
 "use client";
 
-import {
-  Info,
-  Intersect,
-  SignIn,
-  WarningCircle,
-} from "@phosphor-icons/react";
+import { Info, SignIn, WarningCircle } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { LegalLinks } from "@/components/legal-links";
+import { LogoMark } from "@/components/logo-mark";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import type { AuthCapabilities } from "@/lib/auth/capabilities";
 import { getAuthErrorMessage } from "@/lib/auth/errors";
@@ -72,9 +68,11 @@ export function SignInCard({
     <div className="mx-auto w-full max-w-md py-4 sm:py-8">
       <section className="clay-card space-y-6 p-7 sm:p-9">
         <div className="space-y-3">
-          <div className="clay-chip-sage inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold">
-            <Intersect size={15} weight="bold" aria-hidden="true" />
-            <span>Overlap</span>
+          <div className="inline-flex items-center gap-2.5">
+            <LogoMark size={36} />
+            <span className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
+              Overlap
+            </span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             Sign in to Overlap

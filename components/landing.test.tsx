@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { FeaturesSection, HowItWorksSection } from "./landing-cards";
 import { LandingNav, landingNavReducer } from "./landing-nav";
 import { LegalLinks } from "./legal-links";
+import { LogoMark } from "./logo-mark";
 import { OAuthButtons } from "./oauth-buttons";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -76,5 +78,49 @@ describe("landing shared components", () => {
 
     const closedOnLink = landingNavReducer(true, { type: "linkClick" });
     assert.equal(closedOnLink, false);
+  });
+
+  it("renders clay LogoMark image and uses it in LandingNav", () => {
+    const logoHtml = renderToStaticMarkup(<LogoMark size={36} />);
+    assert.ok(logoHtml.includes("<img"));
+    assert.ok(
+      logoHtml.includes("logo-64.webp") || logoHtml.includes("logo.webp")
+    );
+    assert.ok(logoHtml.includes('alt=""'));
+    assert.ok(logoHtml.includes('aria-hidden="true"'));
+
+    const navHtml = renderToStaticMarkup(<LandingNav />);
+    assert.ok(
+      navHtml.includes("logo-64.webp") || navHtml.includes("logo.webp")
+    );
+    assert.ok(navHtml.includes("Overlap"));
+    assert.equal(navHtml.includes("clay-chip-sage"), false);
+  });
+
+  it("renders all 7 landing card illustrations on light pastel tiles", () => {
+    const html = renderToStaticMarkup(
+      <>
+        <HowItWorksSection />
+        <FeaturesSection />
+      </>
+    );
+
+    for (const file of [
+      "card-cv.webp",
+      "card-matches.webp",
+      "card-send.webp",
+      "card-grounded.webp",
+      "card-drafts.webp",
+      "card-confidence.webp",
+      "card-board.webp",
+    ]) {
+      assert.ok(html.includes(file), `Expected ${file} in landing cards`);
+    }
+
+    assert.ok(html.includes('alt=""'));
+    assert.ok(html.includes("clay-tile-sage"));
+    assert.ok(html.includes("clay-tile-lilac"));
+    assert.ok(html.includes("clay-tile-sky"));
+    assert.ok(html.includes("clay-tile-butter"));
   });
 });

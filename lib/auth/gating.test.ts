@@ -22,6 +22,11 @@ describe("auth gating rules", () => {
       "/api/auth/callback/google",
       "/_next/static/chunks/main.js",
       "/favicon.ico",
+      "/icon.png",
+      "/apple-icon.png",
+      "/logo.webp",
+      "/logo-64.webp",
+      "/cards/card-cv.webp",
     ]) {
       assert.equal(isPublicPath(path), true, `Expected ${path} to be public`);
       assert.deepEqual(

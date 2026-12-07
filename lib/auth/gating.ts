@@ -6,6 +6,10 @@ const PUBLIC_EXACT_PATHS = new Set<string>([
   "/privacy",
   "/terms",
   "/favicon.ico",
+  "/icon.png",
+  "/apple-icon.png",
+  "/logo.webp",
+  "/logo-64.webp",
   "/robots.txt",
   "/sitemap.xml",
 ]);

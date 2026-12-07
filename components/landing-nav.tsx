@@ -1,8 +1,9 @@
 "use client";
 
-import { Intersect, List, X } from "@phosphor-icons/react";
+import { List, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useReducer, useRef } from "react";
+import { LogoMark } from "@/components/logo-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const LANDING_NAV_LINKS = [
@@ -82,9 +83,7 @@ export function LandingNav({ defaultOpen = false }: LandingNavProps) {
             href="/"
             className="clay-focus inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-1"
           >
-            <span className="clay-chip-sage inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl!">
-              <Intersect size={18} weight="bold" aria-hidden="true" />
-            </span>
+            <LogoMark size={36} />
             <span className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
               Overlap
             </span>
