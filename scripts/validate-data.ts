@@ -188,8 +188,8 @@ if (typeof meta.count !== "number") {
 if (!Array.isArray(startups)) {
   fail("startups must be an array");
 }
-if (startups.length < 40 || startups.length > 50) {
-  fail(`startup count must be between 40 and 50 (got ${startups.length})`);
+if (startups.length < 40 || startups.length > 200) {
+  fail(`startup count must be between 40 and 200 (got ${startups.length})`);
 }
 if (meta.count !== startups.length) {
   fail(`meta.count (${meta.count}) does not match startups.length (${startups.length})`);

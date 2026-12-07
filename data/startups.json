@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAt": "2026-12-06T00:00:00.000Z",
-    "note": "Founders, roles, cities, sectors and signals verified against public sources on 2026-12-06; see per-startup sources. No email addresses stored.",
-    "count": 43,
+    "generatedAt": "2026-12-07T00:00:00.000Z",
+    "note": "Founders, roles, cities and sectors verified against public sources (43 startups on 2026-12-06, 60 added on 2026-12-07); see per-startup sources. No email addresses stored.",
+    "count": 103,
     "signalsCheckedAt": "2026-12-06T00:00:00.000Z"
   },
   "startups": [
@@ -3286,6 +3286,4301 @@
           "source": "https://sprinto.com/careers/"
         }
       }
+    },
+    {
+      "id": "freshworks",
+      "name": "Freshworks",
+      "website": "https://www.freshworks.com",
+      "city": "Chennai",
+      "sector": "SaaS",
+      "stage": "Public",
+      "foundedYear": 2010,
+      "oneLiner": "Customer service, IT service and CRM software for businesses.",
+      "whyWanted": "Product-led SaaS built from Chennai with a strong engineering culture and no college-brand filter.",
+      "source": "https://www.freshworks.com/theworks/company-news/the-freshdesk-story/",
+      "sources": [
+        "https://www.freshworks.com/theworks/company-news/the-freshdesk-story/",
+        "https://factordaily.com/the-making-of-girish-mathrubootham/",
+        "https://qz.com/india/1006647/freshworks-the-cto-of-this-chennai-startup-is-proof-that-the-passion-to-code-matters-more-than-an-iit-degree"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "girish-mathrubootham",
+          "companyId": "freshworks",
+          "name": "Girish Mathrubootham",
+          "role": "Founder & Executive Chairman",
+          "location": "Chennai",
+          "education": [
+            {
+              "school": "SASTRA (Shanmugha Arts, Science, Technology and Research Academy)",
+              "degree": "B.E. Electrical & Electronics"
+            },
+            {
+              "school": "University of Madras",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Zoho",
+              "title": "VP Product Management"
+            },
+            {
+              "company": "HCL Cisco",
+              "title": "Member Technical Staff"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/girish1",
+            "https://factordaily.com/the-making-of-girish-mathrubootham/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "shan-krishnasamy",
+          "companyId": "freshworks",
+          "name": "Shan Krishnasamy",
+          "role": "Co-founder",
+          "location": "Chennai",
+          "education": [
+            {
+              "school": "Thanthai Periyar Government Institute of Technology, Vellore",
+              "degree": "B.E. Mechanical"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Zoho",
+              "title": "Technical Architect"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://qz.com/india/1006647/freshworks-the-cto-of-this-chennai-startup-is-proof-that-the-passion-to-code-matters-more-than-an-iit-degree"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "chargebee",
+      "name": "Chargebee",
+      "website": "https://www.chargebee.com",
+      "city": "Chennai",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2011,
+      "oneLiner": "Subscription billing and revenue management software.",
+      "whyWanted": "Billing infrastructure work for global SaaS customers, built by an ex-Zoho founding team.",
+      "source": "https://www.forbes.com/sites/brucerogers/2022/03/24/chargebee-helps-fuel-the-subscription-e-commerce-market/",
+      "sources": [
+        "https://www.forbes.com/sites/brucerogers/2022/03/24/chargebee-helps-fuel-the-subscription-e-commerce-market/",
+        "https://www.chargebee.com/company/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "krish-subramanian",
+          "companyId": "chargebee",
+          "name": "Krish Subramanian",
+          "role": "Co-founder & CEO",
+          "location": "Chennai",
+          "education": [
+            {
+              "school": "Bharathidasan University",
+              "degree": "B.E."
+            }
+          ],
+          "experience": [
+            {
+              "company": "Cognizant",
+              "title": "Technology Specialist"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/krishs",
+            "https://www.forbes.com/sites/brucerogers/2022/03/24/chargebee-helps-fuel-the-subscription-e-commerce-market/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "rajaraman-santhanam",
+          "companyId": "chargebee",
+          "name": "Rajaraman Santhanam",
+          "role": "Co-founder",
+          "location": "Chennai",
+          "education": [
+            {
+              "school": "Bharathidasan University",
+              "degree": "B.E. Computer Science & Engineering"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Zoho",
+              "title": "Member of Technical Staff"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/rajaramansanthanam"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "saravanan-kp",
+          "companyId": "chargebee",
+          "name": "Saravanan KP",
+          "role": "Co-founder",
+          "location": "Chennai",
+          "education": [],
+          "experience": [
+            {
+              "company": "Zoho",
+              "title": "Technical Architect"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/saravanan-kp-09792838"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "darwinbox",
+      "name": "Darwinbox",
+      "website": "https://darwinbox.com",
+      "city": "Hyderabad",
+      "sector": "HR Tech",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Cloud HR platform for large enterprises across Asia and beyond.",
+      "whyWanted": "Enterprise HR product built from Hyderabad, serving 1,000+ companies.",
+      "source": "https://acr.iitm.ac.in/latestyaas/shri-jayant-paleti/",
+      "sources": [
+        "https://acr.iitm.ac.in/latestyaas/shri-jayant-paleti/",
+        "https://timesofindia.indiatimes.com/business/india-business/darwinbox-evolves-into-hyds-1st-true-blue-unicorn/articleshow/89102767.cms"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "jayant-paleti",
+          "companyId": "darwinbox",
+          "name": "Jayant Paleti",
+          "role": "Co-founder & Co-CEO",
+          "location": "Hyderabad",
+          "education": [
+            {
+              "school": "IIT Madras",
+              "degree": "B.Tech Biotechnology"
+            },
+            {
+              "school": "IIM Lucknow",
+              "degree": "PGDM Finance"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Ernst & Young",
+              "title": "Role not listed"
+            },
+            {
+              "company": "Deloitte",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://acr.iitm.ac.in/latestyaas/shri-jayant-paleti/",
+            "https://linkedin.com/in/jayantpaleti"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "chaitanya-peddi",
+          "companyId": "darwinbox",
+          "name": "Chaitanya Peddi",
+          "role": "Co-founder & Co-CEO",
+          "location": "Hyderabad",
+          "education": [
+            {
+              "school": "JNTU College of Engineering, Hyderabad",
+              "degree": "B.Tech Electrical & Electronics"
+            },
+            {
+              "school": "XLRI Jamshedpur",
+              "degree": "MBA HR Strategy"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/chaitanyapeddi"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "rohit-chennamaneni",
+          "companyId": "darwinbox",
+          "name": "Rohit Chennamaneni",
+          "role": "Co-founder",
+          "location": "Hyderabad",
+          "education": [
+            {
+              "school": "VIT",
+              "degree": "B.Tech"
+            },
+            {
+              "school": "IIM Lucknow",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://timesofindia.indiatimes.com/business/india-business/darwinbox-evolves-into-hyds-1st-true-blue-unicorn/articleshow/89102767.cms"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "innovaccer",
+      "name": "Innovaccer",
+      "website": "https://innovaccer.com",
+      "city": "San Francisco",
+      "sector": "Health Tech",
+      "stage": "Late Stage",
+      "foundedYear": 2014,
+      "oneLiner": "Healthcare data platform that unifies patient records for providers and payers.",
+      "whyWanted": "Large-scale healthcare data engineering with a big engineering base in Noida.",
+      "source": "https://www.iitkgpfoundation.org/article.html?aid=1800",
+      "sources": [
+        "https://www.iitkgpfoundation.org/article.html?aid=1800",
+        "https://india.entrepreneur.com/news-and-trends/meet-indias-latest-unicorn-innovaccer/366069"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "abhinav-shashank",
+          "companyId": "innovaccer",
+          "name": "Abhinav Shashank",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.iitkgpfoundation.org/article.html?aid=1800"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "kanav-hasija",
+          "companyId": "innovaccer",
+          "name": "Kanav Hasija",
+          "role": "Co-founder",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.iitkgpfoundation.org/article.html?aid=1800"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "moengage",
+      "name": "MoEngage",
+      "website": "https://www.moengage.com",
+      "city": "Bengaluru",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2014,
+      "oneLiner": "Customer engagement platform for push, email and in-app messaging.",
+      "whyWanted": "High-volume messaging infrastructure and analytics for consumer brands.",
+      "source": "https://www.moengage.com/about-us/",
+      "sources": [
+        "https://www.moengage.com/about-us/",
+        "https://www.iitkgpalumnifoundation.in/newsroom/news/Story-of-MoEngage-founded-by-KGPians-Raviteja-DoddaBTechCSE2006-10-and-Yashwanth-KumarBTech-CSE2006-10.dz"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "raviteja-dodda",
+          "companyId": "moengage",
+          "name": "Raviteja Dodda",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech CSE"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.moengage.com/about-us/",
+            "https://www.iitkgpalumnifoundation.in/newsroom/news/Story-of-MoEngage-founded-by-KGPians-Raviteja-DoddaBTechCSE2006-10-and-Yashwanth-KumarBTech-CSE2006-10.dz"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "yashwanth-kumar",
+          "companyId": "moengage",
+          "name": "Yashwanth Kumar",
+          "role": "Co-founder & CTO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech CSE"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.moengage.com/about-us/",
+            "https://www.iitkgpalumnifoundation.in/newsroom/news/Story-of-MoEngage-founded-by-KGPians-Raviteja-DoddaBTechCSE2006-10-and-Yashwanth-KumarBTech-CSE2006-10.dz"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "clevertap",
+      "name": "CleverTap",
+      "website": "https://clevertap.com",
+      "city": "Mumbai",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2013,
+      "oneLiner": "Customer engagement and retention platform for mobile apps.",
+      "whyWanted": "Analytics and messaging systems processing large event volumes for consumer apps.",
+      "source": "https://www.vccircle.com/sequoia-tiger-global-and-accel-inject-26-mn-into-clevertap",
+      "sources": [
+        "https://www.vccircle.com/sequoia-tiger-global-and-accel-inject-26-mn-into-clevertap",
+        "https://clevertap.com/about-us/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "sunil-thomas",
+          "companyId": "clevertap",
+          "name": "Sunil Thomas",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "University of Mumbai",
+              "degree": "B.E. Computer Science"
+            },
+            {
+              "school": "University of Washington"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/sunil-tom"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "anand-jain",
+          "companyId": "clevertap",
+          "name": "Anand Jain",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "Sahajanand Arts & Commerce College",
+              "degree": "B.Com"
+            },
+            {
+              "school": "CDAC",
+              "degree": "Diploma"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/anand-jain-07a8012",
+            "https://www.seedtoscale.com/people/anand-jain"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "suresh-kondamudi",
+          "companyId": "clevertap",
+          "name": "Suresh Kondamudi",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "IIT Madras",
+              "degree": "B.Tech Mechanical"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/suresh-kondamudi-43bbb25"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "whatfix",
+      "name": "Whatfix",
+      "website": "https://whatfix.com",
+      "city": "Bengaluru",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2014,
+      "oneLiner": "Digital adoption platform with in-app guidance for enterprise software.",
+      "whyWanted": "Enterprise SaaS used inside large companies' software stacks, built by ex-Huawei engineers.",
+      "source": "https://startuptalky.com/whatfix-success-story/",
+      "sources": [
+        "https://startuptalky.com/whatfix-success-story/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "khadim-batti",
+          "companyId": "whatfix",
+          "name": "Khadim Batti",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "University of Mumbai",
+              "degree": "B.E. Electrical"
+            },
+            {
+              "school": "IIIT Bangalore",
+              "degree": "Master's in IT"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Huawei",
+              "title": "Role not listed"
+            },
+            {
+              "company": "Kenexa",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/khadim",
+            "https://startuptalky.com/whatfix-success-story/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "vara-kumar-namburu",
+          "companyId": "whatfix",
+          "name": "Vara Kumar Namburu",
+          "role": "Co-founder & CTO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "Jawaharlal Nehru Technological University",
+              "degree": "MCA"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Huawei",
+              "title": "System Architect"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/varakumarn"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "druva",
+      "name": "Druva",
+      "website": "https://www.druva.com",
+      "city": "Pune",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2008,
+      "oneLiner": "Cloud data protection and backup as a service.",
+      "whyWanted": "Storage and data-protection engineering at scale, with a large Pune engineering center.",
+      "source": "https://thesiliconreview.com/magazine/profile/a-single-platform-that-unifies-data-protection-and-management-for-business-critical-data-druva-inc",
+      "sources": [
+        "https://thesiliconreview.com/magazine/profile/a-single-platform-that-unifies-data-protection-and-management-for-business-critical-data-druva-inc",
+        "https://www.hindustantimes.com/pune-news/alumni-connect-pict-college-taught-me-how-to-approach-a-new-technology/story-P4S6lMPxRtUt07ulgBrIOL.html"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "jaspreet-singh",
+          "companyId": "druva",
+          "name": "Jaspreet Singh",
+          "role": "Co-founder & CEO",
+          "location": "Pune",
+          "education": [
+            {
+              "school": "IIT Guwahati",
+              "degree": "B.S. Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/jaspreets",
+            "https://www.sramanamitra.com/2013/03/07/indias-flagship-global-product-story-druva-ceo-jaspreet-singh-part-1/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "milind-borate",
+          "companyId": "druva",
+          "name": "Milind Borate",
+          "role": "Co-founder",
+          "location": "Pune",
+          "education": [
+            {
+              "school": "Pune Institute of Computer Technology",
+              "degree": "B.E. Computer Science"
+            },
+            {
+              "school": "IIT Bombay",
+              "degree": "M.Tech Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.hindustantimes.com/pune-news/alumni-connect-pict-college-taught-me-how-to-approach-a-new-technology/story-P4S6lMPxRtUt07ulgBrIOL.html"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "exotel",
+      "name": "Exotel",
+      "website": "https://exotel.com",
+      "city": "Bengaluru",
+      "sector": "SaaS",
+      "stage": "Growth",
+      "foundedYear": 2011,
+      "oneLiner": "Cloud telephony and customer communication APIs for businesses.",
+      "whyWanted": "Voice and messaging infrastructure used by large Indian consumer companies.",
+      "source": "https://inc42.com/startups/exotel-startup-story/",
+      "sources": [
+        "https://inc42.com/startups/exotel-startup-story/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "shivakumar-ganesan",
+          "companyId": "exotel",
+          "name": "Shivakumar Ganesan",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "BITS Pilani",
+              "degree": "B.E. (Hons.) Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/shivku",
+            "https://inc42.com/startups/exotel-startup-story/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "siddharth-ramesh",
+          "companyId": "exotel",
+          "name": "Siddharth Ramesh",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "BITS Pilani",
+              "degree": "B.E. (Hons.) Computer Science"
+            },
+            {
+              "school": "University of Utah",
+              "degree": "M.S. Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/sid-luru"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "plivo",
+      "name": "Plivo",
+      "website": "https://www.plivo.com",
+      "city": "Austin",
+      "sector": "Developer Tools",
+      "stage": "Growth",
+      "foundedYear": 2011,
+      "oneLiner": "Voice and SMS APIs for developers and businesses.",
+      "whyWanted": "Communications API platform with a large Bengaluru engineering team; Y Combinator backed.",
+      "source": "https://www.techcircle.in/2012/07/10/seeders-backed-plivo-gets-funding-from-y-combinator/",
+      "sources": [
+        "https://www.techcircle.in/2012/07/10/seeders-backed-plivo-gets-funding-from-y-combinator/",
+        "https://yourstory.com/people/venky-balasubramanian"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "venky-balasubramanian",
+          "companyId": "plivo",
+          "name": "Venky Balasubramanian",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "Visvesvaraya Technological University",
+              "degree": "B.E. Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/bevenky",
+            "https://yourstory.com/people/venky-balasubramanian"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "michael-ricordeau",
+          "companyId": "plivo",
+          "name": "Michael Ricordeau",
+          "role": "Co-founder",
+          "location": "Austin",
+          "education": [],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/michaelricordeau"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "uniphore",
+      "name": "Uniphore",
+      "website": "https://www.uniphore.com",
+      "city": "Palo Alto",
+      "sector": "AI",
+      "stage": "Late Stage",
+      "foundedYear": 2008,
+      "oneLiner": "Conversational AI and automation for customer service teams.",
+      "whyWanted": "Speech and conversational AI work; the company started at the IIT Madras incubator.",
+      "source": "https://www.forbesindia.com/article/social-impact-special-2017/uniphore-talking-the-talk/49141/1",
+      "sources": [
+        "https://www.forbesindia.com/article/social-impact-special-2017/uniphore-talking-the-talk/49141/1",
+        "https://respark.iitm.ac.in/company-details?id=18"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "umesh-sachdev",
+          "companyId": "uniphore",
+          "name": "Umesh Sachdev",
+          "role": "Co-founder & CEO",
+          "location": "Palo Alto",
+          "education": [
+            {
+              "school": "Jaypee Institute of Information Technology",
+              "degree": "B.Tech IT"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/umeshsachdev",
+            "https://www.forbesindia.com/article/social-impact-special-2017/uniphore-talking-the-talk/49141/1"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "ravi-saraogi",
+          "companyId": "uniphore",
+          "name": "Ravi Saraogi",
+          "role": "Co-founder",
+          "location": "Chennai",
+          "education": [
+            {
+              "school": "Jaypee Institute of Information Technology",
+              "degree": "B.Tech IT"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/ravisaraogi",
+            "https://www.forbesindia.com/article/social-impact-special-2017/uniphore-talking-the-talk/49141/1"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "zeta",
+      "name": "Zeta",
+      "website": "https://www.zeta.tech",
+      "city": "Bengaluru",
+      "sector": "Fintech",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Cloud-native card issuing and core banking platform for banks.",
+      "whyWanted": "Banking-scale systems engineering for banks in India and the US.",
+      "source": "https://www.theweek.in/theweek/business/turakhia-brothers.html",
+      "sources": [
+        "https://www.theweek.in/theweek/business/turakhia-brothers.html",
+        "https://www.viralindiandiary.com/zeta-funding-rounds-investors-founders/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "bhavin-turakhia",
+          "companyId": "zeta",
+          "name": "Bhavin Turakhia",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "Sydenham College of Commerce and Economics",
+              "degree": "B.Com"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Directi",
+              "title": "Founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/bhavin79",
+            "https://www.theweek.in/theweek/business/turakhia-brothers.html"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "ramki-gaddipati",
+          "companyId": "zeta",
+          "name": "Ramki Gaddipati",
+          "role": "Co-founder & CTO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "BITS Pilani",
+              "degree": "Master's in Software Systems"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/gramki"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "phonepe",
+      "name": "PhonePe",
+      "website": "https://www.phonepe.com",
+      "city": "Bengaluru",
+      "sector": "Fintech",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "UPI payments app plus insurance, lending and wealth products.",
+      "whyWanted": "One of India's largest UPI payment stacks, with huge transaction volumes.",
+      "source": "https://corporate.walmart.com/about/leadership/sameer-nigam",
+      "sources": [
+        "https://corporate.walmart.com/about/leadership/sameer-nigam",
+        "https://www.ey.com/en_in/entrepreneur-of-the-year/finalists-2024/sameer-nigam"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "sameer-nigam",
+          "companyId": "phonepe",
+          "name": "Sameer Nigam",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "University of Mumbai",
+              "degree": "B.E. Computer Science"
+            },
+            {
+              "school": "University of Arizona",
+              "degree": "M.S. Computer Science"
+            },
+            {
+              "school": "Wharton",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Flipkart",
+              "title": "SVP Engineering"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://corporate.walmart.com/about/leadership/sameer-nigam",
+            "https://www.ey.com/en_in/entrepreneur-of-the-year/finalists-2024/sameer-nigam"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "rahul-chari",
+          "companyId": "phonepe",
+          "name": "Rahul Chari",
+          "role": "Co-founder & CTO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "Sardar Patel College of Engineering, University of Mumbai",
+              "degree": "B.E. Computer Engineering"
+            },
+            {
+              "school": "Purdue University",
+              "degree": "M.S. Computer Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Flipkart",
+              "title": "VP Engineering"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/rahulchari"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "jupiter",
+      "name": "Jupiter",
+      "website": "https://jupiter.money",
+      "city": "Mumbai",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "foundedYear": 2019,
+      "oneLiner": "Mobile-first money app with savings, payments and credit.",
+      "whyWanted": "Consumer fintech product from the founder of Citrus Pay.",
+      "source": "https://plaksha.edu.in/founding-members/founders/jitendra-gupta",
+      "sources": [
+        "https://plaksha.edu.in/founding-members/founders/jitendra-gupta"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "jitendra-gupta",
+          "companyId": "jupiter",
+          "name": "Jitendra Gupta",
+          "role": "Founder & CEO",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "Sydenham College of Commerce & Economics",
+              "degree": "B.Com"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Citrus Pay",
+              "title": "Founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/guptajiten",
+            "https://plaksha.edu.in/founding-members/founders/jitendra-gupta"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "fi-money",
+      "name": "Fi Money",
+      "website": "https://fi.money",
+      "city": "Bengaluru",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "foundedYear": 2019,
+      "oneLiner": "Savings and money management app built with partner banks.",
+      "whyWanted": "Consumer fintech built by ex-Google Pay (Tez) founders.",
+      "source": "https://www.crunchbase.com/organization/fi-money-1158/profiles_and_contacts",
+      "sources": [
+        "https://www.crunchbase.com/organization/fi-money-1158/profiles_and_contacts"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "sujith-narayanan",
+          "companyId": "fi-money",
+          "name": "Sujith Narayanan",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "Mahatma Gandhi University, Kerala"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Google",
+              "title": "Co-founder, Tez"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/sujithnarayanan"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "sumit-gwalani",
+          "companyId": "fi-money",
+          "name": "Sumit Gwalani",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "UC Santa Barbara",
+              "degree": "M.E. Computer Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Google",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/sumitgwalani"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "khatabook",
+      "name": "Khatabook",
+      "website": "https://khatabook.com",
+      "city": "Bengaluru",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "foundedYear": 2018,
+      "oneLiner": "Digital ledger and payments app for small merchants.",
+      "whyWanted": "Product built for millions of small Indian businesses, from an IIT Bombay founding team.",
+      "source": "https://www.crunchbase.com/person/ravish-naresh",
+      "sources": [
+        "https://www.crunchbase.com/person/ravish-naresh"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "ravish-naresh",
+          "companyId": "khatabook",
+          "name": "Ravish Naresh",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/ravish-naresh-72543359",
+            "https://www.crunchbase.com/person/ravish-naresh"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "dhanesh-kumar",
+          "companyId": "khatabook",
+          "name": "Dhanesh Kumar",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/dhaneshkumar01"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "jaideep-poonia",
+          "companyId": "khatabook",
+          "name": "Jaideep Poonia",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech Civil"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/jaideep-poonia-51682115"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "smallcase",
+      "name": "smallcase",
+      "website": "https://www.smallcase.com",
+      "city": "Bengaluru",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "foundedYear": 2015,
+      "oneLiner": "Platform for investing in curated stock and ETF portfolios.",
+      "whyWanted": "Investment infrastructure integrated with most large Indian brokers.",
+      "source": "https://www.iitkgpalumnifoundation.in/newsroom/news/KGP-Startup-smallcase-grew-its-userbase-7X-in-3-years-Founder-interview-on-yourstory",
+      "sources": [
+        "https://www.iitkgpalumnifoundation.in/newsroom/news/KGP-Startup-smallcase-grew-its-userbase-7X-in-3-years-Founder-interview-on-yourstory"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "vasanth-kamath",
+          "companyId": "smallcase",
+          "name": "Vasanth Kamath",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "Integrated MS Economics"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/vasanthskamath",
+            "https://www.iitkgpalumnifoundation.in/newsroom/news/KGP-Startup-smallcase-grew-its-userbase-7X-in-3-years-Founder-interview-on-yourstory"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "anugrah-shrivastava",
+          "companyId": "smallcase",
+          "name": "Anugrah Shrivastava",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "Integrated MS Economics"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.iitkgpalumnifoundation.in/newsroom/news/KGP-Startup-smallcase-grew-its-userbase-7X-in-3-years-Founder-interview-on-yourstory"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "rohan-gupta",
+          "companyId": "smallcase",
+          "name": "Rohan Gupta",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "Dual Degree CSE"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/rohan-gupta-39442018",
+            "https://www.iitkgpalumnifoundation.in/newsroom/news/KGP-Startup-smallcase-grew-its-userbase-7X-in-3-years-Founder-interview-on-yourstory"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "jar",
+      "name": "Jar",
+      "website": "https://www.myjar.app",
+      "city": "Bengaluru",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "foundedYear": 2021,
+      "oneLiner": "Daily savings app that invests spare change into digital gold.",
+      "whyWanted": "Fast-growing consumer fintech built for first-time savers.",
+      "source": "https://www.kuwi.news/p/a-conversation-with-misbah-ashraf",
+      "sources": [
+        "https://www.kuwi.news/p/a-conversation-with-misbah-ashraf"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "misbah-ashraf",
+          "companyId": "jar",
+          "name": "Misbah Ashraf",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "Amity University",
+              "degree": "B.Tech Computer Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Marsplay",
+              "title": "Founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/misbahashraf",
+            "https://www.kuwi.news/p/a-conversation-with-misbah-ashraf"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "nishchay-ag",
+          "companyId": "jar",
+          "name": "Nishchay AG",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "Visvesvaraya Technological University",
+              "degree": "B.E. Information Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Bounce",
+              "title": "Engineering lead"
+            },
+            {
+              "company": "Honeywell Aerospace",
+              "title": "Role not listed"
+            },
+            {
+              "company": "Accenture",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/nishchay-ag-904b325",
+            "https://www.kuwi.news/p/a-conversation-with-misbah-ashraf"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "indmoney",
+      "name": "INDmoney",
+      "website": "https://www.indmoney.com",
+      "city": "Gurugram",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "foundedYear": 2019,
+      "oneLiner": "Super app for investing in Indian and US stocks, funds and deposits.",
+      "whyWanted": "Wealth platform from the founder of Goibibo.",
+      "source": "https://theorg.com/org/indmoney/org-chart/ashish-kashyap",
+      "sources": [
+        "https://theorg.com/org/indmoney/org-chart/ashish-kashyap"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "ashish-kashyap",
+          "companyId": "indmoney",
+          "name": "Ashish Kashyap",
+          "role": "Founder & CEO",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "Kirori Mal College, Delhi University",
+              "degree": "Economics (Hons.)"
+            },
+            {
+              "school": "McGill University",
+              "degree": "Master of Management"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Goibibo",
+              "title": "Founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/ashishkashyap",
+            "https://theorg.com/org/indmoney/org-chart/ashish-kashyap"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "spinny",
+      "name": "Spinny",
+      "website": "https://www.spinny.com",
+      "city": "Gurugram",
+      "sector": "Consumer",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Full-stack platform for buying and selling used cars.",
+      "whyWanted": "Consumer commerce with heavy operations, pricing and inspection tech.",
+      "source": "https://www.spinny.com/blog/the-story-behind-spinny/",
+      "sources": [
+        "https://www.spinny.com/blog/the-story-behind-spinny/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "niraj-singh",
+          "companyId": "spinny",
+          "name": "Niraj Singh",
+          "role": "Founder & CEO",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Delhi",
+              "degree": "B.Tech Electrical"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/niraj-singh-67159715",
+            "https://www.spinny.com/blog/the-story-behind-spinny/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "ramanshu-mahaur",
+          "companyId": "spinny",
+          "name": "Ramanshu Mahaur",
+          "role": "Co-founder",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Delhi",
+              "degree": "B.Tech Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/ramanshu-mahaur-76678053"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "mohit-gupta",
+          "companyId": "spinny",
+          "name": "Mohit Gupta",
+          "role": "Co-founder",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "Chotu Ram State College of Engineering",
+              "degree": "B.E. Electronics & Communication"
+            },
+            {
+              "school": "IMT Ghaziabad",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/mohit-gupta-389ba328"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "cars24",
+      "name": "CARS24",
+      "website": "https://www.cars24.com",
+      "city": "Gurugram",
+      "sector": "Consumer",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Platform for buying, selling and financing used cars.",
+      "whyWanted": "Large used-car marketplace with pricing, lending and logistics systems.",
+      "source": "https://startup.talk/india/cars24/",
+      "sources": [
+        "https://startup.talk/india/cars24/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "vikram-chopra",
+          "companyId": "cars24",
+          "name": "Vikram Chopra",
+          "role": "Co-founder & CEO",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech + M.Tech"
+            },
+            {
+              "school": "University of Pennsylvania (Wharton)",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/vikram6",
+            "https://startup.talk/india/cars24/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "mehul-agrawal",
+          "companyId": "cars24",
+          "name": "Mehul Agrawal",
+          "role": "Co-founder",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "St. Xavier's College, Kolkata",
+              "degree": "B.Com (Hons)"
+            },
+            {
+              "school": "IIM Calcutta",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/mehul-agrawal-75123514"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "gajendra-jangid",
+          "companyId": "cars24",
+          "name": "Gajendra Jangid",
+          "role": "Co-founder",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech Metallurgical Engineering"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/gajendra-jangid-665b3040"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "ultrahuman",
+      "name": "Ultrahuman",
+      "website": "https://www.ultrahuman.com",
+      "city": "Bengaluru",
+      "sector": "Hardware",
+      "stage": "Growth",
+      "foundedYear": 2019,
+      "oneLiner": "Health wearables, including the Ultrahuman Ring and metabolic tracking.",
+      "whyWanted": "Hardware plus health-data software, shipped globally from Bengaluru.",
+      "source": "https://www.livemint.com/mint-lounge/ideas/mohit-kumar-bets-big-on-wearables-111666919856333.html",
+      "sources": [
+        "https://www.livemint.com/mint-lounge/ideas/mohit-kumar-bets-big-on-wearables-111666919856333.html",
+        "https://www.offline.club/blog/vatsal-singhal-founderingv2-0"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "mohit-kumar",
+          "companyId": "ultrahuman",
+          "name": "Mohit Kumar",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "PES Institute of Technology",
+              "degree": "B.E. Computer Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Runnr",
+              "title": "Co-founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/mohit-kumar-1014a326",
+            "https://www.livemint.com/mint-lounge/ideas/mohit-kumar-bets-big-on-wearables-111666919856333.html"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "vatsal-singhal",
+          "companyId": "ultrahuman",
+          "name": "Vatsal Singhal",
+          "role": "Co-founder & CTO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "PES Institute of Technology",
+              "degree": "B.E. Information Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Runnr",
+              "title": "Co-founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/singhal-vatsal",
+            "https://www.offline.club/blog/vatsal-singhal-founderingv2-0"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "practo",
+      "name": "Practo",
+      "website": "https://www.practo.com",
+      "city": "Bengaluru",
+      "sector": "Health Tech",
+      "stage": "Late Stage",
+      "foundedYear": 2008,
+      "oneLiner": "Doctor discovery, appointments, online consultations and clinic software.",
+      "whyWanted": "Healthcare product used by millions of patients and doctors, started by NITK students.",
+      "source": "https://www.practo.com/company/leadership",
+      "sources": [
+        "https://www.practo.com/company/leadership",
+        "https://www.forbesindia.com/article/30-under-30/shashank-nd-abhinav-lal-give-docs-a-digital-helping-hand/39587/1"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "shashank-nd",
+          "companyId": "practo",
+          "name": "Shashank ND",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "NIT Karnataka, Surathkal",
+              "degree": "B.Tech Information Technology"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.practo.com/company/leadership",
+            "https://www.forbesindia.com/article/30-under-30/shashank-nd-abhinav-lal-give-docs-a-digital-helping-hand/39587/1"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "abhinav-lal",
+          "companyId": "practo",
+          "name": "Abhinav Lal",
+          "role": "Co-founder & CTO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "NIT Karnataka, Surathkal",
+              "degree": "B.Tech Information Technology"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://yourstory.com/2020/07/techie-tuesday-abhinav-lal-healthtech-startup-practo",
+            "https://www.forbesindia.com/article/30-under-30/shashank-nd-abhinav-lal-give-docs-a-digital-helping-hand/39587/1"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "zetwerk",
+      "name": "Zetwerk",
+      "website": "https://www.zetwerk.com",
+      "city": "Bengaluru",
+      "sector": "Manufacturing",
+      "stage": "Late Stage",
+      "foundedYear": 2018,
+      "oneLiner": "B2B marketplace for contract manufacturing of parts and assemblies.",
+      "whyWanted": "Supply-chain and manufacturing software across many factories.",
+      "source": "https://techcrunch.com/2021/02/02/zetwerk-raises-120-million-to-scale-its-b2b-marketplace-for-manufacturing-parts/",
+      "sources": [
+        "https://techcrunch.com/2021/02/02/zetwerk-raises-120-million-to-scale-its-b2b-marketplace-for-manufacturing-parts/",
+        "https://yourstory.com/2021/09/the-turning-point-zetwerk-saas-to-marketplace-b2b-unicorn",
+        "https://watchout.iitr.ac.in/2020/05/zetwerk"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "amrit-acharya",
+          "companyId": "zetwerk",
+          "name": "Amrit Acharya",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Madras"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://yourstory.com/2021/09/the-turning-point-zetwerk-saas-to-marketplace-b2b-unicorn"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "srinath-ramakkrushnan",
+          "companyId": "zetwerk",
+          "name": "Srinath Ramakkrushnan",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Madras"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.fortuneindia.com/people/srinath-ramakkrushnan-vishal-chaudhary"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "rahul-sharma",
+          "companyId": "zetwerk",
+          "name": "Rahul Sharma",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Roorkee"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://watchout.iitr.ac.in/2020/05/zetwerk"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "shiprocket",
+      "name": "Shiprocket",
+      "website": "https://www.shiprocket.in",
+      "city": "New Delhi",
+      "sector": "Logistics",
+      "stage": "Late Stage",
+      "foundedYear": 2017,
+      "oneLiner": "Shipping and fulfilment platform for online sellers.",
+      "whyWanted": "E-commerce logistics software used by many small D2C brands.",
+      "source": "https://startuptalky.com/shiprocket-success-story/",
+      "sources": [
+        "https://startuptalky.com/shiprocket-success-story/",
+        "https://www.ashoka.edu.in/profile/saahil-goel/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "saahil-goel",
+          "companyId": "shiprocket",
+          "name": "Saahil Goel",
+          "role": "Co-founder & CEO",
+          "location": "New Delhi",
+          "education": [
+            {
+              "school": "University of Pittsburgh",
+              "degree": "MS, MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/saahilgoel",
+            "https://www.ashoka.edu.in/profile/saahil-goel/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "gautam-kapoor",
+          "companyId": "shiprocket",
+          "name": "Gautam Kapoor",
+          "role": "Co-founder",
+          "location": "New Delhi",
+          "education": [
+            {
+              "school": "University of Delhi",
+              "degree": "BBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/gautambigfootretail"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "vishesh-khurana",
+          "companyId": "shiprocket",
+          "name": "Vishesh Khurana",
+          "role": "Co-founder",
+          "location": "New Delhi",
+          "education": [
+            {
+              "school": "Amity University",
+              "degree": "BBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/visheshkhurana"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "rapido",
+      "name": "Rapido",
+      "website": "https://www.rapido.bike",
+      "city": "Bengaluru",
+      "sector": "Mobility",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Bike taxi, auto and cab hailing app.",
+      "whyWanted": "Ride-hailing systems at city scale across India.",
+      "source": "https://kgpchronicle.iitkgp.ac.in/iit-kgp-alumnus-led-rapido-becomes-unicorn-with-fresh-120-million-funding/",
+      "sources": [
+        "https://kgpchronicle.iitkgp.ac.in/iit-kgp-alumnus-led-rapido-becomes-unicorn-with-fresh-120-million-funding/",
+        "https://www.dnaindia.com/business/report-meet-aravind-sanka-iit-alumnus-and-former-flipkart-employee-who-cofounded-rs-6800-crore-company-rapido-3041181"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "aravind-sanka",
+          "companyId": "rapido",
+          "name": "Aravind Sanka",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Bhubaneswar",
+              "degree": "B.Tech Mechanical"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Flipkart",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/aravind-sanka-8a876045",
+            "https://www.dnaindia.com/business/report-meet-aravind-sanka-iit-alumnus-and-former-flipkart-employee-who-cofounded-rs-6800-crore-company-rapido-3041181"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "pavan-guntupalli",
+          "companyId": "rapido",
+          "name": "Pavan Guntupalli",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/pavan-guntupalli-1ab52929",
+            "https://kgpchronicle.iitkgp.ac.in/iit-kgp-alumnus-led-rapido-becomes-unicorn-with-fresh-120-million-funding/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "rishikesh-sr",
+          "companyId": "rapido",
+          "name": "Rishikesh SR",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "PES University",
+              "degree": "B.E."
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://startup.talk/india/rapido/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "sharechat",
+      "name": "ShareChat (Mohalla Tech)",
+      "website": "https://sharechat.com",
+      "city": "Bengaluru",
+      "sector": "Consumer",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Social media and short-video apps (ShareChat, Moj) in Indian languages.",
+      "whyWanted": "Recommendation and video systems for hundreds of millions of non-English users.",
+      "source": "https://www.businesstoday.in/magazine/network/story/band-of-brothers-295766-2021-05-13",
+      "sources": [
+        "https://www.businesstoday.in/magazine/network/story/band-of-brothers-295766-2021-05-13",
+        "https://www.hindustantimes.com/lucknow/sharechat-founders-all-upites-figure-on-forbes-30-under-30-asia-list/story-RbtQcPYd5C6oSSOiAru4XO.html"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "ankush-sachdeva",
+          "companyId": "sharechat",
+          "name": "Ankush Sachdeva",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kanpur"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.businesstoday.in/magazine/network/story/band-of-brothers-295766-2021-05-13"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "bhanu-pratap-singh",
+          "companyId": "sharechat",
+          "name": "Bhanu Pratap Singh",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kanpur"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.businesstoday.in/magazine/network/story/band-of-brothers-295766-2021-05-13"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "farid-ahsan",
+          "companyId": "sharechat",
+          "name": "Farid Ahsan",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kanpur"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://iitk.ac.in/dora/profile/Mr-Farid-Ahsan"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "dream11",
+      "name": "Dream11 (Dream Sports)",
+      "website": "https://www.dreamsports.group",
+      "city": "Mumbai",
+      "sector": "Consumer",
+      "stage": "Late Stage",
+      "foundedYear": 2008,
+      "oneLiner": "Sports technology company behind Dream11, FanCode and DreamSetGo.",
+      "whyWanted": "Very high-traffic consumer systems during live sports events.",
+      "source": "https://www.business-standard.com/article/companies/dream-comes-true-how-harsh-jain-bhavit-sheth-became-fantasy-sports-champs-119041200006_1.html",
+      "sources": [
+        "https://www.business-standard.com/article/companies/dream-comes-true-how-harsh-jain-bhavit-sheth-became-fantasy-sports-champs-119041200006_1.html",
+        "https://www.engineering.columbia.edu/about/columbia-engineering-leadership/board-visitors/harsh-jain"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "harsh-jain",
+          "companyId": "dream11",
+          "name": "Harsh Jain",
+          "role": "Co-founder & CEO",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "University of Pennsylvania",
+              "degree": "B.S. Engineering"
+            },
+            {
+              "school": "Columbia Business School",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.engineering.columbia.edu/about/columbia-engineering-leadership/board-visitors/harsh-jain",
+            "https://linkedin.com/in/harshj22"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "bhavit-sheth",
+          "companyId": "dream11",
+          "name": "Bhavit Sheth",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "D.J. Sanghvi College of Engineering",
+              "degree": "B.E."
+            },
+            {
+              "school": "Bentley University",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/bhavitsheth",
+            "https://www.business-standard.com/article/companies/dream-comes-true-how-harsh-jain-bhavit-sheth-became-fantasy-sports-champs-119041200006_1.html"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "inmobi",
+      "name": "InMobi",
+      "website": "https://www.inmobi.com",
+      "city": "Bengaluru",
+      "sector": "AdTech",
+      "stage": "Late Stage",
+      "foundedYear": 2007,
+      "oneLiner": "Mobile advertising and marketing technology; parent of Glance.",
+      "whyWanted": "Ad-tech systems handling very large request volumes, built from Bengaluru.",
+      "source": "https://iitk.ac.in/dora/profile/naveen-tewari",
+      "sources": [
+        "https://iitk.ac.in/dora/profile/naveen-tewari",
+        "https://www.forbesindia.com/article/leaderhip-awards-2014/inmobi-has-positioned-itself-as-the-goto-company-in-mobile-advertising/38821/1"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "naveen-tewari",
+          "companyId": "inmobi",
+          "name": "Naveen Tewari",
+          "role": "Founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kanpur",
+              "degree": "B.Tech Mechanical"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://iitk.ac.in/dora/profile/naveen-tewari"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "abhay-singhal",
+          "companyId": "inmobi",
+          "name": "Abhay Singhal",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kanpur",
+              "degree": "B.Tech Electrical"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://iitk.ac.in/dora/profile/Mr-Abhay-Singhal"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "amit-gupta",
+          "companyId": "inmobi",
+          "name": "Amit Gupta",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kanpur",
+              "degree": "B.Tech Mechanical"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.iitk.ac.in/dora/profile/Mr-Amit-Gupta"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "ixigo",
+      "name": "ixigo",
+      "website": "https://www.ixigo.com",
+      "city": "Gurugram",
+      "sector": "Travel",
+      "stage": "Public",
+      "foundedYear": 2007,
+      "oneLiner": "Travel app for trains, flights and buses.",
+      "whyWanted": "Travel search and booking used heavily for Indian Railways trips.",
+      "source": "https://www.ixigo.com/about/board-of-directors/",
+      "sources": [
+        "https://www.ixigo.com/about/board-of-directors/",
+        "https://cse.iitk.ac.in/doc/Rajnish-Kumar-ixigo.pdf"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "aloke-bajpai",
+          "companyId": "ixigo",
+          "name": "Aloke Bajpai",
+          "role": "Co-founder & Group CEO",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Kanpur",
+              "degree": "B.Tech Electrical"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://iitk.ac.in/dora/profile/Mr-Aloke-Bajpai",
+            "https://www.ixigo.com/about/board-of-directors/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "rajnish-kumar",
+          "companyId": "ixigo",
+          "name": "Rajnish Kumar",
+          "role": "Co-founder & Group Co-CEO",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Kanpur",
+              "degree": "B.Tech Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://iitk.ac.in/dora/profile/Mr-Rajnish-Kumar",
+            "https://cse.iitk.ac.in/doc/Rajnish-Kumar-ixigo.pdf"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "unacademy",
+      "name": "Unacademy",
+      "website": "https://unacademy.com",
+      "city": "Bengaluru",
+      "sector": "EdTech",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Online learning platform for competitive exam preparation.",
+      "whyWanted": "Live-class and learning products used by millions of students.",
+      "source": "https://metastory.in/online-education-startup-unacademy/",
+      "sources": [
+        "https://metastory.in/online-education-startup-unacademy/",
+        "https://startup.talk/india/unacademy/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "gaurav-munjal",
+          "companyId": "unacademy",
+          "name": "Gaurav Munjal",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "NMIMS University",
+              "degree": "B.Tech Computer Engineering"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/gauravmunjal8",
+            "https://startup.talk/india/unacademy/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "roman-saini",
+          "companyId": "unacademy",
+          "name": "Roman Saini",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "AIIMS New Delhi",
+              "degree": "MBBS"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/romansaini"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "hemesh-singh",
+          "companyId": "unacademy",
+          "name": "Hemesh Singh",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "MNNIT Allahabad",
+              "degree": "B.Tech"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/hemesh-singh"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "website": "https://stripe.com",
+      "city": "San Francisco",
+      "sector": "Fintech",
+      "stage": "Late Stage",
+      "foundedYear": 2010,
+      "oneLiner": "Payments and financial infrastructure APIs for internet businesses.",
+      "whyWanted": "Developer-first payments engineering; runs a well-known intern program.",
+      "source": "https://news.mit.edu/2019/impatient-pursuit-progress-patrick-collison-mit-1205",
+      "sources": [
+        "https://news.mit.edu/2019/impatient-pursuit-progress-patrick-collison-mit-1205",
+        "https://www.businessinsider.com/john-collison-youngest-self-made-billionaire-2017-12"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "patrick-collison",
+          "companyId": "stripe",
+          "name": "Patrick Collison",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "MIT",
+              "degree": "Mathematics (left)"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Auctomatic",
+              "title": "Co-founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://news.mit.edu/2019/impatient-pursuit-progress-patrick-collison-mit-1205"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "john-collison",
+          "companyId": "stripe",
+          "name": "John Collison",
+          "role": "Co-founder & President",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "Harvard University",
+              "degree": "Physics (left)"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.businessinsider.com/john-collison-youngest-self-made-billionaire-2017-12"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "website": "https://vercel.com",
+      "city": "San Francisco",
+      "sector": "Developer Tools",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Frontend cloud platform and the company behind Next.js.",
+      "whyWanted": "Framework and edge infrastructure work used by millions of web developers.",
+      "source": "https://rauchg.com/about",
+      "sources": [
+        "https://rauchg.com/about"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "guillermo-rauch",
+          "companyId": "vercel",
+          "name": "Guillermo Rauch",
+          "role": "Founder & CEO",
+          "location": "San Francisco",
+          "education": [],
+          "experience": [
+            {
+              "company": "Cloudup",
+              "title": "Founder"
+            },
+            {
+              "company": "Automattic",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://rauchg.com/about"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "website": "https://supabase.com",
+      "city": "San Francisco",
+      "sector": "Developer Tools",
+      "stage": "Growth",
+      "foundedYear": 2020,
+      "oneLiner": "Open source Postgres development platform with auth, storage and APIs.",
+      "whyWanted": "Open source, fully remote developer platform built on Postgres.",
+      "source": "https://research.contrary.com/report/supabase",
+      "sources": [
+        "https://research.contrary.com/report/supabase",
+        "https://paul.copplest.one/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "paul-copplestone",
+          "companyId": "supabase",
+          "name": "Paul Copplestone",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [],
+          "experience": [
+            {
+              "company": "Nimbus for Work",
+              "title": "Co-founder & CTO"
+            },
+            {
+              "company": "ServisHero",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://paul.copplest.one/",
+            "https://research.contrary.com/report/supabase"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "ant-wilson",
+          "companyId": "supabase",
+          "name": "Ant Wilson",
+          "role": "Co-founder & CTO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "Imperial College London",
+              "degree": "MSc Software Engineering"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/ant-wilson-46179937",
+            "https://research.contrary.com/report/supabase"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "linear",
+      "name": "Linear",
+      "website": "https://linear.app",
+      "city": "San Francisco",
+      "sector": "Developer Tools",
+      "stage": "Growth",
+      "foundedYear": 2019,
+      "oneLiner": "Issue tracking and project planning tool for software teams.",
+      "whyWanted": "Small, craft-focused team known for product quality and speed.",
+      "source": "https://techcrunch.com/2019/11/21/linear-lines-up-4-2m-led-by-sequoia-to-build-a-better-platform-for-software-developer-collaboration/",
+      "sources": [
+        "https://techcrunch.com/2019/11/21/linear-lines-up-4-2m-led-by-sequoia-to-build-a-better-platform-for-software-developer-collaboration/",
+        "https://karrisaarinen.com/posts/starting-linear-app/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "karri-saarinen",
+          "companyId": "linear",
+          "name": "Karri Saarinen",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [],
+          "experience": [
+            {
+              "company": "Airbnb",
+              "title": "Principal Designer"
+            },
+            {
+              "company": "Coinbase",
+              "title": "Head of Design"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://karrisaarinen.com/posts/starting-linear-app/",
+            "https://techcrunch.com/2019/11/21/linear-lines-up-4-2m-led-by-sequoia-to-build-a-better-platform-for-software-developer-collaboration/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "tuomas-artman",
+          "companyId": "linear",
+          "name": "Tuomas Artman",
+          "role": "Co-founder & CTO",
+          "location": "San Francisco",
+          "education": [],
+          "experience": [
+            {
+              "company": "Uber",
+              "title": "Staff Engineer"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://techcrunch.com/2019/11/21/linear-lines-up-4-2m-led-by-sequoia-to-build-a-better-platform-for-software-developer-collaboration/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "jori-lallo",
+          "companyId": "linear",
+          "name": "Jori Lallo",
+          "role": "Co-founder",
+          "location": "San Francisco",
+          "education": [],
+          "experience": [
+            {
+              "company": "Coinbase",
+              "title": "Senior Engineer"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://techcrunch.com/2019/11/21/linear-lines-up-4-2m-led-by-sequoia-to-build-a-better-platform-for-software-developer-collaboration/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "website": "https://www.perplexity.ai",
+      "city": "San Francisco",
+      "sector": "AI",
+      "stage": "Late Stage",
+      "foundedYear": 2022,
+      "oneLiner": "AI answer engine that cites its sources.",
+      "whyWanted": "Search and LLM product work; CEO is an IIT Madras alumnus.",
+      "source": "https://acr.iitm.ac.in/latestyaas/dr-aravind-srinivas/",
+      "sources": [
+        "https://acr.iitm.ac.in/latestyaas/dr-aravind-srinivas/",
+        "https://www.crunchbase.com/person/denis-yarats"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "aravind-srinivas",
+          "companyId": "perplexity",
+          "name": "Aravind Srinivas",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "IIT Madras",
+              "degree": "Dual Degree Electrical Engineering"
+            },
+            {
+              "school": "UC Berkeley",
+              "degree": "PhD Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://acr.iitm.ac.in/latestyaas/dr-aravind-srinivas/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "denis-yarats",
+          "companyId": "perplexity",
+          "name": "Denis Yarats",
+          "role": "Co-founder & CTO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "New York University",
+              "degree": "PhD"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/denisyarats",
+            "https://www.crunchbase.com/person/denis-yarats"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "johnny-ho",
+          "companyId": "perplexity",
+          "name": "Johnny Ho",
+          "role": "Co-founder",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "Harvard University",
+              "degree": "Mathematics & Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/hjohnny"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "replit",
+      "name": "Replit",
+      "website": "https://replit.com",
+      "city": "San Francisco",
+      "sector": "Developer Tools",
+      "stage": "Late Stage",
+      "foundedYear": 2016,
+      "oneLiner": "Browser-based coding platform with an AI agent that builds apps.",
+      "whyWanted": "Developer tools and AI agent work used by millions of learners and builders.",
+      "source": "https://amasad.me/about",
+      "sources": [
+        "https://amasad.me/about",
+        "https://review.firstround.com/replits-path-to-product-market-fit/",
+        "https://www.crunchbase.com/person/haya-odeh"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "amjad-masad",
+          "companyId": "replit",
+          "name": "Amjad Masad",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [],
+          "experience": [
+            {
+              "company": "Facebook",
+              "title": "JavaScript infrastructure"
+            },
+            {
+              "company": "Codecademy",
+              "title": "First employee"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://amasad.me/about",
+            "https://review.firstround.com/replits-path-to-product-market-fit/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "haya-odeh",
+          "companyId": "replit",
+          "name": "Haya Odeh",
+          "role": "Co-founder",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "Al-Ahliyya Amman University",
+              "degree": "Graphic Design"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://asugsvsummit.com/honorees/haya-odeh",
+            "https://www.crunchbase.com/person/haya-odeh"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "posthog",
+      "name": "PostHog",
+      "website": "https://posthog.com",
+      "city": "San Francisco",
+      "sector": "Developer Tools",
+      "stage": "Growth",
+      "foundedYear": 2020,
+      "oneLiner": "Open source product analytics, session replay and feature flags.",
+      "whyWanted": "Open source, remote-first team that publishes its handbook in public; YC W20.",
+      "source": "https://posthog.com/about",
+      "sources": [
+        "https://posthog.com/about",
+        "https://research.contrary.com/company/posthog"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "james-hawkins",
+          "companyId": "posthog",
+          "name": "James Hawkins",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "University of Cambridge",
+              "degree": "Economics"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Arachnys",
+              "title": "VP Sales"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/j-hawkins",
+            "https://posthog.com/about"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "tim-glaser",
+          "companyId": "posthog",
+          "name": "Tim Glaser",
+          "role": "Co-founder & CTO",
+          "location": "San Francisco",
+          "education": [],
+          "experience": [
+            {
+              "company": "Arachnys",
+              "title": "Engineer"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://slab.com/library/templates/posthog-cto-manual/",
+            "https://posthog.com/about"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "gupshup",
+      "name": "Gupshup",
+      "website": "https://www.gupshup.io",
+      "city": "San Francisco",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2004,
+      "oneLiner": "Conversational messaging platform for businesses on WhatsApp, SMS and RCS.",
+      "whyWanted": "Messaging APIs at very high volume with a large Mumbai engineering team.",
+      "source": "https://acr.iitbombay.org/awards/mr-beerud-sheth/",
+      "sources": [
+        "https://acr.iitbombay.org/awards/mr-beerud-sheth/",
+        "https://yourstory.com/2020/12/wall-street-trader-entrepreneur-upwork-beerud-sheth-gupshup"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "beerud-sheth",
+          "companyId": "gupshup",
+          "name": "Beerud Sheth",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech Computer Science"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Elance",
+              "title": "Co-founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://acr.iitbombay.org/awards/mr-beerud-sheth/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "haptik",
+      "name": "Haptik",
+      "website": "https://www.haptik.ai",
+      "city": "Mumbai",
+      "sector": "AI",
+      "stage": "Growth",
+      "foundedYear": 2013,
+      "oneLiner": "Conversational AI platform for customer support and commerce.",
+      "whyWanted": "Chatbot and conversational AI products for large consumer brands.",
+      "source": "https://www.haptik.ai/about-us",
+      "sources": [
+        "https://www.haptik.ai/about-us",
+        "https://ise.illinois.edu/news/haptik-ie-graduate-launches-successful-start"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "aakrit-vaish",
+          "companyId": "haptik",
+          "name": "Aakrit Vaish",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "University of Illinois Urbana-Champaign",
+              "degree": "Industrial Engineering"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://ise.illinois.edu/news/haptik-ie-graduate-launches-successful-start"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "swapan-rajdev",
+          "companyId": "haptik",
+          "name": "Swapan Rajdev",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "University of Illinois Urbana-Champaign",
+              "degree": "Electrical & Computer Engineering"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://ece.illinois.edu/alumni/awards/yaaa/23-rajdev"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "udaan",
+      "name": "Udaan",
+      "website": "https://udaan.com",
+      "city": "Bengaluru",
+      "sector": "B2B Commerce",
+      "stage": "Late Stage",
+      "foundedYear": 2016,
+      "oneLiner": "B2B e-commerce platform for small retailers and traders.",
+      "whyWanted": "B2B commerce, credit and logistics, founded by three ex-Flipkart leaders.",
+      "source": "https://businessindia.co/magazine/corporate-report/udaan-set-to-fly-high",
+      "sources": [
+        "https://businessindia.co/magazine/corporate-report/udaan-set-to-fly-high",
+        "https://plaksha.edu.in/founding-members/founders-trustees/sujeet-kumar"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "vaibhav-gupta",
+          "companyId": "udaan",
+          "name": "Vaibhav Gupta",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Delhi",
+              "degree": "B.Tech Computer Science"
+            },
+            {
+              "school": "University of Virginia",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Flipkart",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/vaibhav-gupta-629568",
+            "https://www.crunchbase.com/person/vaibhav-gupta-3"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "sujeet-kumar",
+          "companyId": "udaan",
+          "name": "Sujeet Kumar",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Delhi",
+              "degree": "B.Tech Civil"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Flipkart",
+              "title": "President, Operations"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://plaksha.edu.in/founding-members/founders-trustees/sujeet-kumar"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "amod-malviya",
+          "companyId": "udaan",
+          "name": "Amod Malviya",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech Electrical"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Flipkart",
+              "title": "CTO"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://businessindia.co/magazine/corporate-report/udaan-set-to-fly-high"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "ofbusiness",
+      "name": "OfBusiness",
+      "website": "https://www.ofbusiness.com",
+      "city": "Gurugram",
+      "sector": "B2B Commerce",
+      "stage": "Late Stage",
+      "foundedYear": 2015,
+      "oneLiner": "Raw material procurement and financing for SMEs.",
+      "whyWanted": "B2B commerce plus lending (Oxyzo), run profitably at scale.",
+      "source": "https://www.indiatoday.in/business/story/ruchi-kalra-asish-mohapatra-oxyzo-ofbusiness-india-s-first-husband-wife-unicorns-1928949-2022-03-24",
+      "sources": [
+        "https://www.indiatoday.in/business/story/ruchi-kalra-asish-mohapatra-oxyzo-ofbusiness-india-s-first-husband-wife-unicorns-1928949-2022-03-24"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "asish-mohapatra",
+          "companyId": "ofbusiness",
+          "name": "Asish Mohapatra",
+          "role": "Co-founder & CEO",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Kharagpur",
+              "degree": "B.Tech Mechanical"
+            },
+            {
+              "school": "ISB Hyderabad",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.indiatoday.in/business/story/ruchi-kalra-asish-mohapatra-oxyzo-ofbusiness-india-s-first-husband-wife-unicorns-1928949-2022-03-24"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "ruchi-kalra",
+          "companyId": "ofbusiness",
+          "name": "Ruchi Kalra",
+          "role": "Co-founder",
+          "location": "Gurugram",
+          "education": [
+            {
+              "school": "IIT Delhi",
+              "degree": "B.Tech Chemical"
+            },
+            {
+              "school": "ISB Hyderabad",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.indiatoday.in/business/story/ruchi-kalra-asish-mohapatra-oxyzo-ofbusiness-india-s-first-husband-wife-unicorns-1928949-2022-03-24"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "classplus",
+      "name": "Classplus",
+      "website": "https://classplusapp.com",
+      "city": "Noida",
+      "sector": "EdTech",
+      "stage": "Growth",
+      "foundedYear": 2018,
+      "oneLiner": "Platform that lets tutors and coaching centres run their own branded apps.",
+      "whyWanted": "Creator-style SaaS for India's coaching businesses.",
+      "source": "https://lvxventures.com/blogs/lvstartup-stories-classplus",
+      "sources": [
+        "https://lvxventures.com/blogs/lvstartup-stories-classplus",
+        "https://india.entrepreneur.com/entrepreneurs/the-coaching-coaches/418639"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "mukul-rustagi",
+          "companyId": "classplus",
+          "name": "Mukul Rustagi",
+          "role": "Co-founder & CEO",
+          "location": "Noida",
+          "education": [
+            {
+              "school": "IIT Roorkee",
+              "degree": "B.Tech Electronics & Communication"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://lvxventures.com/blogs/lvstartup-stories-classplus"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "bhaswat-agarwal",
+          "companyId": "classplus",
+          "name": "Bhaswat Agarwal",
+          "role": "Co-founder",
+          "location": "Noida",
+          "education": [
+            {
+              "school": "Netaji Subhas Institute of Technology",
+              "degree": "B.E. Electronics & Communication"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://india.entrepreneur.com/entrepreneurs/the-coaching-coaches/418639"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "testbook",
+      "name": "Testbook",
+      "website": "https://testbook.com",
+      "city": "Mumbai",
+      "sector": "EdTech",
+      "stage": "Growth",
+      "foundedYear": 2014,
+      "oneLiner": "Online preparation for government job exams.",
+      "whyWanted": "Edtech for government-exam aspirants, founded by IIT Bombay alumni.",
+      "source": "https://www.livemint.com/companies/start-ups/india-s-vast-hinterland-is-the-real-market-for-online-learning-11580662675646.html",
+      "sources": [
+        "https://www.livemint.com/companies/start-ups/india-s-vast-hinterland-is-the-real-market-for-online-learning-11580662675646.html"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "ashutosh-kumar",
+          "companyId": "testbook",
+          "name": "Ashutosh Kumar",
+          "role": "Co-founder & CEO",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "B.Tech + M.Tech Metallurgical Engineering"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/ashutosh-kumar6"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "praveen-agrawal",
+          "companyId": "testbook",
+          "name": "Praveen Agrawal",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "IIT Bombay"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/praveen-agrawal"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "games24x7",
+      "name": "Games24x7",
+      "website": "https://www.games24x7.com",
+      "city": "Mumbai",
+      "sector": "Gaming",
+      "stage": "Late Stage",
+      "foundedYear": 2006,
+      "oneLiner": "Online skill gaming company behind RummyCircle and My11Circle.",
+      "whyWanted": "Gaming tech grounded in data science and behavioural economics.",
+      "source": "https://www.games24x7.com/who-we-are",
+      "sources": [
+        "https://www.games24x7.com/who-we-are",
+        "https://www.forbesindia.com/article/sports-tech-special/games-24x7-how-bhavin-pandya-and-trivikraman-thampy-turned-wild-cards-into-a-winning-hand/77149/1"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "bhavin-pandya",
+          "companyId": "games24x7",
+          "name": "Bhavin Pandya",
+          "role": "Co-founder & CEO",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "Purdue University",
+              "degree": "Engineering"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.forbesindia.com/article/sports-tech-special/games-24x7-how-bhavin-pandya-and-trivikraman-thampy-turned-wild-cards-into-a-winning-hand/77149/1"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "trivikraman-thampy",
+          "companyId": "games24x7",
+          "name": "Trivikraman Thampy",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "IIT Bombay",
+              "degree": "Engineering"
+            },
+            {
+              "school": "New York University",
+              "degree": "PhD Economics"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/trivikraman-thampy",
+            "https://www.forbesindia.com/article/sports-tech-special/games-24x7-how-bhavin-pandya-and-trivikraman-thampy-turned-wild-cards-into-a-winning-hand/77149/1"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "rebel-foods",
+      "name": "Rebel Foods",
+      "website": "https://www.rebelfoods.com",
+      "city": "Mumbai",
+      "sector": "Consumer",
+      "stage": "Late Stage",
+      "foundedYear": 2011,
+      "oneLiner": "Cloud kitchen company behind Faasos, Behrouz Biryani and Oven Story.",
+      "whyWanted": "Kitchen operations and ordering tech across many brands and cities.",
+      "source": "https://startuptalky.com/rebel-foods-success-story/",
+      "sources": [
+        "https://startuptalky.com/rebel-foods-success-story/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "jaydeep-barman",
+          "companyId": "rebel-foods",
+          "name": "Jaydeep Barman",
+          "role": "Co-founder & CEO",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "INSEAD",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [
+            {
+              "company": "McKinsey",
+              "title": "Associate Partner"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/jaydeepbarman",
+            "https://startuptalky.com/rebel-foods-success-story/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "kallol-banerjee",
+          "companyId": "rebel-foods",
+          "name": "Kallol Banerjee",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "Jadavpur University",
+              "degree": "Mechanical Engineering"
+            },
+            {
+              "school": "IIM Lucknow",
+              "degree": "MBA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://startuptalky.com/rebel-foods-success-story/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "leena-ai",
+      "name": "Leena AI",
+      "website": "https://leena.ai",
+      "city": "New York",
+      "sector": "AI",
+      "stage": "Growth",
+      "foundedYear": 2018,
+      "oneLiner": "AI agents for enterprise HR and IT back-office work.",
+      "whyWanted": "Enterprise AI product started by IIT Delhi students in their dorm.",
+      "source": "https://www.bvp.com/news/fostering-better-hr-with-leena-ai",
+      "sources": [
+        "https://www.bvp.com/news/fostering-better-hr-with-leena-ai",
+        "https://leena.ai/blog/the-leena-ai-journey-to-agentic-ai-powerhouse"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "adit-jain",
+          "companyId": "leena-ai",
+          "name": "Adit Jain",
+          "role": "Co-founder & CEO",
+          "location": "New York",
+          "education": [
+            {
+              "school": "IIT Delhi"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.bvp.com/news/fostering-better-hr-with-leena-ai"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "mayank-goyal",
+          "companyId": "leena-ai",
+          "name": "Mayank Goyal",
+          "role": "Co-founder",
+          "location": "New York",
+          "education": [
+            {
+              "school": "IIT Delhi"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.bvp.com/news/fostering-better-hr-with-leena-ai"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "anand-prajapati",
+          "companyId": "leena-ai",
+          "name": "Anand Prajapati",
+          "role": "Co-founder",
+          "location": "New York",
+          "education": [
+            {
+              "school": "IIT Delhi"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.bvp.com/news/fostering-better-hr-with-leena-ai"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "lyzr",
+      "name": "Lyzr AI",
+      "website": "https://www.lyzr.ai",
+      "city": "New York",
+      "sector": "AI",
+      "stage": "Early",
+      "foundedYear": 2023,
+      "oneLiner": "Enterprise agent framework for building and running AI agents.",
+      "whyWanted": "Agent infrastructure startup with a large India-based team.",
+      "source": "https://councils.forbes.com/profile/Siva-Surendira-Founder-CEO-Lyzr-ai/9881ed18-b632-4485-9dc2-8ecadaeffd61",
+      "sources": [
+        "https://councils.forbes.com/profile/Siva-Surendira-Founder-CEO-Lyzr-ai/9881ed18-b632-4485-9dc2-8ecadaeffd61"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "siva-surendira",
+          "companyId": "lyzr",
+          "name": "Siva Surendira",
+          "role": "Founder & CEO",
+          "location": "New York",
+          "education": [],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://councils.forbes.com/profile/Siva-Surendira-Founder-CEO-Lyzr-ai/9881ed18-b632-4485-9dc2-8ecadaeffd61"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "zoho",
+      "name": "Zoho",
+      "website": "https://www.zoho.com",
+      "city": "Chennai",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 1996,
+      "oneLiner": "Suite of 55+ business apps: CRM, mail, finance, HR and more.",
+      "whyWanted": "Bootstrapped SaaS that builds its own stack and hires through Zoho Schools.",
+      "source": "https://acr.iitm.ac.in/latestdaas/dr-sridhar-vembu/",
+      "sources": [
+        "https://acr.iitm.ac.in/latestdaas/dr-sridhar-vembu/",
+        "https://www.indiatoday.in/education-today/news/story/zoho-founder-sridhar-vembu-education-journey-iit-madras-princeton-degrees-first-job-at-qualcomm-3016996-2026-10-14"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "sridhar-vembu",
+          "companyId": "zoho",
+          "name": "Sridhar Vembu",
+          "role": "Co-founder & Chief Scientist",
+          "location": "Tenkasi",
+          "education": [
+            {
+              "school": "IIT Madras",
+              "degree": "B.Tech Electrical Engineering"
+            },
+            {
+              "school": "Princeton University",
+              "degree": "MS, PhD"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Qualcomm",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://acr.iitm.ac.in/latestdaas/dr-sridhar-vembu/",
+            "https://www.indiatoday.in/education-today/news/story/zoho-founder-sridhar-vembu-education-journey-iit-madras-princeton-degrees-first-job-at-qualcomm-3016996-2026-10-14"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "paytm",
+      "name": "Paytm (One97 Communications)",
+      "website": "https://paytm.com",
+      "city": "Noida",
+      "sector": "Fintech",
+      "stage": "Public",
+      "foundedYear": 2000,
+      "oneLiner": "Payments, merchant services and financial products for India.",
+      "whyWanted": "Payments stack serving millions of merchants and consumers.",
+      "source": "https://en.wikipedia.org/wiki/Vijay_Shekhar_Sharma",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Vijay_Shekhar_Sharma"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "vijay-shekhar-sharma",
+          "companyId": "paytm",
+          "name": "Vijay Shekhar Sharma",
+          "role": "Founder & CEO",
+          "location": "Noida",
+          "education": [
+            {
+              "school": "Delhi College of Engineering",
+              "degree": "B.E. Electronics & Communication"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/vijayshekhar",
+            "https://en.wikipedia.org/wiki/Vijay_Shekhar_Sharma"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "cardekho",
+      "name": "CarDekho (Girnar Software)",
+      "website": "https://www.cardekho.com",
+      "city": "Jaipur",
+      "sector": "Consumer",
+      "stage": "Late Stage",
+      "foundedYear": 2008,
+      "oneLiner": "Auto marketplace for researching, buying, financing and insuring cars.",
+      "whyWanted": "Auto-tech built out of Jaipur by IIT Delhi alumni.",
+      "source": "https://www.business-standard.com/article/companies/these-siblings-have-been-riding-the-global-highway-with-their-auto-portal-119121000259_1.html",
+      "sources": [
+        "https://www.business-standard.com/article/companies/these-siblings-have-been-riding-the-global-highway-with-their-auto-portal-119121000259_1.html",
+        "https://www.livemint.com/Companies/ywr66vhw8iheooea23B6TM/CarDekho-aims-to-be-onestop-destination-for-all-car-queries.html"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "amit-jain",
+          "companyId": "cardekho",
+          "name": "Amit Jain",
+          "role": "Co-founder & CEO",
+          "location": "Jaipur",
+          "education": [
+            {
+              "school": "IIT Delhi"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Trilogy",
+              "title": "Role not listed"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://www.business-standard.com/article/companies/these-siblings-have-been-riding-the-global-highway-with-their-auto-portal-119121000259_1.html"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "anurag-jain",
+          "companyId": "cardekho",
+          "name": "Anurag Jain",
+          "role": "Co-founder",
+          "location": "Jaipur",
+          "education": [
+            {
+              "school": "IIT Delhi"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.business-standard.com/article/companies/these-siblings-have-been-riding-the-global-highway-with-their-auto-portal-119121000259_1.html"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "cult-fit",
+      "name": "Cult.fit",
+      "website": "https://www.cult.fit",
+      "city": "Bengaluru",
+      "sector": "Health Tech",
+      "stage": "Late Stage",
+      "foundedYear": 2016,
+      "oneLiner": "Fitness centres, home workouts and health products.",
+      "whyWanted": "Consumer health product mixing offline gyms with app experiences.",
+      "source": "https://www.businesstoday.in/magazine/the-buzz/story/curefit-high-on-health-165860-2019-01-21",
+      "sources": [
+        "https://www.businesstoday.in/magazine/the-buzz/story/curefit-high-on-health-165860-2019-01-21",
+        "https://www.iitk.ac.in/dora/profile/Mukesh-Bansal"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "mukesh-bansal",
+          "companyId": "cult-fit",
+          "name": "Mukesh Bansal",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Kanpur"
+            }
+          ],
+          "experience": [
+            {
+              "company": "Myntra",
+              "title": "Founder"
+            }
+          ],
+          "interests": [],
+          "publicLinks": [
+            "https://www.iitk.ac.in/dora/profile/Mukesh-Bansal"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "ankit-nagori",
+          "companyId": "cult-fit",
+          "name": "Ankit Nagori",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.businesstoday.in/magazine/the-buzz/story/curefit-high-on-health-165860-2019-01-21"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "website": "https://www.notion.com",
+      "city": "San Francisco",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2013,
+      "oneLiner": "Connected workspace for docs, wikis, projects and AI.",
+      "whyWanted": "Product-craft-focused team; runs internships for engineers and designers.",
+      "source": "https://research.contrary.com/company/notion",
+      "sources": [
+        "https://research.contrary.com/company/notion",
+        "https://sequoiacap.com/article/notion-spotlight"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "ivan-zhao",
+          "companyId": "notion",
+          "name": "Ivan Zhao",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "University of British Columbia",
+              "degree": "Cognitive Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://research.contrary.com/company/notion",
+            "https://sequoiacap.com/article/notion-spotlight"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "simon-last",
+          "companyId": "notion",
+          "name": "Simon Last",
+          "role": "Co-founder",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "University of Maryland",
+              "degree": "Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://research.contrary.com/company/notion"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "website": "https://www.figma.com",
+      "city": "San Francisco",
+      "sector": "Developer Tools",
+      "stage": "Public",
+      "foundedYear": 2012,
+      "oneLiner": "Collaborative interface design and prototyping tool in the browser.",
+      "whyWanted": "Graphics and multiplayer engineering in the browser; well-known intern program.",
+      "source": "https://cs.brown.edu/news/2019/11/11/brown-cs-alums-dylan-field-and-evan-wallace-named-inc-2019-rising-stars/",
+      "sources": [
+        "https://cs.brown.edu/news/2019/11/11/brown-cs-alums-dylan-field-and-evan-wallace-named-inc-2019-rising-stars/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "dylan-field",
+          "companyId": "figma",
+          "name": "Dylan Field",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "Brown University",
+              "degree": "Computer Science (left)"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/dylanfield",
+            "https://cs.brown.edu/news/2019/11/11/brown-cs-alums-dylan-field-and-evan-wallace-named-inc-2019-rising-stars/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "anysphere",
+      "name": "Anysphere (Cursor)",
+      "website": "https://cursor.com",
+      "city": "San Francisco",
+      "sector": "AI",
+      "stage": "Late Stage",
+      "foundedYear": 2022,
+      "oneLiner": "Maker of Cursor, the AI code editor.",
+      "whyWanted": "AI coding tools at the frontier, founded by four MIT students.",
+      "source": "https://techcrunch.com/2023/10/11/anysphere-raises-8m-from-openai-to-build-an-ai-powered-ide/",
+      "sources": [
+        "https://techcrunch.com/2023/10/11/anysphere-raises-8m-from-openai-to-build-an-ai-powered-ide/",
+        "https://news.mit.edu/news-clip/forbes-807",
+        "https://en.wikipedia.org/wiki/Cursor_(company)"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "michael-truell",
+          "companyId": "anysphere",
+          "name": "Michael Truell",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "MIT"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://techcrunch.com/2023/10/11/anysphere-raises-8m-from-openai-to-build-an-ai-powered-ide/",
+            "https://en.wikipedia.org/wiki/Cursor_(company)"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "sualeh-asif",
+          "companyId": "anysphere",
+          "name": "Sualeh Asif",
+          "role": "Co-founder",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "MIT"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://techcrunch.com/2023/10/11/anysphere-raises-8m-from-openai-to-build-an-ai-powered-ide/",
+            "https://en.wikipedia.org/wiki/Cursor_(company)"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "aman-sanger",
+          "companyId": "anysphere",
+          "name": "Aman Sanger",
+          "role": "Co-founder",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "MIT"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://techcrunch.com/2023/10/11/anysphere-raises-8m-from-openai-to-build-an-ai-powered-ide/",
+            "https://en.wikipedia.org/wiki/Cursor_(company)"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "emergent",
+      "name": "Emergent",
+      "website": "https://emergent.sh",
+      "city": "San Francisco",
+      "sector": "AI",
+      "stage": "Growth",
+      "foundedYear": 2024,
+      "oneLiner": "Agentic platform that builds full-stack apps from prompts.",
+      "whyWanted": "AI app-builder with a Bengaluru engineering team; YC backed.",
+      "source": "https://www.ycombinator.com/founders/madhav-jha",
+      "sources": [
+        "https://www.ycombinator.com/founders/madhav-jha"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "mukund-jha",
+          "companyId": "emergent",
+          "name": "Mukund Jha",
+          "role": "Co-founder & CEO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "MNNIT Allahabad",
+              "degree": "B.Tech Computer Science"
+            },
+            {
+              "school": "Columbia University",
+              "degree": "MS Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/mukund-jha-a1596413"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "madhav-jha",
+          "companyId": "emergent",
+          "name": "Madhav Jha",
+          "role": "Co-founder & CTO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "IIT (BHU) Varanasi",
+              "degree": "B.Tech Computer Science"
+            },
+            {
+              "school": "Penn State",
+              "degree": "PhD Theoretical Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.ycombinator.com/founders/madhav-jha",
+            "https://linkedin.com/in/madhavjha"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "smallest-ai",
+      "name": "Smallest.ai",
+      "website": "https://smallest.ai",
+      "city": "Bengaluru",
+      "sector": "AI",
+      "stage": "Early",
+      "foundedYear": 2023,
+      "oneLiner": "Fast, small voice AI models for speech and voice agents.",
+      "whyWanted": "Voice AI model research and low-latency serving.",
+      "source": "https://linkedin.com/in/sudarshankamath",
+      "sources": [
+        "https://linkedin.com/in/sudarshankamath"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "sudarshan-kamath",
+          "companyId": "smallest-ai",
+          "name": "Sudarshan Kamath",
+          "role": "Co-founder & CEO",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Guwahati",
+              "degree": "B.Tech Mechanical"
+            },
+            {
+              "school": "UC San Diego",
+              "degree": "MS Data Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/sudarshankamath"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "akshat-mandloi",
+          "companyId": "smallest-ai",
+          "name": "Akshat Mandloi",
+          "role": "Co-founder",
+          "location": "Bengaluru",
+          "education": [
+            {
+              "school": "IIT Guwahati",
+              "degree": "B.Tech Mechanical"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/akshatmandloi"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "website": "https://www.canva.com",
+      "city": "Sydney",
+      "sector": "SaaS",
+      "stage": "Late Stage",
+      "foundedYear": 2012,
+      "oneLiner": "Online design and visual communication platform.",
+      "whyWanted": "Design product used by hundreds of millions; runs graduate and intern programs.",
+      "source": "https://www.uwa.edu.au/news/article/2022/november/canvas-cliff-obrecht-talks-start-ups",
+      "sources": [
+        "https://www.uwa.edu.au/news/article/2022/november/canvas-cliff-obrecht-talks-start-ups",
+        "https://blogs.unimelb.edu.au/3010/simply-startups/"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "melanie-perkins",
+          "companyId": "canva",
+          "name": "Melanie Perkins",
+          "role": "Co-founder & CEO",
+          "location": "Sydney",
+          "education": [
+            {
+              "school": "University of Western Australia",
+              "degree": "BA"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://linkedin.com/in/melanieperkins"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "cliff-obrecht",
+          "companyId": "canva",
+          "name": "Cliff Obrecht",
+          "role": "Co-founder & COO",
+          "location": "Sydney",
+          "education": [
+            {
+              "school": "University of Western Australia",
+              "degree": "Arts & Education"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.uwa.edu.au/news/article/2022/november/canvas-cliff-obrecht-talks-start-ups"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "cameron-adams",
+          "companyId": "canva",
+          "name": "Cameron Adams",
+          "role": "Co-founder",
+          "location": "Sydney",
+          "education": [
+            {
+              "school": "University of Melbourne",
+              "degree": "BSc, LLB"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://blogs.unimelb.edu.au/3010/simply-startups/"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "databricks",
+      "name": "Databricks",
+      "website": "https://www.databricks.com",
+      "city": "San Francisco",
+      "sector": "AI",
+      "stage": "Late Stage",
+      "foundedYear": 2013,
+      "oneLiner": "Data and AI platform built around Apache Spark and the lakehouse.",
+      "whyWanted": "Distributed systems and ML infrastructure; large Bengaluru engineering hub.",
+      "source": "https://www2.eecs.berkeley.edu/Faculty/Homepages/matei.html",
+      "sources": [
+        "https://www2.eecs.berkeley.edu/Faculty/Homepages/matei.html"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "matei-zaharia",
+          "companyId": "databricks",
+          "name": "Matei Zaharia",
+          "role": "Co-founder & CTO",
+          "location": "San Francisco",
+          "education": [
+            {
+              "school": "UC Berkeley",
+              "degree": "PhD Computer Science"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www2.eecs.berkeley.edu/Faculty/Homepages/matei.html"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "infra-market",
+      "name": "Infra.Market",
+      "website": "https://www.infra.market",
+      "city": "Mumbai",
+      "sector": "B2B Commerce",
+      "stage": "Late Stage",
+      "foundedYear": 2016,
+      "oneLiner": "Construction materials procurement and manufacturing platform.",
+      "whyWanted": "B2B supply chain for construction materials across India.",
+      "source": "https://www.vccircle.com/accel-invests-in-construction-materials-marketplace",
+      "sources": [
+        "https://www.vccircle.com/accel-invests-in-construction-materials-marketplace"
+      ],
+      "verifiedAt": "2026-12-07",
+      "founders": [
+        {
+          "id": "aaditya-sharda",
+          "companyId": "infra-market",
+          "name": "Aaditya Sharda",
+          "role": "Co-founder",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "IIM Ahmedabad"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.vccircle.com/accel-invests-in-construction-materials-marketplace"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        },
+        {
+          "id": "souvik-sengupta",
+          "companyId": "infra-market",
+          "name": "Souvik Sengupta",
+          "role": "Co-founder & CEO",
+          "location": "Mumbai",
+          "education": [
+            {
+              "school": "IIM Bangalore"
+            }
+          ],
+          "experience": [],
+          "interests": [],
+          "publicLinks": [
+            "https://www.vccircle.com/accel-invests-in-construction-materials-marketplace"
+          ],
+          "email": null,
+          "emailConfidence": "unknown",
+          "emailSource": null,
+          "verified": true
+        }
+      ]
     }
   ]
 }
