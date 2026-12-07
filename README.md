@@ -32,9 +32,15 @@ Copy `.env.example` to `.env.local` (`.env*` is gitignored except `.env.example`
 - `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`: Optional GitHub OAuth credentials (provider is hidden unless both are set; callback URL `http://localhost:3000/api/auth/callback/github`).
 - `ALLOW_DEV_LOGIN`: Set `ALLOW_DEV_LOGIN=true` alongside `AUTH_SECRET` for local-only email sign-in. Active **only when `NODE_ENV !== "production"` AND `ALLOW_DEV_LOGIN === "true"`** — never enabled in production builds (`next start`).
 - `DATABASE_URL`: Optional PostgreSQL connection string (uses local `.data/` JSON store when unset).
-- `GEMINI_API_KEY`: Optional Google AI Studio key for draft phrasing. Falls back silently to deterministic templates (`lib/draft/template.ts`) on any error, timeout, or ungrounded output.
+- `GEMINI_API_KEY`: Optional Google AI Studio key for draft phrasing (tried first with a 4s timeout).
+- `META_LLAMA_API_KEY`: Optional Meta Model API key (`LLM_<id>_<secret>`) used as the fast fallback engine when Gemini is unset, times out, or fails.
+- `META_MODEL`: Optional Meta model override (defaults to `muse-ember-1.0`).
 - `RESEND_API_KEY`: Optional Resend API key for self-only test sending (see **Test Send** below).
 - `RESEND_FROM`: Optional sender address (defaults to `Overlap <onboarding@resend.dev>`).
+
+## AI engines
+
+Draft generation (`lib/draft/llm.ts`) runs a three-step fallback chain: Gemini 2.5 Flash first (`4s` timeout), then Meta Muse (`muse-ember-1.0`, configurable via `META_MODEL`) via `api.meta.ai`, then the deterministic template (`lib/draft/template.ts`). Any network error, non-2xx response, timeout, invalid JSON, schema failure, or grounding mismatch switches to the next engine immediately, and every AI draft is zod-validated and fact-checked against your saved facts.
 
 ## Test Send
 

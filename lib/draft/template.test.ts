@@ -211,7 +211,7 @@ describe("generateTemplateDraft & generateDraftWithOptionalLlm", () => {
     assert.notEqual(s0.body, s1.body);
   });
 
-  it("uses template engine when GEMINI_API_KEY is unset and falls back silently on error/invalid output", async () => {
+  it("uses template engine when AI keys are unset and falls back silently on error/invalid output", async () => {
     const noKey = await generateDraftWithOptionalLlm({
       profile: profileWithOverlap,
       facts: overlapFacts,
@@ -219,6 +219,7 @@ describe("generateTemplateDraft & generateDraftWithOptionalLlm", () => {
       company,
       tone: "short",
       apiKey: null,
+      metaApiKey: null,
     });
     assert.equal(noKey.engine, "template");
     assert.equal(noKey.llmFallback, false);
@@ -231,6 +232,7 @@ describe("generateTemplateDraft & generateDraftWithOptionalLlm", () => {
       company,
       tone: "short",
       apiKey: "fake-key-for-test",
+      metaApiKey: null,
       fetchFn: async () => new Response("error", { status: 500 }),
     });
     assert.equal(serverError.engine, "template");
@@ -244,6 +246,7 @@ describe("generateTemplateDraft & generateDraftWithOptionalLlm", () => {
       company,
       tone: "short",
       apiKey: "fake-key-for-test",
+      metaApiKey: null,
       fetchFn: async () =>
         new Response(
           JSON.stringify({

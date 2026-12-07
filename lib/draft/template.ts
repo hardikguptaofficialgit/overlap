@@ -314,7 +314,7 @@ function pickBestUserClaimSentence(
             [
               `At ${companyFact.value}, I worked hands-on with ${skillsText} and can ramp up quickly on similar systems.`,
               `I previously worked at ${companyFact.value} using ${skillsText}, so I can contribute from week one.`,
-              `With experience at ${companyFact.value} in ${skillsText}, I can take ownership of real product work early.`,
+              `With experience at ${companyFact.value} in ${skillsText}, I can take ownership of product work early.`,
             ],
             seed,
             1
@@ -404,7 +404,7 @@ function pickBestUserClaimSentence(
 
 /**
  * Generates a deterministic, India-appropriate cold email draft for one tone
- * ("short" | "warm" | "bold") and variation seed, citing only real allowed fact IDs.
+ * ("short" | "warm" | "bold") and variation seed, citing only verified allowed fact IDs.
  */
 export function generateTemplateDraft({
   profile,
@@ -710,7 +710,7 @@ export function generateTemplateDraft({
       neutral: false,
     });
 
-    // Sentence 3: real overlap OR honest no-overlap sector curiosity
+    // Sentence 3: true overlap OR honest no-overlap sector curiosity
     if (hasOverlap && topReason) {
       sentences.push(
         buildOverlapSentence(topReason, company, allowedFacts, person, seed)
@@ -824,7 +824,7 @@ export function generateTemplateDraft({
     } else {
       sentences.push({
         text: sanitizeNoEmDash(
-          `I am focused on ${company.sector} and ready to take on real execution work from day one.`
+          `I am focused on ${company.sector} and ready to take on execution work from day one.`
         ),
         factIds: dedupeIds([companySectorId]),
         neutral: false,

@@ -8,6 +8,7 @@ import {
   Cpu,
   EnvelopeOpen,
   Eye,
+  Feather,
   FloppyDisk,
   GitDiff,
   MinusCircle,
@@ -216,7 +217,7 @@ export function DraftEditor({
       });
       if (data.llmFallback) {
         setNotice(
-          "Gemini could not be reached, so the deterministic template was used."
+          "AI engines could not be reached, so the deterministic template was used."
         );
       }
     } catch {
@@ -466,10 +467,18 @@ export function DraftEditor({
             >
               {engine === "gemini" ? (
                 <Sparkle size={13} weight="bold" aria-hidden="true" />
+              ) : engine === "meta" ? (
+                <Feather size={13} weight="bold" aria-hidden="true" />
               ) : (
                 <Cpu size={13} weight="bold" aria-hidden="true" />
               )}
-              <span>{engine === "gemini" ? "Gemini" : "Template"}</span>
+              <span>
+                {engine === "gemini"
+                  ? "Gemini"
+                  : engine === "meta"
+                    ? "Meta Muse"
+                    : "Template"}
+              </span>
             </span>
           </div>
 
