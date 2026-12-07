@@ -197,7 +197,7 @@ async function CompanyDetailContent({
             <Link
               key={founder.id}
               href={`/people/${founder.id}`}
-              className="clay-card clay-focus flex flex-col justify-between gap-4 p-5 transition-transform hover:-translate-y-0.5"
+              className="clay-card clay-focus flex flex-col justify-between gap-4 p-5"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-3">

@@ -290,7 +290,7 @@ export function EmailConfidenceBadge({
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onClick={handleToggle}
-        className={`${badgeClass} clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-xs font-semibold transition-transform hover:-translate-y-0.5`}
+        className={`${badgeClass} clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-xs font-semibold`}
       >
         <BadgeIcon size={14} weight="bold" aria-hidden="true" />
         <span>{pillText}</span>

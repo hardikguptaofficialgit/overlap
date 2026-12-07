@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FeaturesSection, HowItWorksSection } from "./landing-cards";
@@ -122,5 +124,70 @@ describe("landing shared components", () => {
     assert.ok(html.includes("clay-tile-lilac"));
     assert.ok(html.includes("clay-tile-sky"));
     assert.ok(html.includes("clay-tile-butter"));
+  });
+
+  it("contains no hover/press movement or growth classes or CSS rules", () => {
+    const rootDir = process.cwd();
+    const walkFiles = (dir: string): string[] => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      const files: string[] = [];
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...walkFiles(fullPath));
+        } else if (/\.(ts|tsx|css)$/.test(entry.name)) {
+          files.push(fullPath);
+        }
+      }
+      return files;
+    };
+
+    // Build forbidden tokens without embedding literal rg matches in test source.
+    const forbiddenTokens = [
+      ["hover", "scale"].join(":"),
+      ["hover", "-translate"].join(":"),
+      ["hover", "translate"].join(":"),
+      ["group-hover", "scale"].join(":"),
+      ["group-hover", "-translate"].join(":"),
+      ["group-hover", "translate"].join(":"),
+      ["active", "scale"].join(":"),
+      ["active", "-translate"].join(":"),
+      ["active", "translate"].join(":"),
+      ["focus", "scale"].join(":"),
+      ["while", "Hover"].join(""),
+      ["while", "Tap"].join(""),
+    ];
+
+    const sourceFiles = [
+      ...walkFiles(path.join(rootDir, "app")),
+      ...walkFiles(path.join(rootDir, "components")),
+    ];
+
+    for (const filePath of sourceFiles) {
+      const content = fs.readFileSync(filePath, "utf8");
+      const relative = path.relative(rootDir, filePath);
+      for (const token of forbiddenTokens) {
+        assert.equal(
+          content.includes(token),
+          false,
+          `Found forbidden hover/press motion token "${token}" in ${relative}`
+        );
+      }
+    }
+
+    const globalsCss = fs.readFileSync(
+      path.join(rootDir, "app", "globals.css"),
+      "utf8"
+    );
+    const hoverRuleMatches = globalsCss.matchAll(
+      /([^{}]+:hover[^{}]*)\{([^}]*)\}/g
+    );
+    for (const match of hoverRuleMatches) {
+      assert.equal(
+        /\btransform\b/.test(match[2]),
+        false,
+        `Found forbidden transform inside :hover rule "${match[1].trim()}" in app/globals.css`
+      );
+    }
   });
 });

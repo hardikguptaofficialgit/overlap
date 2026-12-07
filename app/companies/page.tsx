@@ -91,7 +91,7 @@ async function CompaniesDirectory({
             <Link
               key={company.id}
               href={`/companies/${company.id}`}
-              className="clay-card clay-focus flex flex-col justify-between p-6 transition-transform hover:-translate-y-0.5"
+              className="clay-card clay-focus flex flex-col justify-between p-6"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">

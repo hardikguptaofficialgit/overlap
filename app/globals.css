@@ -129,16 +129,11 @@ main {
   border: 1px solid var(--border-clay);
   border-radius: 9999px;
   box-shadow: var(--shadow-clay-pill);
-  transition: transform 120ms ease, opacity 120ms ease;
+  transition: opacity 120ms ease;
 }
 
 .clay-btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
   opacity: 0.92;
-}
-
-.clay-btn-primary:active:not(:disabled) {
-  transform: translateY(0);
 }
 
 .clay-btn-secondary {
@@ -147,11 +142,10 @@ main {
   border: 1px solid var(--border-clay);
   border-radius: 9999px;
   box-shadow: var(--shadow-clay-pill);
-  transition: transform 120ms ease, background-color 120ms ease;
+  transition: background-color 120ms ease;
 }
 
 .clay-btn-secondary:hover:not(:disabled) {
-  transform: translateY(-1px);
   background-color: var(--bg-surface-soft);
 }
 
@@ -242,10 +236,5 @@ main {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .clay-btn-primary:hover:not(:disabled),
-  .clay-btn-secondary:hover:not(:disabled) {
-    transform: none;
   }
 }

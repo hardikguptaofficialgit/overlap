@@ -600,7 +600,7 @@ export function OnboardingWizard({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleSector(sector)}
-                      className={`clay-focus cursor-pointer px-4 py-2 text-xs font-semibold transition-transform hover:-translate-y-0.5 ${
+                      className={`clay-focus cursor-pointer px-4 py-2 text-xs font-semibold ${
                         selected
                           ? "clay-chip-sage"
                           : "clay-pill text-[var(--text-secondary)]"

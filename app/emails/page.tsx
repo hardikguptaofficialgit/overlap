@@ -106,7 +106,7 @@ async function DraftsListContent() {
           <li key={draft.id}>
             <Link
               href={`/emails/${draft.id}`}
-              className="clay-card clay-focus flex flex-col justify-between gap-4 p-5 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center"
+              className="clay-card clay-focus flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"
             >
               <div className="flex min-w-0 items-start gap-3">
                 <span className="clay-chip-lilac inline-flex h-9 w-9 shrink-0 items-center justify-center">

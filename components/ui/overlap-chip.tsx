@@ -112,7 +112,7 @@ export function OverlapChip({ reason }: OverlapChipProps) {
         aria-controls={popoverId}
         title={reason.source}
         onClick={() => setOpen((prev) => !prev)}
-        className={`${meta.chipClass} clay-focus inline-flex max-w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-transform hover:-translate-y-0.5`}
+        className={`${meta.chipClass} clay-focus inline-flex max-w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium`}
       >
         <Icon size={13} weight="bold" aria-hidden="true" className="shrink-0" />
         <span className="truncate">{reason.label}</span>
