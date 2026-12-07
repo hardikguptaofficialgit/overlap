@@ -11,6 +11,27 @@ export const ALLOWED_PDF_MIMES = new Set([
 
 export const factKindSchema = z.enum(FACT_KINDS);
 export const factSourceSchema = z.enum(["cv", "answer", "manual"]);
+export const draftToneSchema = z.enum(["short", "warm", "bold"]);
+export const preferredStageSchema = z.enum(["early", "growth", "late"]);
+
+export const profilePreferencesSchema = z.object({
+  targetRoles: z
+    .array(z.string().trim().min(1).max(60))
+    .max(12)
+    .optional()
+    .default([])
+    .transform((items) => Array.from(new Set(items))),
+  preferredStage: z
+    .union([preferredStageSchema, z.literal("")])
+    .optional()
+    .default(""),
+  workMode: z
+    .string()
+    .transform((val) => val.trim().slice(0, 80))
+    .optional()
+    .default(""),
+  preferredTone: draftToneSchema.optional(),
+});
 
 const optionalShortText = (max: number) =>
   z
@@ -72,6 +93,7 @@ export const profilePutSchema = z.object({
     .default("")
     .transform((val) => val.slice(0, MAX_CV_TEXT_CHARS)),
   answers: profileAnswersSchema,
+  preferences: profilePreferencesSchema.optional(),
   facts: z.array(profileFactInputSchema).max(200).optional().default([]),
 });
 
@@ -257,7 +279,26 @@ export const matchesRefreshSchema = z
   .optional()
   .default({});
 
-export const draftToneSchema = z.enum(["short", "warm", "bold"]);
+export const previewFactInputSchema = z.object({
+  kind: factKindSchema.optional(),
+  label: factKindSchema.optional(),
+  value: z.string().trim().max(200),
+  source: factSourceSchema.optional(),
+});
+
+export const matchesPreviewSchema = z.object({
+  facts: z.array(previewFactInputSchema).max(200).optional().default([]),
+  targetSectors: z
+    .array(z.string().trim().min(1).max(80))
+    .max(30)
+    .optional()
+    .default([]),
+  preferredStage: z.union([preferredStageSchema, z.literal("")]).optional(),
+  workMode: z
+    .string()
+    .transform((val) => val.trim().slice(0, 80))
+    .optional(),
+});
 
 export const draftToEmailSchema = z
   .union([

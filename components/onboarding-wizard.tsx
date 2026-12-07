@@ -3,36 +3,45 @@
 import {
   ArrowLeft,
   ArrowRight,
-  CaretDown,
-  CaretUp,
   CheckCircle,
+  Cpu,
+  Feather,
   FileArrowUp,
   Plus,
   Sparkle,
   Trash,
   UploadSimple,
+  UsersThree,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FACT_KIND_META,
   FactChip,
   type FactChipItem,
 } from "@/components/ui/fact-chip";
+import { MATCH_REASON_META } from "@/components/ui/overlap-chip";
+import type { CvExtractEngine } from "@/lib/ai/extract-cv";
 import {
-  FACT_KINDS,
   cleanFactValue,
   extractFromAnswers,
   extractFromText,
 } from "@/lib/extract";
+import type { MatchPreviewItem } from "@/lib/matches-preview";
 import {
   SAMPLE_ANSWERS,
   SAMPLE_CV_TEXT,
   SAMPLE_PROFILE_EMAIL,
   SAMPLE_PROFILE_NAME,
 } from "@/lib/sample-cv";
-import type { ExtractedFact, FactKind, ProfileAnswers } from "@/lib/types";
+import type {
+  DraftTone,
+  ExtractedFact,
+  FactKind,
+  PreferredStage,
+  ProfileAnswers,
+} from "@/lib/types";
 
 interface OnboardingWizardProps {
   sectors: string[];
@@ -40,11 +49,63 @@ interface OnboardingWizardProps {
   defaultEmail?: string;
 }
 
+const TARGET_ROLE_OPTIONS = [
+  "backend",
+  "frontend",
+  "full-stack",
+  "ai/ml",
+  "product",
+  "design",
+] as const;
+
+const STAGE_OPTIONS: Array<{ id: PreferredStage; label: string; hint: string }> = [
+  { id: "early", label: "early", hint: "seed / series a" },
+  { id: "growth", label: "growth", hint: "series b / c" },
+  { id: "late", label: "late", hint: "series d+ / public" },
+];
+
+const CITY_OR_REMOTE_OPTIONS = [
+  "Bengaluru",
+  "Mumbai",
+  "Delhi",
+  "Hyderabad",
+  "Pune",
+  "Chennai",
+  "Remote",
+] as const;
+
+const TONE_OPTIONS: Array<{ id: DraftTone; label: string; hint: string }> = [
+  { id: "short", label: "short", hint: "3-4 lines" },
+  { id: "warm", label: "warm", hint: "friendly" },
+  { id: "bold", label: "bold", hint: "direct" },
+];
+
+const WIZARD_FACT_GROUPS: Array<{ kind: FactKind; label: string }> = [
+  { kind: "education", label: "college" },
+  { kind: "company", label: "companies" },
+  { kind: "skill", label: "skills" },
+  { kind: "location", label: "city" },
+  { kind: "interest", label: "interests" },
+  { kind: "other", label: "other" },
+];
+
+const STEP_LABELS = [
+  { step: 1 as const, label: "cv" },
+  { step: 2 as const, label: "preferences" },
+  { step: 3 as const, label: "confirm" },
+];
+
 function makeClientId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
   return `fact-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function extractFirstName(raw: string): string {
+  const cleaned = raw.replace(/\(.*?\)/g, "").trim();
+  if (!cleaned || cleaned.toLowerCase() === "student") return "";
+  return cleaned.split(/\s+/)[0] ?? "";
 }
 
 function mergeFacts(
@@ -96,11 +157,29 @@ function parseCityField(raw: string): { hometown: string; collegeCity: string } 
   };
 }
 
-const STEP_LABELS = [
-  { step: 1 as const, label: "Background" },
-  { step: 2 as const, label: "Quick questions" },
-  { step: 3 as const, label: "Confirm" },
-];
+function EngineBadge({ engine }: { engine: CvExtractEngine }) {
+  return (
+    <span
+      className="clay-pill inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]"
+      title="Extraction engine"
+    >
+      {engine === "gemini" ? (
+        <Sparkle size={12} weight="bold" aria-hidden="true" />
+      ) : engine === "meta" ? (
+        <Feather size={12} weight="bold" aria-hidden="true" />
+      ) : (
+        <Cpu size={12} weight="bold" aria-hidden="true" />
+      )}
+      <span>
+        {engine === "gemini"
+          ? "Gemini"
+          : engine === "meta"
+            ? "Meta Muse"
+            : "Rules"}
+      </span>
+    </span>
+  );
+}
 
 export function OnboardingWizard({
   sectors,
@@ -112,19 +191,26 @@ export function OnboardingWizard({
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState(
-    defaultName.trim() || defaultEmail.split("@")[0] || "Student"
+    defaultName.trim() || defaultEmail.split("@")[0] || ""
   );
+  const [aiName, setAiName] = useState<string | null>(null);
+  const [nameEdited, setNameEdited] = useState(false);
   const [email, setEmail] = useState(defaultEmail);
   const [cvText, setCvText] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
-  const [cvFacts, setCvFacts] = useState<ExtractedFact[]>([]);
+  const [extractEngine, setExtractEngine] = useState<CvExtractEngine | null>(
+    null
+  );
 
   const [cityInput, setCityInput] = useState("");
   const [activities, setActivities] = useState("");
+  const [targetRoles, setTargetRoles] = useState<string[]>([]);
   const [targetSectors, setTargetSectors] = useState<string[]>([]);
+  const [preferredStage, setPreferredStage] = useState<PreferredStage | "">("");
+  const [workMode, setWorkMode] = useState("");
+  const [preferredTone, setPreferredTone] = useState<DraftTone>("short");
 
   const [facts, setFacts] = useState<FactChipItem[]>([]);
-  const [showFactsEditor, setShowFactsEditor] = useState(false);
   const [newFactKind, setNewFactKind] = useState<FactKind>("skill");
   const [newFactValue, setNewFactValue] = useState("");
 
@@ -135,93 +221,16 @@ export function OnboardingWizard({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  async function handlePdfFile(file: File) {
-    setErrorMessage(null);
-    setStatusMessage(null);
-    setParsingPdf(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/parse-cv", {
-        method: "POST",
-        body: formData,
-      });
-      const data = (await res.json()) as {
-        text?: string;
-        facts?: ExtractedFact[];
-        error?: { message?: string };
-      };
-      if (!res.ok) {
-        setErrorMessage(data.error?.message ?? "Failed to read PDF file.");
-        return;
-      }
-      setCvText(data.text ?? "");
-      setUploadedFileName(file.name);
-      setCvFacts(data.facts ?? []);
-      setStatusMessage(
-        `Read ${file.name} (${data.facts?.length ?? 0} facts detected).`
-      );
-    } catch {
-      setErrorMessage("Could not upload PDF. Try pasting text instead.");
-    } finally {
-      setParsingPdf(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }
+  const [previewMatches, setPreviewMatches] = useState<MatchPreviewItem[]>([]);
+  const [previewTotal, setPreviewTotal] = useState(0);
+  const [settledPreviewKey, setSettledPreviewKey] = useState("");
 
-  function handleTrySample() {
-    setErrorMessage(null);
-    setUploadedFileName(null);
-    setCvText(SAMPLE_CV_TEXT);
-    setName((prev) =>
-      prev.trim() && prev !== "Student" ? prev : SAMPLE_PROFILE_NAME
-    );
-    setEmail((prev) => prev.trim() || SAMPLE_PROFILE_EMAIL);
-    setCityInput(
-      [SAMPLE_ANSWERS.hometown, SAMPLE_ANSWERS.collegeCity]
-        .filter(Boolean)
-        .join(", ")
-    );
-    setActivities(SAMPLE_ANSWERS.activities);
-    setTargetSectors(SAMPLE_ANSWERS.targetSectors);
-    setStatusMessage("Sample CV and answers loaded. Click Continue.");
-  }
+  const firstName = useMemo(() => {
+    const candidate = aiName || (nameEdited ? name : "") || defaultName || name;
+    return extractFirstName(candidate);
+  }, [aiName, defaultName, name, nameEdited]);
 
-  async function handleStep1Continue() {
-    setErrorMessage(null);
-    setStatusMessage(null);
-
-    if (!cvText.trim()) {
-      setCvFacts([]);
-      setStep(2);
-      return;
-    }
-
-    setExtracting(true);
-    try {
-      const res = await fetch("/api/parse-cv", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: cvText }),
-      });
-      const data = (await res.json()) as {
-        facts?: ExtractedFact[];
-        error?: { message?: string };
-      };
-      if (!res.ok) {
-        setErrorMessage(data.error?.message ?? "Could not extract CV text.");
-        return;
-      }
-      setCvFacts(data.facts ?? []);
-      setStep(2);
-    } catch {
-      setErrorMessage("Could not process CV text. Please try again.");
-    } finally {
-      setExtracting(false);
-    }
-  }
-
-  function buildMergedFactsFromInputs(): FactChipItem[] {
+  const effectivePreviewFacts = useMemo(() => {
     const parsedCities = parseCityField(cityInput);
     const answersPayload: Partial<ProfileAnswers> = {
       hometown: parsedCities.hometown,
@@ -237,28 +246,265 @@ export function OnboardingWizard({
         }))
       : [];
 
-    return mergeFacts(facts, [...cvFacts, ...answerFacts, ...activityTextFacts]);
+    const combined: Array<{ kind: FactKind; value: string; source: string }> =
+      facts.map((f) => ({ kind: f.kind, value: f.value, source: f.source }));
+
+    for (const extra of [...answerFacts, ...activityTextFacts]) {
+      const dup = combined.some(
+        (item) =>
+          item.kind === extra.kind &&
+          item.value.toLowerCase() === extra.value.toLowerCase()
+      );
+      if (!dup) {
+        combined.push(extra);
+      }
+    }
+
+    if (
+      workMode.trim().length >= 2 &&
+      workMode.trim().toLowerCase() !== "remote" &&
+      !combined.some(
+        (item) =>
+          item.kind === "location" &&
+          item.value.toLowerCase() === workMode.trim().toLowerCase()
+      )
+    ) {
+      combined.push({
+        kind: "location",
+        value: workMode.trim(),
+        source: "answer",
+      });
+    }
+
+    return combined;
+  }, [activities, cityInput, facts, targetSectors, workMode]);
+
+  const hasPreviewInputs =
+    effectivePreviewFacts.length > 0 || targetSectors.length > 0;
+
+  const previewKey = useMemo(
+    () =>
+      JSON.stringify({
+        facts: effectivePreviewFacts,
+        targetSectors,
+        preferredStage,
+        workMode,
+      }),
+    [effectivePreviewFacts, preferredStage, targetSectors, workMode]
+  );
+
+  const previewLoading =
+    step > 1 && hasPreviewInputs && settledPreviewKey !== previewKey;
+
+  useEffect(() => {
+    if (step === 1 || !hasPreviewInputs) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/matches/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: previewKey,
+        });
+        if (!res.ok) {
+          if (!controller.signal.aborted) {
+            setSettledPreviewKey(previewKey);
+          }
+          return;
+        }
+        const data = (await res.json()) as {
+          matches?: MatchPreviewItem[];
+          totalMatches?: number;
+        };
+        if (!controller.signal.aborted) {
+          setPreviewMatches(data.matches ?? []);
+          setPreviewTotal(data.totalMatches ?? 0);
+          setSettledPreviewKey(previewKey);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setSettledPreviewKey(previewKey);
+        }
+      }
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [hasPreviewInputs, previewKey, step]);
+
+  function applyExtractionResult(data: {
+    facts?: ExtractedFact[];
+    engine?: CvExtractEngine;
+    name?: string | null;
+  }) {
+    const incomingFacts = data.facts ?? [];
+    setFacts((prev) => mergeFacts(prev, incomingFacts));
+    setExtractEngine(data.engine ?? "rules");
+    if (data.name && data.name.trim()) {
+      setAiName(data.name.trim());
+      if (!nameEdited) {
+        setName(data.name.trim());
+      }
+    }
+  }
+
+  async function handlePdfFile(file: File) {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setParsingPdf(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/parse-cv", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as {
+        text?: string;
+        facts?: ExtractedFact[];
+        engine?: CvExtractEngine;
+        name?: string | null;
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        setErrorMessage(data.error?.message ?? "failed to read pdf file.");
+        return;
+      }
+      setCvText(data.text ?? "");
+      setUploadedFileName(file.name);
+      applyExtractionResult(data);
+      setStatusMessage(
+        `read ${file.name} (${data.facts?.length ?? 0} facts found).`
+      );
+    } catch {
+      setErrorMessage("could not upload pdf. try pasting your cv text.");
+    } finally {
+      setParsingPdf(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  function handleUseSampleCv() {
+    setErrorMessage(null);
+    setUploadedFileName(null);
+    setCvText(SAMPLE_CV_TEXT);
+    if (!nameEdited && (!name.trim() || name.trim().toLowerCase() === "student")) {
+      setName(SAMPLE_PROFILE_NAME);
+    }
+    setEmail((prev) => prev.trim() || SAMPLE_PROFILE_EMAIL);
+    setCityInput(
+      [SAMPLE_ANSWERS.hometown, SAMPLE_ANSWERS.collegeCity]
+        .filter(Boolean)
+        .join(", ")
+    );
+    setActivities(SAMPLE_ANSWERS.activities);
+    setTargetSectors(SAMPLE_ANSWERS.targetSectors);
+    setTargetRoles(["backend", "full-stack"]);
+    setPreferredStage("early");
+    setWorkMode("Mumbai");
+    const sampleFacts = extractFromText(SAMPLE_CV_TEXT);
+    setFacts(mergeFacts([], sampleFacts));
+    setExtractEngine("rules");
+    setStatusMessage("sample cv loaded. click continue to review.");
+  }
+
+  async function handleStep1Continue() {
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    if (!cvText.trim()) {
+      setStep(2);
+      return;
+    }
+
+    setExtracting(true);
+    try {
+      const res = await fetch("/api/parse-cv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: cvText }),
+      });
+      const data = (await res.json()) as {
+        facts?: ExtractedFact[];
+        engine?: CvExtractEngine;
+        name?: string | null;
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        setErrorMessage(data.error?.message ?? "could not read cv text.");
+        return;
+      }
+      applyExtractionResult(data);
+      setStep(2);
+    } catch {
+      setErrorMessage("could not process cv text. please try again.");
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  function syncAnswerFactsIntoState() {
+    const parsedCities = parseCityField(cityInput);
+    const answersPayload: Partial<ProfileAnswers> = {
+      hometown: parsedCities.hometown,
+      collegeCity: parsedCities.collegeCity,
+      activities,
+      targetSectors,
+    };
+    const answerFacts = extractFromAnswers(answersPayload);
+    const activityTextFacts = activities.trim()
+      ? extractFromText(activities).map((fact) => ({
+          ...fact,
+          source: "answer" as const,
+        }))
+      : [];
+    const extraLocation: ExtractedFact[] =
+      workMode.trim().length >= 2 &&
+      workMode.trim().toLowerCase() !== "remote"
+        ? [{ kind: "location", value: workMode.trim(), source: "answer" }]
+        : [];
+
+    setFacts((prev) =>
+      mergeFacts(prev, [
+        ...prev.filter((f) => f.source === "cv").map((f) => ({
+          kind: f.kind,
+          value: f.value,
+          source: "cv" as const,
+        })),
+        ...answerFacts,
+        ...activityTextFacts,
+        ...extraLocation,
+      ])
+    );
   }
 
   function handleStep2Continue() {
     setErrorMessage(null);
     setStatusMessage(null);
-    setFacts(buildMergedFactsFromInputs());
+    syncAnswerFactsIntoState();
     setStep(3);
   }
 
   function handleStep2Skip() {
     setErrorMessage(null);
     setStatusMessage(null);
-    setFacts(mergeFacts(facts, cvFacts));
     setStep(3);
   }
 
-  function toggleSector(sector: string) {
-    setTargetSectors((prev) =>
-      prev.includes(sector)
-        ? prev.filter((item) => item !== sector)
-        : [...prev, sector]
+  function toggleArrayValue(
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    value: string
+  ) {
+    setter((prev) =>
+      prev.includes(value)
+        ? prev.filter((item) => item !== value)
+        : [...prev, value]
     );
   }
 
@@ -279,7 +525,7 @@ export function OnboardingWizard({
     setErrorMessage(null);
     const cleaned = cleanFactValue(newFactValue);
     if (cleaned.length < 2) {
-      setErrorMessage("Enter at least 2 characters for a new fact.");
+      setErrorMessage("enter at least 2 characters.");
       return;
     }
     const duplicate = facts.some(
@@ -312,7 +558,7 @@ export function OnboardingWizard({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim() || "Student",
+          name: name.trim() || defaultName.trim() || "Student",
           email: email.trim() || null,
           cvText,
           answers: {
@@ -321,6 +567,12 @@ export function OnboardingWizard({
             activities: activities.trim(),
             interests: "",
             targetSectors,
+          },
+          preferences: {
+            targetRoles,
+            preferredStage,
+            workMode: workMode.trim(),
+            preferredTone,
           },
           facts: facts.map((item) => ({
             id: item.id,
@@ -332,7 +584,7 @@ export function OnboardingWizard({
       });
       const data = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setErrorMessage(data.error?.message ?? "Could not save your profile.");
+        setErrorMessage(data.error?.message ?? "could not save your profile.");
         setSaving(false);
         return;
       }
@@ -340,47 +592,243 @@ export function OnboardingWizard({
       router.push("/matches");
       router.refresh();
     } catch {
-      setErrorMessage("Could not save your profile. Please try again.");
+      setErrorMessage("could not save your profile. please try again.");
       setSaving(false);
     }
   }
 
-  const groupedFacts = FACT_KINDS.map((kind) => ({
-    kind,
-    meta: FACT_KIND_META[kind],
-    items: facts.filter((item) => item.kind === kind),
+  const groupedFacts = WIZARD_FACT_GROUPS.map((group) => ({
+    ...group,
+    meta: FACT_KIND_META[group.kind],
+    items: facts.filter((item) => item.kind === group.kind),
   })).filter((group) => group.items.length > 0);
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      {/* 3-step progress indicator */}
-      <nav aria-label="Onboarding steps" className="clay-pill flex items-center justify-between gap-2 p-1.5">
-        {STEP_LABELS.map((item) => {
-          const current = step === item.step;
-          const completed = step > item.step;
-          return (
-            <div
-              key={item.step}
-              aria-current={current ? "step" : undefined}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${
-                current
-                  ? "clay-chip-sage"
-                  : completed
-                    ? "text-[var(--text-primary)]"
-                    : "text-[var(--text-muted)]"
-              }`}
-            >
-              <span className="font-mono">{item.step}.</span>
-              <span className="truncate">{item.label}</span>
+  const factsEditorBlock = (
+    <div className="clay-inset space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-[var(--text-primary)]">
+          here&apos;s what i found about you
+        </p>
+        {extractEngine ? <EngineBadge engine={extractEngine} /> : null}
+      </div>
+
+      {facts.length === 0 ? (
+        <p className="text-xs text-[var(--text-muted)]">
+          no facts yet. add your college, company, skill, city, or interest
+          below.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {groupedFacts.map(({ kind, label, items }) => (
+            <div key={kind} className="space-y-1.5">
+              <p className="text-[11px] font-semibold lowercase tracking-wide text-[var(--text-muted)]">
+                {label}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {items.map((fact) => (
+                  <FactChip
+                    key={fact.id}
+                    fact={fact}
+                    disabled={saving}
+                    onEdit={handleEditFact}
+                    onRemove={handleRemoveFact}
+                  />
+                ))}
+              </div>
             </div>
-          );
-        })}
-      </nav>
+          ))}
+        </div>
+      )}
+
+      <form
+        onSubmit={handleAddFact}
+        className="flex flex-wrap items-center gap-2 border-t border-[var(--border-clay)] pt-3"
+      >
+        <select
+          aria-label="Fact category"
+          value={newFactKind}
+          onChange={(e) => setNewFactKind(e.target.value as FactKind)}
+          className="clay-pill clay-focus px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+        >
+          {WIZARD_FACT_GROUPS.map((group) => (
+            <option key={group.kind} value={group.kind}>
+              {group.label}
+            </option>
+          ))}
+        </select>
+        <input
+          type="text"
+          aria-label="New fact value"
+          value={newFactValue}
+          onChange={(e) => setNewFactValue(e.target.value)}
+          placeholder="add college, company, skill, city..."
+          className="clay-pill clay-focus min-w-[150px] flex-1 px-3 py-1.5 text-xs text-[var(--text-primary)]"
+        />
+        <button
+          type="submit"
+          className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3.5 py-1.5 text-xs font-semibold"
+        >
+          <Plus size={12} weight="bold" aria-hidden="true" />
+          <span>add</span>
+        </button>
+      </form>
+    </div>
+  );
+
+  const livePreviewCard = (
+    <aside
+      aria-label="Live founder match preview"
+      className="clay-card space-y-4 p-5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="clay-chip-sage inline-flex h-7 w-7 items-center justify-center">
+            <UsersThree size={15} weight="bold" aria-hidden="true" />
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold lowercase">
+              top 3 match preview
+            </h3>
+            <p className="text-[11px] text-[var(--text-muted)] lowercase">
+              {hasPreviewInputs && previewTotal > 0
+                ? `${previewTotal} founders overlap so far`
+                : "updates as you answer"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {previewLoading ? (
+        <div
+          className="space-y-3"
+          role="status"
+          aria-live="polite"
+          aria-label="Updating match preview"
+        >
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="clay-card-soft space-y-2 p-3.5">
+              <div className="clay-inset h-3.5 w-32" />
+              <div className="clay-inset h-3 w-24" />
+              <div className="flex gap-1.5 pt-1">
+                <div className="clay-inset h-5 w-20 rounded-full" />
+                <div className="clay-inset h-5 w-20 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : hasPreviewInputs && previewMatches.length > 0 ? (
+        <div className="space-y-3">
+          {previewMatches.map((item) => (
+            <div
+              key={item.personId}
+              className="clay-card-soft space-y-2 p-3.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {item.personName}
+                  </p>
+                  <p className="truncate text-xs text-[var(--text-secondary)]">
+                    {item.companyName} · {item.companySector}
+                  </p>
+                </div>
+                <span className="clay-pill shrink-0 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {item.score}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {item.chips.slice(0, 2).map((reason, idx) => {
+                  const meta = MATCH_REASON_META[reason.kind];
+                  const Icon = meta.icon;
+                  return (
+                    <span
+                      key={`${reason.kind}-${idx}`}
+                      className={`${meta.chipClass} inline-flex max-w-full items-center gap-1 px-2.5 py-0.5 text-[11px] font-medium`}
+                    >
+                      <Icon
+                        size={11}
+                        weight="bold"
+                        aria-hidden="true"
+                        className="shrink-0"
+                      />
+                      <span className="truncate">{reason.label}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="clay-inset px-4 py-5 text-center text-xs text-[var(--text-muted)] lowercase">
+          add a college, skill, city, or sector to preview matching founders.
+        </div>
+      )}
+    </aside>
+  );
+
+  const progressPercent = Math.round((step / 3) * 100);
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      {/* Greeting + Step Progress Bar */}
+      <div className="mx-auto max-w-2xl space-y-3">
+        {firstName ? (
+          <p
+            aria-live="polite"
+            className="text-center text-base font-semibold text-[var(--text-primary)]"
+          >
+            hey {firstName}
+          </p>
+        ) : null}
+
+        <div className="space-y-2">
+          <nav
+            aria-label="Onboarding steps"
+            className="clay-pill flex items-center justify-between gap-2 p-1.5"
+          >
+            {STEP_LABELS.map((item) => {
+              const current = step === item.step;
+              const completed = step > item.step;
+              return (
+                <div
+                  key={item.step}
+                  aria-current={current ? "step" : undefined}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold lowercase ${
+                    current
+                      ? "clay-chip-sage"
+                      : completed
+                        ? "text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)]"
+                  }`}
+                >
+                  <span className="font-mono">{item.step}.</span>
+                  <span className="truncate">{item.label}</span>
+                </div>
+              );
+            })}
+          </nav>
+
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
+            aria-label="Onboarding progress"
+            className="clay-inset h-2 w-full overflow-hidden rounded-full p-0.5"
+          >
+            <div
+              className="h-full rounded-full bg-[var(--text-primary)] transition-[width] duration-200"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      </div>
 
       {errorMessage ? (
         <div
           role="alert"
-          className="clay-card-soft flex items-start gap-3 px-5 py-4 text-sm"
+          className="clay-card-soft mx-auto flex max-w-2xl items-start gap-3 px-5 py-4 text-sm"
         >
           <WarningCircle
             size={18}
@@ -396,7 +844,7 @@ export function OnboardingWizard({
         <div
           role="status"
           aria-live="polite"
-          className="clay-chip-sage flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
+          className="clay-chip-sage mx-auto flex max-w-2xl items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
         >
           <CheckCircle size={16} weight="bold" aria-hidden="true" />
           <span>{statusMessage}</span>
@@ -404,25 +852,25 @@ export function OnboardingWizard({
       ) : null}
 
       {step === 1 ? (
-        <section className="clay-card space-y-5 p-6 sm:p-8">
+        <section className="clay-card mx-auto max-w-2xl space-y-5 p-5 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight">
-                Add your background
+              <h2 className="text-xl font-semibold tracking-tight lowercase">
+                add your cv or bio
               </h2>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                Drop a PDF, or paste your CV, LinkedIn, or short bio.
+              <p className="mt-1 text-sm text-[var(--text-secondary)] lowercase">
+                drop a pdf, paste text, or load a sample cv.
               </p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleTrySample}
+                onClick={handleUseSampleCv}
                 disabled={parsingPdf || extracting}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold lowercase disabled:opacity-50"
               >
                 <Sparkle size={14} weight="bold" aria-hidden="true" />
-                <span>Try sample</span>
+                <span>use a sample cv</span>
               </button>
               {cvText ? (
                 <button
@@ -430,7 +878,8 @@ export function OnboardingWizard({
                   onClick={() => {
                     setCvText("");
                     setUploadedFileName(null);
-                    setCvFacts([]);
+                    setFacts([]);
+                    setExtractEngine(null);
                   }}
                   aria-label="Clear CV text"
                   className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]"
@@ -442,14 +891,20 @@ export function OnboardingWizard({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="wizard-name" className="block text-sm font-semibold">
-              Your name
+            <label
+              htmlFor="wizard-name"
+              className="block text-sm font-semibold lowercase"
+            >
+              your name
             </label>
             <input
               id="wizard-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setNameEdited(true);
+                setName(e.target.value);
+              }}
               placeholder="e.g. Rohan Kulkarni"
               className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             />
@@ -474,19 +929,19 @@ export function OnboardingWizard({
             <span className="clay-chip-lilac inline-flex h-10 w-10 items-center justify-center">
               <FileArrowUp size={20} weight="duotone" aria-hidden="true" />
             </span>
-            <p className="text-sm font-medium">
+            <p className="text-sm font-medium lowercase">
               {parsingPdf
-                ? "Reading PDF text..."
+                ? "reading pdf text..."
                 : uploadedFileName
-                  ? `Loaded ${uploadedFileName}`
-                  : "Drop a PDF resume here or select a file"}
+                  ? `loaded ${uploadedFileName}`
+                  : "drop a pdf resume here or pick a file"}
             </p>
             <label
               htmlFor="wizard-pdf-upload"
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold"
+              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold lowercase"
             >
               <UploadSimple size={14} weight="bold" aria-hidden="true" />
-              <span>{parsingPdf ? "Extracting..." : "Select PDF"}</span>
+              <span>{parsingPdf ? "reading..." : "select pdf"}</span>
               <input
                 ref={fileInputRef}
                 id="wizard-pdf-upload"
@@ -503,15 +958,18 @@ export function OnboardingWizard({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="wizard-cv-text" className="block text-sm font-semibold">
-              CV / LinkedIn / profile text
+            <label
+              htmlFor="wizard-cv-text"
+              className="block text-sm font-semibold lowercase"
+            >
+              cv / linkedin / short bio
             </label>
             <textarea
               id="wizard-cv-text"
               rows={6}
               value={cvText}
               onChange={(e) => setCvText(e.target.value)}
-              placeholder="Paste your resume, LinkedIn summary, or background notes..."
+              placeholder="paste your resume, linkedin summary, or background notes..."
               className="clay-inset clay-focus w-full resize-y px-4 py-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
@@ -523,17 +981,17 @@ export function OnboardingWizard({
                 setErrorMessage(null);
                 setStep(2);
               }}
-              className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)]"
+              className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2.5 text-xs font-semibold lowercase text-[var(--text-secondary)]"
             >
-              Skip
+              skip
             </button>
             <button
               type="button"
               disabled={parsingPdf || extracting}
               onClick={() => void handleStep1Continue()}
-              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-2.5 text-sm font-semibold disabled:opacity-50"
+              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-2.5 text-sm font-semibold lowercase disabled:opacity-50"
             >
-              <span>{extracting ? "Reading..." : "Continue"}</span>
+              <span>{extracting ? "extracting..." : "continue"}</span>
               <ArrowRight size={15} weight="bold" aria-hidden="true" />
             </button>
           </div>
@@ -541,256 +999,313 @@ export function OnboardingWizard({
       ) : null}
 
       {step === 2 ? (
-        <section className="clay-card space-y-6 p-6 sm:p-8">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">
-              Three quick questions
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              All optional. Shared cities and side projects often make the
-              warmest intros.
-            </p>
-          </div>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="clay-card space-y-6 p-5 sm:p-7">
+            {factsEditorBlock}
 
-          <div className="space-y-5">
-            <div className="space-y-1.5">
-              <label htmlFor="wizard-city" className="block text-sm font-semibold">
-                1. Hometown or college city
-              </label>
-              <input
-                id="wizard-city"
-                type="text"
-                value={cityInput}
-                onChange={(e) => setCityInput(e.target.value)}
-                placeholder="e.g. Pune, Mumbai or Bengaluru"
-                className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-              />
-            </div>
+            <div className="space-y-5 border-t border-[var(--border-clay)] pt-5">
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight lowercase">
+                  quick choices
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)] lowercase">
+                  all optional — tap pills to shape your matches and drafts.
+                </p>
+              </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="wizard-activities"
-                className="block text-sm font-semibold"
-              >
-                2. What do you spend time on outside class?
-              </label>
-              <textarea
-                id="wizard-activities"
-                rows={3}
-                value={activities}
-                onChange={(e) => setActivities(e.target.value)}
-                placeholder="e.g. Open-source CLI tools, robotics club, long-distance running"
-                className="clay-inset clay-focus w-full resize-y px-4 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-              />
-            </div>
+              {/* Target roles */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold lowercase text-[var(--text-primary)]">
+                  target roles
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {TARGET_ROLE_OPTIONS.map((role) => {
+                    const selected = targetRoles.includes(role);
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleArrayValue(setTargetRoles, role)}
+                        className={`clay-focus cursor-pointer px-3.5 py-1.5 text-xs font-semibold lowercase ${
+                          selected
+                            ? "clay-chip-lilac"
+                            : "clay-pill text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {role}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            <div className="space-y-2.5">
-              <p className="text-sm font-semibold">
-                3. Which kinds of startups?{" "}
-                <span className="text-xs font-normal text-[var(--text-muted)]">
-                  (optional)
-                </span>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {sectors.map((sector) => {
-                  const selected = targetSectors.includes(sector);
-                  return (
-                    <button
-                      key={sector}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleSector(sector)}
-                      className={`clay-focus cursor-pointer px-4 py-2 text-xs font-semibold ${
-                        selected
-                          ? "clay-chip-sage"
-                          : "clay-pill text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {sector}
-                    </button>
-                  );
-                })}
+              {/* Sectors */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold lowercase text-[var(--text-primary)]">
+                  sectors
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {sectors.map((sector) => {
+                    const selected = targetSectors.includes(sector);
+                    return (
+                      <button
+                        key={sector}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleArrayValue(setTargetSectors, sector)}
+                        className={`clay-focus cursor-pointer px-3.5 py-1.5 text-xs font-semibold ${
+                          selected
+                            ? "clay-chip-sage"
+                            : "clay-pill text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {sector}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Stage */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold lowercase text-[var(--text-primary)]">
+                  stage
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {STAGE_OPTIONS.map((opt) => {
+                    const selected = preferredStage === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setPreferredStage((prev) =>
+                            prev === opt.id ? "" : opt.id
+                          )
+                        }
+                        className={`clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold lowercase ${
+                          selected
+                            ? "clay-chip-sky"
+                            : "clay-pill text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className="text-[10px] font-normal opacity-75">
+                          {opt.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* City or remote */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold lowercase text-[var(--text-primary)]">
+                  city or remote
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {CITY_OR_REMOTE_OPTIONS.map((city) => {
+                    const selected = workMode === city;
+                    return (
+                      <button
+                        key={city}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setWorkMode((prev) => (prev === city ? "" : city))
+                        }
+                        className={`clay-focus cursor-pointer px-3.5 py-1.5 text-xs font-semibold ${
+                          selected
+                            ? "clay-chip-butter"
+                            : "clay-pill text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {city}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  id="wizard-city"
+                  type="text"
+                  aria-label="Hometown or college city"
+                  value={cityInput}
+                  onChange={(e) => setCityInput(e.target.value)}
+                  placeholder="or type hometown / college city (e.g. Jaipur, Pilani)"
+                  className="clay-inset clay-focus w-full px-3.5 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                />
+              </div>
+
+              {/* Preferred tone */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold lowercase text-[var(--text-primary)]">
+                  preferred cold email tone
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {TONE_OPTIONS.map((opt) => {
+                    const selected = preferredTone === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setPreferredTone(opt.id)}
+                        className={`clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold lowercase ${
+                          selected
+                            ? "clay-chip-peach"
+                            : "clay-pill text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className="text-[10px] font-normal opacity-75">
+                          {opt.hint}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Outside class / side projects */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="wizard-activities"
+                  className="block text-xs font-semibold lowercase text-[var(--text-primary)]"
+                >
+                  side projects or interests
+                </label>
+                <input
+                  id="wizard-activities"
+                  type="text"
+                  value={activities}
+                  onChange={(e) => setActivities(e.target.value)}
+                  placeholder="e.g. open-source cli tools, marathon running"
+                  className="clay-inset clay-focus w-full px-3.5 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                />
               </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold lowercase"
+                >
+                  <ArrowLeft size={14} weight="bold" aria-hidden="true" />
+                  <span>back</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStep2Skip}
+                  className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2.5 text-xs font-semibold lowercase text-[var(--text-secondary)]"
+                >
+                  skip
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setStep(1)}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+                onClick={handleStep2Continue}
+                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-2.5 text-sm font-semibold lowercase"
               >
-                <ArrowLeft size={14} weight="bold" aria-hidden="true" />
-                <span>Back</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleStep2Skip}
-                className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)]"
-              >
-                Skip
+                <span>continue</span>
+                <ArrowRight size={15} weight="bold" aria-hidden="true" />
               </button>
             </div>
+          </section>
 
-            <button
-              type="button"
-              onClick={handleStep2Continue}
-              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-2.5 text-sm font-semibold"
-            >
-              <span>Continue</span>
-              <ArrowRight size={15} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
-        </section>
+          <div className="lg:sticky lg:top-24">{livePreviewCard}</div>
+        </div>
       ) : null}
 
       {step === 3 ? (
-        <section className="clay-card space-y-6 p-6 sm:p-8">
-          <div className="space-y-2">
-            <h2 className="text-xl font-semibold tracking-tight">
-              Confirm what we read
-            </h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {facts.length > 0
-                ? `We extracted ${facts.length} grounded ${facts.length === 1 ? "fact" : "facts"}${
-                    targetSectors.length > 0
-                      ? ` and ${targetSectors.length} target ${targetSectors.length === 1 ? "sector" : "sectors"}`
-                      : ""
-                  }.`
-                : "No facts extracted yet — you can add a few manually or continue to browse."}
-            </p>
-          </div>
-
-          {groupedFacts.length > 0 ? (
-            <div className="clay-card-soft flex flex-wrap gap-2 p-4 text-xs">
-              {groupedFacts.map(({ kind, meta, items }) => (
-                <span
-                  key={kind}
-                  className={`${meta.chipClass} inline-flex items-center gap-1.5 px-3 py-1 font-medium`}
-                >
-                  <span>{meta.label}:</span>
-                  <span className="font-mono font-semibold">{items.length}</span>
-                </span>
-              ))}
-              {targetSectors.map((sector) => (
-                <span
-                  key={sector}
-                  className="clay-pill inline-flex items-center px-3 py-1 font-medium text-[var(--text-secondary)]"
-                >
-                  {sector}
-                </span>
-              ))}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="clay-card space-y-6 p-5 sm:p-7">
+            <div className="space-y-1">
+              <h2 className="text-xl font-semibold tracking-tight lowercase">
+                confirm and see your matches
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)] lowercase">
+                {facts.length > 0
+                  ? `${facts.length} grounded ${facts.length === 1 ? "fact" : "facts"} ready for matching.`
+                  : "no facts added yet — you can add some below or browse all startups."}
+              </p>
             </div>
-          ) : null}
 
-          <div className="space-y-4">
-            <button
-              type="button"
-              aria-expanded={showFactsEditor}
-              aria-controls="wizard-facts-editor"
-              onClick={() => setShowFactsEditor((prev) => !prev)}
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold"
-            >
-              <span>Edit what we read</span>
-              {showFactsEditor ? (
-                <CaretUp size={13} weight="bold" aria-hidden="true" />
-              ) : (
-                <CaretDown size={13} weight="bold" aria-hidden="true" />
-              )}
-            </button>
+            {factsEditorBlock}
 
-            {showFactsEditor ? (
-              <div
-                id="wizard-facts-editor"
-                className="clay-inset space-y-4 p-4 sm:p-5"
-              >
-                {facts.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">
-                    No facts yet. Add a college, company, skill, city, or
-                    interest below.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {groupedFacts.map(({ kind, meta, items }) => (
-                      <div key={kind} className="space-y-1.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                          {meta.label}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {items.map((fact) => (
-                            <FactChip
-                              key={fact.id}
-                              fact={fact}
-                              disabled={saving}
-                              onEdit={handleEditFact}
-                              onRemove={handleRemoveFact}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <form
-                  onSubmit={handleAddFact}
-                  className="flex flex-wrap items-center gap-2 border-t border-[var(--border-clay)] pt-3"
-                >
-                  <select
-                    aria-label="Fact category"
-                    value={newFactKind}
-                    onChange={(e) => setNewFactKind(e.target.value as FactKind)}
-                    className="clay-pill clay-focus px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
-                  >
-                    {FACT_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {FACT_KIND_META[kind].label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    aria-label="New fact value"
-                    value={newFactValue}
-                    onChange={(e) => setNewFactValue(e.target.value)}
-                    placeholder="Add school, company, skill, city..."
-                    className="clay-pill clay-focus min-w-[160px] flex-1 px-3 py-1.5 text-xs text-[var(--text-primary)]"
-                  />
-                  <button
-                    type="submit"
-                    className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3.5 py-1.5 text-xs font-semibold"
-                  >
-                    <Plus size={12} weight="bold" aria-hidden="true" />
-                    <span>Add</span>
-                  </button>
-                </form>
+            {(targetRoles.length > 0 ||
+              targetSectors.length > 0 ||
+              preferredStage ||
+              workMode ||
+              preferredTone) ? (
+              <div className="clay-card-soft space-y-2.5 p-4 text-xs">
+                <p className="font-semibold lowercase text-[var(--text-primary)]">
+                  your preferences
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {targetRoles.map((role) => (
+                    <span
+                      key={role}
+                      className="clay-chip-lilac px-2.5 py-1 font-medium lowercase"
+                    >
+                      {role}
+                    </span>
+                  ))}
+                  {targetSectors.map((sector) => (
+                    <span
+                      key={sector}
+                      className="clay-chip-sage px-2.5 py-1 font-medium"
+                    >
+                      {sector}
+                    </span>
+                  ))}
+                  {preferredStage ? (
+                    <span className="clay-chip-sky px-2.5 py-1 font-medium lowercase">
+                      stage: {preferredStage}
+                    </span>
+                  ) : null}
+                  {workMode ? (
+                    <span className="clay-chip-butter px-2.5 py-1 font-medium">
+                      {workMode}
+                    </span>
+                  ) : null}
+                  <span className="clay-chip-peach px-2.5 py-1 font-medium lowercase">
+                    tone: {preferredTone}
+                  </span>
+                </div>
               </div>
             ) : null}
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => setStep(2)}
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:opacity-50"
-            >
-              <ArrowLeft size={14} weight="bold" aria-hidden="true" />
-              <span>Back</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setStep(2)}
+                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold lowercase disabled:opacity-50"
+              >
+                <ArrowLeft size={14} weight="bold" aria-hidden="true" />
+                <span>back</span>
+              </button>
 
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleFinish()}
-              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span>{saving ? "Saving matches..." : "Show my matches"}</span>
-              <ArrowRight size={16} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
-        </section>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleFinish()}
+                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-3 text-sm font-semibold lowercase disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>{saving ? "saving matches..." : "show my matches"}</span>
+                <ArrowRight size={16} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+
+          <div className="lg:sticky lg:top-24">{livePreviewCard}</div>
+        </div>
       ) : null}
     </div>
   );

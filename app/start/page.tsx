@@ -39,15 +39,15 @@ export default function StartPage() {
   return (
     <div className="space-y-6">
       <header className="mx-auto max-w-2xl space-y-2 text-center">
-        <span className="clay-chip-sage inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold">
+        <span className="clay-chip-sage inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold lowercase">
           <Intersect size={14} weight="bold" aria-hidden="true" />
-          <span>Get started</span>
+          <span>get started</span>
         </span>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Find your founder overlap
+        <h1 className="text-3xl font-semibold tracking-tight lowercase">
+          find your founder overlap
         </h1>
-        <p className="text-sm text-[var(--text-secondary)] sm:text-base">
-          Three quick steps to match your background with Indian startup
+        <p className="text-sm text-[var(--text-secondary)] sm:text-base lowercase">
+          three quick steps to match your background with indian startup
           founders.
         </p>
       </header>

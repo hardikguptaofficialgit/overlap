@@ -203,3 +203,17 @@ export const draftSendRateLimiter = createPersistentRateLimiter({
   windowMs: 60_000,
   maxRequests: 5,
 });
+
+/** Shared rate limiter for AI-powered routes (30 requests per 10 min per user). */
+export const aiCallsRateLimiter = createPersistentRateLimiter({
+  namespace: "ai-calls",
+  windowMs: 10 * 60_000,
+  maxRequests: 30,
+});
+
+/** Shared rate limiter for POST /api/matches/preview (60 requests per 60s per user). */
+export const matchesPreviewRateLimiter = createPersistentRateLimiter({
+  namespace: "matches-preview",
+  windowMs: 60_000,
+  maxRequests: 60,
+});

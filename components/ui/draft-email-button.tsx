@@ -8,6 +8,7 @@ interface DraftEmailButtonProps {
   personId: string;
   label?: string;
   className?: string;
+  tone?: "short" | "warm" | "bold";
 }
 
 /** Creates a draft stub via POST /api/drafts and navigates to /emails/[draftId]. */
@@ -15,6 +16,7 @@ export function DraftEmailButton({
   personId,
   label = "Draft email",
   className = "",
+  tone,
 }: DraftEmailButtonProps) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
@@ -28,7 +30,11 @@ export function DraftEmailButton({
       const res = await fetch("/api/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ personId, generate: true, tone: "short" }),
+        body: JSON.stringify({
+          personId,
+          generate: true,
+          ...(tone ? { tone } : {}),
+        }),
       });
       const data = (await res.json()) as {
         draft?: { id: string };

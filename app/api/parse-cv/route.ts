@@ -1,8 +1,8 @@
 import { extractText } from "unpdf";
+import { extractCvWithAi } from "@/lib/ai/extract-cv";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
-import { extractFromText } from "@/lib/extract";
-import { parseCvRateLimiter } from "@/lib/rate-limit";
+import { aiCallsRateLimiter, parseCvRateLimiter } from "@/lib/rate-limit";
 import {
   ALLOWED_PDF_MIMES,
   MAX_CV_TEXT_CHARS,
@@ -20,6 +20,30 @@ function hasPdfSignature(bytes: Uint8Array): boolean {
     bytes[3] === 0x46 && // F
     bytes[4] === 0x2d // -
   );
+}
+
+async function extractCvResponse(
+  userId: string,
+  text: string,
+  signal?: AbortSignal
+): Promise<Response> {
+  const aiLimit = await aiCallsRateLimiter.check(userId);
+  if (!aiLimit.allowed) {
+    return apiError(
+      429,
+      "RATE_LIMITED",
+      `Too many AI extraction requests. Try again in ${aiLimit.retryAfterSeconds}s.`,
+      { "Retry-After": String(aiLimit.retryAfterSeconds) }
+    );
+  }
+
+  const extracted = await extractCvWithAi(text, { signal });
+  return Response.json({
+    text,
+    facts: extracted.facts,
+    engine: extracted.engine,
+    name: extracted.name,
+  });
 }
 
 export async function POST(request: Request) {
@@ -100,8 +124,7 @@ export async function POST(request: Request) {
           );
         }
 
-        const facts = extractFromText(extractedText);
-        return Response.json({ text: extractedText, facts });
+        return extractCvResponse(user.id, extractedText, request.signal);
       } catch {
         return apiError(
           422,
@@ -124,8 +147,7 @@ export async function POST(request: Request) {
           parsedText.error.issues[0]?.message ?? "Provide non-empty CV text."
         );
       }
-      const facts = extractFromText(parsedText.data.text);
-      return Response.json({ text: parsedText.data.text, facts });
+      return extractCvResponse(user.id, parsedText.data.text, request.signal);
     }
 
     return apiError(
@@ -152,8 +174,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const facts = extractFromText(parsed.data.text);
-    return Response.json({ text: parsed.data.text, facts });
+    return extractCvResponse(user.id, parsed.data.text, request.signal);
   }
 
   return apiError(

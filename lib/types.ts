@@ -92,6 +92,15 @@ export interface ProfileAnswers {
   targetSectors: string[];
 }
 
+export type PreferredStage = "early" | "growth" | "late";
+
+export interface ProfilePreferences {
+  targetRoles?: string[];
+  preferredStage?: PreferredStage | "";
+  workMode?: string;
+  preferredTone?: DraftTone;
+}
+
 export interface Fact {
   id: string;
   userId: string;
@@ -118,6 +127,7 @@ export interface Profile {
   cvFileName: string | null;
   cvText?: string;
   answers?: ProfileAnswers;
+  preferences?: ProfilePreferences;
   updatedAt: string;
 }
 

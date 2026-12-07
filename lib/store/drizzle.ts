@@ -7,6 +7,7 @@ import type {
   Match,
   OutreachEvent,
   Profile,
+  ProfileAnswers,
 } from "@/lib/types";
 import { ReadOnlyDatasetStore } from "./dataset";
 import type { OverlapStore } from "./index";
@@ -23,6 +24,20 @@ function toDateOrNow(iso: string | undefined | null): Date {
   if (!iso) return new Date();
   const parsed = new Date(iso);
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+function serializeAnswersForDb(profile: Profile) {
+  if (!profile.answers && !profile.preferences) return null;
+  const base: ProfileAnswers = profile.answers ?? {
+    hometown: "",
+    collegeCity: "",
+    activities: "",
+    interests: "",
+    targetSectors: profile.targetSectors ?? [],
+  };
+  return profile.preferences
+    ? { ...base, preferences: profile.preferences }
+    : base;
 }
 
 function mapProfileRow(row: typeof schema.profiles.$inferSelect): Profile {
@@ -44,7 +59,11 @@ function mapProfileRow(row: typeof schema.profiles.$inferSelect): Profile {
     profile.cvText = row.cvText;
   }
   if (row.answers !== null && row.answers !== undefined) {
-    profile.answers = row.answers;
+    const { preferences, ...answersRest } = row.answers;
+    profile.answers = answersRest;
+    if (preferences) {
+      profile.preferences = preferences;
+    }
   }
   return profile;
 }
@@ -178,7 +197,7 @@ export class DrizzleOverlapStore
         proofOfWork: profile.proofOfWork,
         cvFileName: profile.cvFileName ?? null,
         cvText: profile.cvText ?? null,
-        answers: profile.answers ?? null,
+        answers: serializeAnswersForDb(profile),
         updatedAt,
       })
       .onConflictDoUpdate({
@@ -194,7 +213,7 @@ export class DrizzleOverlapStore
           proofOfWork: profile.proofOfWork,
           cvFileName: profile.cvFileName ?? null,
           cvText: profile.cvText ?? null,
-          answers: profile.answers ?? null,
+          answers: serializeAnswersForDb(profile),
           updatedAt,
         },
       })
@@ -242,7 +261,7 @@ export class DrizzleOverlapStore
             proofOfWork: input.profile.proofOfWork,
             cvFileName: input.profile.cvFileName ?? null,
             cvText: input.profile.cvText ?? null,
-            answers: input.profile.answers ?? null,
+            answers: serializeAnswersForDb(input.profile),
             updatedAt,
           })
           .onConflictDoUpdate({
@@ -258,7 +277,7 @@ export class DrizzleOverlapStore
               proofOfWork: input.profile.proofOfWork,
               cvFileName: input.profile.cvFileName ?? null,
               cvText: input.profile.cvText ?? null,
-              answers: input.profile.answers ?? null,
+              answers: serializeAnswersForDb(input.profile),
               updatedAt,
             },
           })

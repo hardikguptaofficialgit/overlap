@@ -140,6 +140,7 @@ async function DraftDetailContent({
         recipientEmail={draft.toEmail ?? person.email ?? null}
         sessionEmail={user.email}
         emailConfigured={isResendConfigured()}
+        defaultTone={profile?.preferences?.preferredTone ?? "short"}
       />
     </div>
   );

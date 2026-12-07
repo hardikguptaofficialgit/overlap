@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  matchesPreviewSchema,
   parseBrowseParams,
   parseCvJsonSchema,
   parseCvMultipartMetaSchema,
@@ -89,5 +90,30 @@ describe("validation schemas", () => {
 
     assert.equal(routeIdSchema.safeParse("razorpay-harshil").success, true);
     assert.equal(routeIdSchema.safeParse("../etc/passwd").success, false);
+
+    const withPrefs = profilePutSchema.safeParse({
+      name: "Rohan",
+      preferences: {
+        targetRoles: ["backend", "backend"],
+        preferredStage: "early",
+        workMode: "Bengaluru",
+        preferredTone: "warm",
+      },
+    });
+    assert.equal(withPrefs.success, true);
+    if (withPrefs.success) {
+      assert.deepEqual(withPrefs.data.preferences?.targetRoles, ["backend"]);
+      assert.equal(withPrefs.data.preferences?.preferredTone, "warm");
+    }
+
+    assert.equal(
+      matchesPreviewSchema.safeParse({
+        facts: [{ kind: "skill", value: "TypeScript" }],
+        targetSectors: ["Fintech"],
+        preferredStage: "early",
+        workMode: "Remote",
+      }).success,
+      true
+    );
   });
 });

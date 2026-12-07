@@ -99,9 +99,26 @@ export async function PUT(request: Request) {
     );
   }
 
-  const { name, email, headline: rawHeadline, proofOfWork, cvText, answers } =
-    parsed.data;
+  const {
+    name,
+    email,
+    headline: rawHeadline,
+    proofOfWork,
+    cvText,
+    answers,
+    preferences: incomingPreferences,
+  } = parsed.data;
   const savedFacts = normalizeFacts(user.id, parsed.data.facts);
+  const store = getStore();
+  const existingProfile =
+    incomingPreferences === undefined ? await store.getProfile(user.id) : null;
+  const preferences = incomingPreferences ?? existingProfile?.preferences;
+
+  const workModeCity =
+    preferences?.workMode &&
+    preferences.workMode.trim().toLowerCase() !== "remote"
+      ? preferences.workMode.trim()
+      : "";
 
   const skills = savedFacts
     .filter((f) => f.label === "skill")
@@ -111,6 +128,7 @@ export async function PUT(request: Request) {
       [
         answers.hometown,
         answers.collegeCity,
+        workModeCity,
         ...savedFacts
           .filter((f) => f.label === "location")
           .map((f) => f.value),
@@ -125,7 +143,6 @@ export async function PUT(request: Request) {
   const derivedHeadline = [firstEdu, firstCompany].filter(Boolean).join(" · ");
   const headline = rawHeadline?.trim() ? rawHeadline.trim() : derivedHeadline;
 
-  const store = getStore();
   const profile: Profile = {
     id: user.id,
     userId: user.id,
@@ -140,6 +157,7 @@ export async function PUT(request: Request) {
     cvFileName: null,
     cvText,
     answers,
+    ...(preferences ? { preferences } : {}),
     updatedAt: new Date().toISOString(),
   };
 

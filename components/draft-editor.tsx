@@ -38,6 +38,7 @@ interface DraftEditorProps {
   recipientEmail: string | null;
   sessionEmail: string | null;
   emailConfigured: boolean;
+  defaultTone?: DraftTone;
 }
 
 type DrawerMode = "factcheck" | "changes" | null;
@@ -71,6 +72,7 @@ export function DraftEditor({
   recipientEmail,
   sessionEmail,
   emailConfigured,
+  defaultTone = "short",
 }: DraftEditorProps) {
   const [toEmail, setToEmail] = useState(
     initialDraft.toEmail ?? recipientEmail ?? ""
@@ -81,7 +83,9 @@ export function DraftEditor({
   const [sentAt, setSentAt] = useState<string | null>(
     initialDraft.sentAt ?? null
   );
-  const [tone, setTone] = useState<DraftTone>(initialDraft.tone ?? "short");
+  const [tone, setTone] = useState<DraftTone>(
+    initialDraft.tone ?? defaultTone
+  );
   const [engine, setEngine] = useState<DraftEngine>(
     initialDraft.engine ?? "template"
   );
@@ -236,7 +240,7 @@ export function DraftEditor({
       initialDraft.subject.trim() === ""
     ) {
       didAutoGenerateRef.current = true;
-      void runGenerate(initialDraft.tone ?? "short", 0);
+      void runGenerate(initialDraft.tone ?? defaultTone, 0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDraft.id]);

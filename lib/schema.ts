@@ -23,6 +23,7 @@ import type {
   MatchReason,
   OutreachEventStatus,
   ProfileAnswers,
+  ProfilePreferences,
 } from "./types";
 
 /** Auth.js users table matching @auth/drizzle-adapter pg-core schema. */
@@ -166,7 +167,9 @@ export const profiles = pgTable(
     proofOfWork: text("proof_of_work").notNull(),
     cvFileName: text("cv_file_name"),
     cvText: text("cv_text"),
-    answers: jsonb("answers").$type<ProfileAnswers>(),
+    answers: jsonb("answers").$type<
+      ProfileAnswers & { preferences?: ProfilePreferences }
+    >(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

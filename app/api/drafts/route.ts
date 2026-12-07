@@ -94,11 +94,12 @@ export async function POST(request: Request) {
   let draft: Draft;
 
   if (shouldGenerate) {
-    const tone = parsed.data.tone ?? "short";
     const [profile, allFacts] = await Promise.all([
       store.getProfile(user.id),
       store.listFacts(user.id),
     ]);
+    const tone =
+      parsed.data.tone ?? profile?.preferences?.preferredTone ?? "short";
     const generated = await generateDraftWithOptionalLlm({
       profile,
       facts: allFacts,
