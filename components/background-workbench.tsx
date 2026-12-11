@@ -536,7 +536,7 @@ export function BackgroundWorkbench({
               type="button"
               onClick={handleTrySample}
               disabled={parsingPdf || readingBackground}
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50 sm:min-h-10"
             >
               <Sparkle size={14} weight="bold" aria-hidden="true" />
               <span>Try sample CV</span>
@@ -548,7 +548,7 @@ export function BackgroundWorkbench({
                   setCvText("");
                   setUploadedFileName(null);
                 }}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)]"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] sm:min-h-10"
               >
                 <Trash size={14} weight="bold" aria-hidden="true" />
                 <span>Clear CV</span>
@@ -568,7 +568,7 @@ export function BackgroundWorkbench({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Rohan Kulkarni"
-              className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
 
@@ -582,7 +582,7 @@ export function BackgroundWorkbench({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
         </div>
@@ -620,27 +620,30 @@ export function BackgroundWorkbench({
               PDF up to 4 MB. Text is extracted in memory — your PDF file is never stored.
             </p>
           </div>
-          <label
-            htmlFor="cv-pdf-upload"
-            className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold"
+          <button
+            type="button"
+            disabled={parsingPdf}
+            onClick={() => fileInputRef.current?.click()}
+            className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:py-2"
           >
             <UploadSimple size={14} weight="bold" aria-hidden="true" />
             <span>{parsingPdf ? "Extracting..." : "Select PDF"}</span>
-            <input
-              ref={fileInputRef}
-              id="cv-pdf-upload"
-              type="file"
-              accept=".pdf,application/pdf"
-              disabled={parsingPdf}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  void handlePdfFile(file);
-                }
-              }}
-              className="sr-only"
-            />
-          </label>
+          </button>
+          <input
+            ref={fileInputRef}
+            id="cv-pdf-upload"
+            type="file"
+            accept=".pdf,application/pdf"
+            disabled={parsingPdf}
+            aria-label="Upload PDF resume"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                void handlePdfFile(file);
+              }
+            }}
+            className="hidden text-base"
+          />
         </div>
 
         <div className="space-y-2">
@@ -653,7 +656,7 @@ export function BackgroundWorkbench({
             value={cvText}
             onChange={(e) => setCvText(e.target.value)}
             placeholder="Paste your resume or CV text here (education, internships, projects, skills, interests)..."
-            className="clay-inset clay-focus w-full resize-y px-4 py-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
+            className="clay-inset clay-focus w-full resize-y px-4 py-3 font-mono text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
           />
         </div>
       </section>
@@ -685,7 +688,7 @@ export function BackgroundWorkbench({
                 setAnswers((prev) => ({ ...prev, hometown: e.target.value }))
               }
               placeholder="e.g. Jaipur, Pune, Kochi"
-              className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
 
@@ -701,7 +704,7 @@ export function BackgroundWorkbench({
                 setAnswers((prev) => ({ ...prev, collegeCity: e.target.value }))
               }
               placeholder="e.g. Mumbai, Chennai, Pilani"
-              className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
 
@@ -717,7 +720,7 @@ export function BackgroundWorkbench({
                 setAnswers((prev) => ({ ...prev, activities: e.target.value }))
               }
               placeholder="e.g. Open-source CLI tools, college robotics club, writing tech teardowns"
-              className="clay-inset clay-focus w-full resize-y px-4 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-inset clay-focus w-full resize-y px-4 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
 
@@ -733,7 +736,7 @@ export function BackgroundWorkbench({
                 setAnswers((prev) => ({ ...prev, interests: e.target.value }))
               }
               placeholder="e.g. UPI infrastructure, developer tools and marathon running"
-              className="clay-inset clay-focus w-full resize-y px-4 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-inset clay-focus w-full resize-y px-4 py-2.5 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
             <p className="text-[11px] text-[var(--text-muted)]">
               Separate items with commas, new lines, or &ldquo;and&rdquo;.
@@ -754,7 +757,7 @@ export function BackgroundWorkbench({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => toggleSector(sector)}
-                  className={`clay-focus cursor-pointer px-4 py-2 text-xs font-semibold ${
+                  className={`clay-focus min-h-10 cursor-pointer px-4 py-2 text-xs font-semibold ${
                     selected
                       ? "clay-chip-sage"
                       : "clay-pill text-[var(--text-secondary)]"
@@ -775,7 +778,7 @@ export function BackgroundWorkbench({
             type="button"
             onClick={() => void handleReadBackground()}
             disabled={readingBackground || parsingPdf}
-            className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             <MagnifyingGlass size={16} weight="bold" aria-hidden="true" />
             <span>
@@ -848,7 +851,7 @@ export function BackgroundWorkbench({
             id="add-fact-kind"
             value={newFactKind}
             onChange={(e) => setNewFactKind(e.target.value as FactKind)}
-            className="clay-inset clay-focus px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] sm:w-44"
+            className="clay-inset clay-focus min-h-11 px-3.5 py-2 text-base font-semibold text-[var(--text-primary)] sm:min-h-10 sm:w-44 sm:text-xs"
           >
             {FACT_KINDS.map((kind) => (
               <option key={kind} value={kind}>
@@ -866,13 +869,13 @@ export function BackgroundWorkbench({
             value={newFactValue}
             onChange={(e) => setNewFactValue(e.target.value)}
             placeholder="Add a fact manually (e.g. IIT Madras, Rust, Payments)..."
-            className="clay-inset clay-focus flex-1 px-4 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus min-h-11 flex-1 px-4 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:min-h-10 sm:text-sm"
           />
 
           <button
             type="submit"
             disabled={mutatingFact || savingProfile}
-            className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50"
+            className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50 sm:min-h-10"
           >
             <Plus size={14} weight="bold" aria-hidden="true" />
             <span>Add fact</span>
@@ -899,7 +902,7 @@ export function BackgroundWorkbench({
               type="button"
               onClick={() => void handleSaveProfile()}
               disabled={savingProfile || parsingPdf || readingBackground}
-              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="clay-btn-primary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
               <FloppyDisk size={16} weight="bold" aria-hidden="true" />
               <span>{savingProfile ? "Saving..." : "Save background"}</span>
@@ -908,7 +911,7 @@ export function BackgroundWorkbench({
             {hasSavedProfile ? (
               <Link
                 href="/people"
-                className="clay-chip-sage clay-focus inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
+                className="clay-chip-sage clay-focus inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold"
               >
                 <span>See who to contact</span>
                 <ArrowRight size={16} weight="bold" aria-hidden="true" />

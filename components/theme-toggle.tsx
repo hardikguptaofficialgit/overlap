@@ -23,24 +23,24 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="clay-btn-secondary clay-focus inline-flex h-10 items-center gap-2 px-3.5 text-sm font-medium cursor-pointer"
+      className="clay-btn-secondary clay-focus inline-flex h-10 min-w-10 items-center justify-center gap-2 px-2.5 lg:px-3.5 text-sm font-medium cursor-pointer"
     >
       {mounted ? (
         isDark ? (
           <>
             <Sun size={18} weight="duotone" aria-hidden="true" />
-            <span className="hidden sm:inline">Light</span>
+            <span className="hidden lg:inline">Light</span>
           </>
         ) : (
           <>
             <Moon size={18} weight="duotone" aria-hidden="true" />
-            <span className="hidden sm:inline">Dark</span>
+            <span className="hidden lg:inline">Dark</span>
           </>
         )
       ) : (
         <>
           <Moon size={18} weight="duotone" aria-hidden="true" />
-          <span className="hidden sm:inline">Theme</span>
+          <span className="hidden lg:inline">Theme</span>
         </>
       )}
     </button>

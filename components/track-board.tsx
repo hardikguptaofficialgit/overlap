@@ -236,7 +236,7 @@ export function TrackBoard({
         <div className="pt-2">
           <Link
             href="/matches"
-            className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-2 px-6 py-3 text-sm font-semibold"
           >
             <Intersect size={16} weight="bold" aria-hidden="true" />
             <span>Pick someone from Matches</span>
@@ -503,7 +503,7 @@ export function TrackBoard({
           {!gmailConnected ? (
             <Link
               href="/settings"
-              className="clay-focus font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline"
+              className="clay-focus inline-flex min-h-10 items-center font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline sm:min-h-0"
             >
               Open Settings
             </Link>
@@ -514,7 +514,7 @@ export function TrackBoard({
           {pendingSendsCount > 0 ? (
             <Link
               href="/settings#agent-requests"
-              className="clay-chip-butter clay-focus inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+              className="clay-chip-butter clay-focus inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
             >
               <Robot size={13} weight="bold" aria-hidden="true" />
               <span>
@@ -528,7 +528,7 @@ export function TrackBoard({
             type="button"
             disabled={syncing || !gmailConnected}
             onClick={() => void runReplySync(false)}
-            className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
           >
             <ArrowsClockwise
               size={13}
@@ -571,7 +571,7 @@ export function TrackBoard({
           {notice.href && notice.linkLabel ? (
             <Link
               href={notice.href}
-              className="clay-btn-secondary clay-focus inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold"
+              className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1 px-3 py-1.5 text-[11px] font-semibold sm:min-h-8 sm:py-1"
             >
               <span>{notice.linkLabel}</span>
               <ArrowRight size={12} weight="bold" aria-hidden="true" />
@@ -659,7 +659,7 @@ export function TrackBoard({
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <Link
                               href={`/emails/${card.draftId}`}
-                              className="clay-focus rounded-md text-sm font-semibold hover:underline"
+                              className="clay-focus inline-flex min-h-10 items-center rounded-md text-sm font-semibold hover:underline sm:min-h-0"
                             >
                               {card.personName}
                             </Link>
@@ -726,7 +726,7 @@ export function TrackBoard({
                           card.nextFollowUpTask?.calendarEventId ? (
                             <Link
                               href="/tasks"
-                              className="clay-chip-sage clay-focus inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold hover:underline"
+                              className="clay-chip-sage clay-focus inline-flex min-h-10 items-center gap-1 px-2.5 py-1 text-[11px] font-semibold hover:underline sm:min-h-0 sm:py-0.5"
                             >
                               <CalendarCheck
                                 size={11}
@@ -794,7 +794,7 @@ export function TrackBoard({
                           {latestFollowUpId ? (
                             <Link
                               href={`/emails/${latestFollowUpId}`}
-                              className="clay-pill clay-focus inline-flex items-center gap-1 px-2.5 py-0.5 font-medium text-[var(--text-secondary)] hover:underline"
+                              className="clay-pill clay-focus inline-flex min-h-10 items-center gap-1 px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:underline sm:min-h-0 sm:py-0.5"
                             >
                               <EnvelopeSimple size={11} aria-hidden="true" />
                               <span>Open follow-up</span>
@@ -833,7 +833,7 @@ export function TrackBoard({
                                   ? "Optional note..."
                                   : "One-line reply or follow-up note..."
                               }
-                              className="clay-inset clay-focus min-w-0 flex-1 px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                              className="clay-inset clay-focus min-h-10 min-w-0 flex-1 px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:py-1.5 sm:text-xs"
                             />
                             {noteDraft.trim().length > 0 ? (
                               <button
@@ -842,7 +842,7 @@ export function TrackBoard({
                                 onClick={() =>
                                   void runCardAction(card.draftId, "add_note")
                                 }
-                                className="clay-btn-secondary clay-focus inline-flex shrink-0 cursor-pointer items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                                className="clay-btn-secondary clay-focus inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-2.5 sm:py-1.5"
                                 title="Save note without moving card"
                               >
                                 <NotePencil
@@ -874,7 +874,7 @@ export function TrackBoard({
                                 }))
                               }
                               placeholder="Paste the founder's reply to get a grounded response..."
-                              className="clay-inset clay-focus w-full resize-y px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                              className="clay-inset clay-focus w-full resize-y px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-xs"
                             />
                             <button
                               type="button"
@@ -883,7 +883,7 @@ export function TrackBoard({
                                 !(replyTextsByDraft[card.draftId] ?? "").trim()
                               }
                               onClick={() => void handleSuggestReply(card)}
-                              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                              className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:px-3 sm:py-1.5"
                             >
                               <Sparkle
                                 size={12}
@@ -948,7 +948,7 @@ export function TrackBoard({
                                       replySuggestionsByDraft[card.draftId]!
                                     )
                                   }
-                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold"
+                                  className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold sm:min-h-8 sm:px-2.5 sm:py-1"
                                 >
                                   {copiedReplyDraftId === card.draftId ? (
                                     <Check
@@ -988,7 +988,7 @@ export function TrackBoard({
                                 isPrimaryCard
                                   ? "clay-btn-primary"
                                   : "clay-btn-secondary"
-                              } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+                              } clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5`}
                             >
                               <PaperPlaneTilt
                                 size={13}
@@ -1017,7 +1017,7 @@ export function TrackBoard({
                                   isPrimaryCard
                                     ? "clay-btn-primary"
                                     : "clay-btn-secondary"
-                                } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+                                } clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5`}
                               >
                                 <CheckCircle
                                   size={13}
@@ -1033,7 +1033,7 @@ export function TrackBoard({
                                   disabled={isBusy}
                                   aria-label={`Draft follow-up for ${card.personName}`}
                                   onClick={() => void handleDraftFollowUp(card)}
-                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
                                 >
                                   <Sparkle
                                     size={13}
@@ -1057,7 +1057,7 @@ export function TrackBoard({
                                   onClick={() =>
                                     void handleAddTaskToCalendar(card)
                                   }
-                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
                                 >
                                   <CalendarPlus
                                     size={13}
@@ -1083,7 +1083,7 @@ export function TrackBoard({
                                     "back_to_drafted"
                                   )
                                 }
-                                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-xs font-medium text-[var(--text-secondary)] disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
                               >
                                 <ArrowLeft
                                   size={12}
@@ -1106,7 +1106,7 @@ export function TrackBoard({
                                   "back_to_drafted"
                                 )
                               }
-                              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                              className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
                             >
                               <ArrowUUpLeft
                                 size={13}

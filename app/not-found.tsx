@@ -23,7 +23,7 @@ export default function NotFound() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/"
-            className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
             <ArrowLeft size={16} weight="bold" aria-hidden="true" />
             <span>Go home</span>
@@ -31,7 +31,7 @@ export default function NotFound() {
 
           <Link
             href="/people"
-            className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium"
+            className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm font-medium"
           >
             <span>Browse founders</span>
           </Link>

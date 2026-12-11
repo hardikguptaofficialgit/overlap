@@ -184,7 +184,7 @@ export function WhyFounderBox({ personId, eager = false }: WhyFounderBoxProps) {
           <button
             type="button"
             onClick={() => void handleRetry()}
-            className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold"
+            className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold sm:min-h-0 sm:px-2.5 sm:py-1"
           >
             <ArrowsClockwise size={11} weight="bold" aria-hidden="true" />
             <span>Retry</span>

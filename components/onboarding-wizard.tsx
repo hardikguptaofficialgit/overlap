@@ -188,6 +188,8 @@ export function OnboardingWizard({
 }: OnboardingWizardProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const wizardTopRef = useRef<HTMLDivElement | null>(null);
+  const prevStepRef = useRef<1 | 2 | 3>(1);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState(
@@ -295,6 +297,13 @@ export function OnboardingWizard({
 
   const previewLoading =
     step > 1 && hasPreviewInputs && settledPreviewKey !== previewKey;
+
+  useEffect(() => {
+    if (prevStepRef.current !== step) {
+      prevStepRef.current = step;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [step]);
 
   useEffect(() => {
     if (step === 1 || !hasPreviewInputs) {
@@ -642,13 +651,13 @@ export function OnboardingWizard({
 
       <form
         onSubmit={handleAddFact}
-        className="flex flex-wrap items-center gap-2 border-t border-[var(--border-clay)] pt-3"
+        className="flex flex-col gap-2 border-t border-[var(--border-clay)] pt-3 sm:flex-row sm:flex-wrap sm:items-center"
       >
         <select
           aria-label="Fact category"
           value={newFactKind}
           onChange={(e) => setNewFactKind(e.target.value as FactKind)}
-          className="clay-pill clay-focus px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+          className="clay-pill clay-focus min-h-11 w-full px-3.5 py-2 text-base font-medium text-[var(--text-primary)] sm:min-h-10 sm:w-auto sm:text-xs"
         >
           {WIZARD_FACT_GROUPS.map((group) => (
             <option key={group.kind} value={group.kind}>
@@ -662,13 +671,13 @@ export function OnboardingWizard({
           value={newFactValue}
           onChange={(e) => setNewFactValue(e.target.value)}
           placeholder="add college, company, skill, city..."
-          className="clay-pill clay-focus min-w-[150px] flex-1 px-3 py-1.5 text-xs text-[var(--text-primary)]"
+          className="clay-pill clay-focus min-h-11 min-w-0 w-full flex-1 px-3.5 py-2 text-base text-[var(--text-primary)] sm:min-h-10 sm:w-auto sm:text-xs"
         />
         <button
           type="submit"
-          className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3.5 py-1.5 text-xs font-semibold"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold sm:min-h-10 sm:w-auto"
         >
-          <Plus size={12} weight="bold" aria-hidden="true" />
+          <Plus size={13} weight="bold" aria-hidden="true" />
           <span>add</span>
         </button>
       </form>
@@ -678,7 +687,7 @@ export function OnboardingWizard({
   const livePreviewCard = (
     <aside
       aria-label="Live founder match preview"
-      className="clay-card space-y-4 p-5"
+      className="clay-card min-w-0 space-y-4 p-4 sm:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -770,7 +779,10 @@ export function OnboardingWizard({
   const progressPercent = Math.round((step / 3) * 100);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div
+      ref={wizardTopRef}
+      className="mx-auto max-w-4xl space-y-6 scroll-mt-32 md:scroll-mt-24"
+    >
       {/* Greeting + Step Progress Bar */}
       <div className="mx-auto max-w-2xl space-y-3">
         {firstName ? (
@@ -867,7 +879,7 @@ export function OnboardingWizard({
                 type="button"
                 onClick={handleUseSampleCv}
                 disabled={parsingPdf || extracting}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold lowercase disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold lowercase disabled:opacity-50 sm:min-h-10"
               >
                 <Sparkle size={14} weight="bold" aria-hidden="true" />
                 <span>use a sample cv</span>
@@ -882,7 +894,7 @@ export function OnboardingWizard({
                     setExtractEngine(null);
                   }}
                   aria-label="Clear CV text"
-                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]"
+                  className="clay-btn-secondary clay-focus inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] sm:min-h-10 sm:min-w-10"
                 >
                   <Trash size={14} weight="bold" aria-hidden="true" />
                 </button>
@@ -906,7 +918,7 @@ export function OnboardingWizard({
                 setName(e.target.value);
               }}
               placeholder="e.g. Rohan Kulkarni"
-              className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
 
@@ -936,25 +948,28 @@ export function OnboardingWizard({
                   ? `loaded ${uploadedFileName}`
                   : "drop a pdf resume here or pick a file"}
             </p>
-            <label
-              htmlFor="wizard-pdf-upload"
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold lowercase"
+            <button
+              type="button"
+              disabled={parsingPdf}
+              onClick={() => fileInputRef.current?.click()}
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold lowercase disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
             >
               <UploadSimple size={14} weight="bold" aria-hidden="true" />
               <span>{parsingPdf ? "reading..." : "select pdf"}</span>
-              <input
-                ref={fileInputRef}
-                id="wizard-pdf-upload"
-                type="file"
-                accept=".pdf,application/pdf"
-                disabled={parsingPdf}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handlePdfFile(file);
-                }}
-                className="sr-only"
-              />
-            </label>
+            </button>
+            <input
+              ref={fileInputRef}
+              id="wizard-pdf-upload"
+              type="file"
+              accept=".pdf,application/pdf"
+              disabled={parsingPdf}
+              aria-label="Upload PDF resume"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handlePdfFile(file);
+              }}
+              className="hidden text-base"
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -970,18 +985,18 @@ export function OnboardingWizard({
               value={cvText}
               onChange={(e) => setCvText(e.target.value)}
               placeholder="paste your resume, linkedin summary, or background notes..."
-              className="clay-inset clay-focus w-full resize-y px-4 py-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
+              className="clay-inset clay-focus w-full resize-y px-4 py-3 font-mono text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
             <button
               type="button"
               onClick={() => {
                 setErrorMessage(null);
                 setStep(2);
               }}
-              className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2.5 text-xs font-semibold lowercase text-[var(--text-secondary)]"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 w-full cursor-pointer items-center justify-center px-4 py-2.5 text-xs font-semibold lowercase text-[var(--text-secondary)] sm:min-h-10 sm:w-auto"
             >
               skip
             </button>
@@ -989,7 +1004,7 @@ export function OnboardingWizard({
               type="button"
               disabled={parsingPdf || extracting}
               onClick={() => void handleStep1Continue()}
-              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-2.5 text-sm font-semibold lowercase disabled:opacity-50"
+              className="clay-btn-primary clay-focus inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold lowercase disabled:opacity-50 sm:w-auto"
             >
               <span>{extracting ? "extracting..." : "continue"}</span>
               <ArrowRight size={15} weight="bold" aria-hidden="true" />
@@ -1000,7 +1015,7 @@ export function OnboardingWizard({
 
       {step === 2 ? (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="clay-card space-y-6 p-5 sm:p-7">
+          <section className="clay-card min-w-0 space-y-6 p-5 sm:p-7">
             {factsEditorBlock}
 
             <div className="space-y-5 border-t border-[var(--border-clay)] pt-5">
@@ -1027,7 +1042,7 @@ export function OnboardingWizard({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleArrayValue(setTargetRoles, role)}
-                        className={`clay-focus cursor-pointer px-3.5 py-1.5 text-xs font-semibold lowercase ${
+                        className={`clay-focus inline-flex min-h-11 cursor-pointer items-center justify-center px-3.5 py-2 text-xs font-semibold lowercase sm:min-h-10 ${
                           selected
                             ? "clay-chip-lilac"
                             : "clay-pill text-[var(--text-secondary)]"
@@ -1054,7 +1069,7 @@ export function OnboardingWizard({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleArrayValue(setTargetSectors, sector)}
-                        className={`clay-focus cursor-pointer px-3.5 py-1.5 text-xs font-semibold ${
+                        className={`clay-focus inline-flex min-h-11 cursor-pointer items-center justify-center px-3.5 py-2 text-xs font-semibold sm:min-h-10 ${
                           selected
                             ? "clay-chip-sage"
                             : "clay-pill text-[var(--text-secondary)]"
@@ -1085,7 +1100,7 @@ export function OnboardingWizard({
                             prev === opt.id ? "" : opt.id
                           )
                         }
-                        className={`clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold lowercase ${
+                        className={`clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold lowercase sm:min-h-10 ${
                           selected
                             ? "clay-chip-sky"
                             : "clay-pill text-[var(--text-secondary)]"
@@ -1117,7 +1132,7 @@ export function OnboardingWizard({
                         onClick={() =>
                           setWorkMode((prev) => (prev === city ? "" : city))
                         }
-                        className={`clay-focus cursor-pointer px-3.5 py-1.5 text-xs font-semibold ${
+                        className={`clay-focus inline-flex min-h-11 cursor-pointer items-center justify-center px-3.5 py-2 text-xs font-semibold sm:min-h-10 ${
                           selected
                             ? "clay-chip-butter"
                             : "clay-pill text-[var(--text-secondary)]"
@@ -1135,7 +1150,7 @@ export function OnboardingWizard({
                   value={cityInput}
                   onChange={(e) => setCityInput(e.target.value)}
                   placeholder="or type hometown / college city (e.g. Jaipur, Pilani)"
-                  className="clay-inset clay-focus w-full px-3.5 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                  className="clay-inset clay-focus min-h-11 w-full px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
                 />
               </div>
 
@@ -1153,7 +1168,7 @@ export function OnboardingWizard({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setPreferredTone(opt.id)}
-                        className={`clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold lowercase ${
+                        className={`clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold lowercase sm:min-h-10 ${
                           selected
                             ? "clay-chip-peach"
                             : "clay-pill text-[var(--text-secondary)]"
@@ -1183,17 +1198,17 @@ export function OnboardingWizard({
                   value={activities}
                   onChange={(e) => setActivities(e.target.value)}
                   placeholder="e.g. open-source cli tools, marathon running"
-                  className="clay-inset clay-focus w-full px-3.5 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                  className="clay-inset clay-focus min-h-11 w-full px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex w-full items-center gap-2 sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold lowercase"
+                  className="clay-btn-secondary clay-focus inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold lowercase sm:min-h-10 sm:flex-initial"
                 >
                   <ArrowLeft size={14} weight="bold" aria-hidden="true" />
                   <span>back</span>
@@ -1201,7 +1216,7 @@ export function OnboardingWizard({
                 <button
                   type="button"
                   onClick={handleStep2Skip}
-                  className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2.5 text-xs font-semibold lowercase text-[var(--text-secondary)]"
+                  className="clay-btn-secondary clay-focus inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center px-4 py-2.5 text-xs font-semibold lowercase text-[var(--text-secondary)] sm:min-h-10 sm:flex-initial"
                 >
                   skip
                 </button>
@@ -1210,7 +1225,7 @@ export function OnboardingWizard({
               <button
                 type="button"
                 onClick={handleStep2Continue}
-                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-2.5 text-sm font-semibold lowercase"
+                className="clay-btn-primary clay-focus inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold lowercase sm:w-auto"
               >
                 <span>continue</span>
                 <ArrowRight size={15} weight="bold" aria-hidden="true" />
@@ -1218,13 +1233,13 @@ export function OnboardingWizard({
             </div>
           </section>
 
-          <div className="lg:sticky lg:top-24">{livePreviewCard}</div>
+          <div className="min-w-0 lg:sticky lg:top-24">{livePreviewCard}</div>
         </div>
       ) : null}
 
       {step === 3 ? (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="clay-card space-y-6 p-5 sm:p-7">
+          <section className="clay-card min-w-0 space-y-6 p-5 sm:p-7">
             <div className="space-y-1">
               <h2 className="text-xl font-semibold tracking-tight lowercase">
                 confirm and see your matches
@@ -1281,12 +1296,12 @@ export function OnboardingWizard({
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => setStep(2)}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold lowercase disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold lowercase disabled:opacity-50 sm:min-h-10 sm:w-auto"
               >
                 <ArrowLeft size={14} weight="bold" aria-hidden="true" />
                 <span>back</span>
@@ -1296,7 +1311,7 @@ export function OnboardingWizard({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleFinish()}
-                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-6 py-3 text-sm font-semibold lowercase disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-primary clay-focus inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-6 py-3 text-sm font-semibold lowercase disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 <span>{saving ? "saving matches..." : "show my matches"}</span>
                 <ArrowRight size={16} weight="bold" aria-hidden="true" />
@@ -1304,7 +1319,7 @@ export function OnboardingWizard({
             </div>
           </section>
 
-          <div className="lg:sticky lg:top-24">{livePreviewCard}</div>
+          <div className="min-w-0 lg:sticky lg:top-24">{livePreviewCard}</div>
         </div>
       ) : null}
     </div>

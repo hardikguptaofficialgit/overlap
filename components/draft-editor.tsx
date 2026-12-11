@@ -869,7 +869,7 @@ export function DraftEditor({
                     aria-pressed={selected}
                     title={option.hint}
                     onClick={() => void runGenerate(option.id, 0)}
-                    className={`clay-focus cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`clay-focus min-h-10 cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:px-3 sm:py-1.5 ${
                       selected
                         ? "clay-chip-lilac"
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -885,7 +885,7 @@ export function DraftEditor({
               type="button"
               disabled={generating}
               onClick={() => void runGenerate(tone, seed + 1)}
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
             >
               <ArrowsClockwise
                 size={14}
@@ -910,7 +910,7 @@ export function DraftEditor({
               }
               className={`${
                 factCheck.allBacked ? "clay-chip-sage" : "clay-chip-peach"
-              } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold`}
+              } clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold sm:min-h-9 sm:py-1.5`}
             >
               {factCheck.allBacked ? (
                 <CheckCircle size={14} weight="bold" aria-hidden="true" />
@@ -932,7 +932,7 @@ export function DraftEditor({
                 activeDrawer === "changes"
                   ? "clay-chip-sky"
                   : "clay-btn-secondary"
-              } clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold`}
+              } clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold sm:min-h-9 sm:py-1.5`}
             >
               <GitDiff size={14} weight="bold" aria-hidden="true" />
               <span>Changes</span>
@@ -976,7 +976,7 @@ export function DraftEditor({
             {sentNoticeBoardLink ? (
               <Link
                 href="/track"
-                className="clay-btn-secondary clay-focus inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold"
+                className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1 px-3 py-1.5 text-[11px] font-semibold sm:min-h-8 sm:py-1"
               >
                 <span>View on Board</span>
                 <ArrowRight size={12} weight="bold" aria-hidden="true" />
@@ -1013,7 +1013,7 @@ export function DraftEditor({
             value={toEmail}
             onChange={(e) => setToEmail(e.target.value)}
             placeholder="Pick a pattern guess above or paste recipient email..."
-            className="clay-inset clay-focus w-full px-4 py-2.5 font-mono text-sm text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 font-mono text-base text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] sm:text-sm"
           />
           {dncMatch ? (
             <p className="clay-chip-peach inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">
@@ -1038,7 +1038,7 @@ export function DraftEditor({
               type="button"
               disabled={suggestingSubjects || generating}
               onClick={() => void handleSuggestSubjects()}
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:px-3 sm:py-1"
             >
               <Sparkle size={12} weight="bold" aria-hidden="true" />
               <span>
@@ -1052,7 +1052,7 @@ export function DraftEditor({
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Short, specific subject line..."
-            className="clay-inset clay-focus w-full px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 text-base font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
           />
           {subjectSuggestions.length > 0 ? (
             <div className="clay-card-soft space-y-2 p-3">
@@ -1081,7 +1081,7 @@ export function DraftEditor({
                       }}
                       className={`${
                         isActive ? "clay-chip-lilac" : "clay-pill"
-                      } clay-focus cursor-pointer px-3 py-1.5 text-left text-xs font-medium text-[var(--text-primary)]`}
+                      } clay-focus min-h-10 cursor-pointer px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] sm:min-h-8 sm:py-1.5`}
                     >
                       {option}
                     </button>
@@ -1105,7 +1105,7 @@ export function DraftEditor({
               type="button"
               aria-expanded={previewVisible}
               onClick={() => setShowPreview((prev) => !prev)}
-              className="clay-focus inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:min-h-8 sm:px-2.5 sm:py-1"
             >
               <Eye size={13} weight="bold" aria-hidden="true" />
               <span>{previewVisible ? "Hide check preview" : "Preview"}</span>
@@ -1117,7 +1117,7 @@ export function DraftEditor({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Write a concise cold note referencing your grounded overlap..."
-            className="clay-inset clay-focus w-full resize-y px-4 py-3 text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus w-full resize-y px-4 py-3 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
           />
         </div>
 
@@ -1178,7 +1178,7 @@ export function DraftEditor({
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
               >
                 {copied ? (
                   <Check size={14} weight="bold" aria-hidden="true" />
@@ -1190,7 +1190,7 @@ export function DraftEditor({
 
               <a
                 href={mailtoHref}
-                className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
               >
                 <EnvelopeOpen size={14} weight="bold" aria-hidden="true" />
                 <span>Open in mail app</span>
@@ -1201,7 +1201,7 @@ export function DraftEditor({
               <button
                 type="submit"
                 disabled={saving || generating || sending || sendingGmail}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FloppyDisk size={14} weight="bold" aria-hidden="true" />
                 <span>{saving ? "Saving..." : "Save"}</span>
@@ -1212,7 +1212,7 @@ export function DraftEditor({
                 disabled={sendDisabled}
                 aria-describedby="send-test-reason"
                 onClick={() => void handleSendTest()}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <EnvelopeSimple size={14} weight="bold" aria-hidden="true" />
                 <span>
@@ -1232,7 +1232,7 @@ export function DraftEditor({
                 }
                 aria-describedby="send-gmail-reason"
                 onClick={handleOpenGmailConfirm}
-                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-primary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
                 <span>
@@ -1259,29 +1259,30 @@ export function DraftEditor({
                 </span>
                 <Link
                   href="/track"
-                  className="clay-focus font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline"
+                  className="clay-focus inline-flex min-h-10 items-center font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline sm:min-h-0"
                 >
                   View on Board
                 </Link>
               </span>
-            ) : gmailBlockReason ? (
+            ) : null}
+            {!alreadySent && gmailBlockReason ? (
               <span className="inline-flex flex-wrap items-center gap-2">
                 <span>{gmailBlockReason}</span>
                 {!gmailStatus.connected && gmailStatus.googleConfigured ? (
                   <a
                     href="/api/integrations/google/connect?feature=gmail"
-                    className="clay-focus font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline"
+                    className="clay-focus inline-flex min-h-10 items-center font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline sm:min-h-0"
                   >
                     Connect Gmail
                   </a>
                 ) : null}
               </span>
-            ) : (
+            ) : !alreadySent ? (
               <span>
                 Sends from {gmailStatus.googleEmail} · {sendsLeftToday} of{" "}
                 {gmailStatus.dailyCap} sends left today
               </span>
-            )}
+            ) : null}
             <span id="send-test-reason">
               {!isEmailConfigured
                 ? "Resend test-send not set up."
@@ -1312,7 +1313,7 @@ export function DraftEditor({
               type="button"
               onClick={() => setActiveDrawer(null)}
               aria-label="Close fact-check drawer"
-              className="clay-btn-secondary clay-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center"
+              className="clay-btn-secondary clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center sm:h-8 sm:w-8"
             >
               <X size={14} weight="bold" aria-hidden="true" />
             </button>
@@ -1381,7 +1382,7 @@ export function DraftEditor({
                           );
                           setRewritePreview(null);
                         }}
-                        className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold"
+                        className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold sm:min-h-7 sm:px-2.5 sm:py-0.5"
                       >
                         <PencilSimple
                           size={11}
@@ -1400,7 +1401,7 @@ export function DraftEditor({
                         );
                         setRewritePreview(null);
                       }}
-                      className={`clay-focus block w-full rounded-md text-left leading-relaxed text-[var(--text-primary)] ${
+                      className={`clay-focus block min-h-10 w-full rounded-md py-1 text-left leading-relaxed text-[var(--text-primary)] sm:min-h-0 sm:py-0 ${
                         item.status === "unsupported"
                           ? "underline decoration-2 underline-offset-4"
                           : ""
@@ -1424,7 +1425,7 @@ export function DraftEditor({
                                 activePreview?.mode === m.id
                                   ? "clay-chip-lilac"
                                   : "clay-btn-secondary"
-                              } clay-focus cursor-pointer px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+                              } clay-focus min-h-10 cursor-pointer px-3 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:px-2.5 sm:py-1`}
                             >
                               {rewritingMode === m.id
                                 ? "Rewriting..."
@@ -1471,7 +1472,7 @@ export function DraftEditor({
                               <button
                                 type="button"
                                 onClick={handleApplyRewrite}
-                                className="clay-chip-sage clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1 text-[11px] font-semibold"
+                                className="clay-chip-sage clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold sm:min-h-8 sm:py-1"
                               >
                                 <Check
                                   size={11}
@@ -1483,7 +1484,7 @@ export function DraftEditor({
                               <button
                                 type="button"
                                 onClick={() => setRewritePreview(null)}
-                                className="clay-btn-secondary clay-focus cursor-pointer px-2.5 py-1 text-[11px] font-medium"
+                                className="clay-btn-secondary clay-focus min-h-10 cursor-pointer px-3 py-1.5 text-[11px] font-medium sm:min-h-8 sm:px-2.5 sm:py-1"
                               >
                                 Discard
                               </button>
@@ -1540,7 +1541,7 @@ export function DraftEditor({
               type="button"
               onClick={() => setActiveDrawer(null)}
               aria-label="Close changes drawer"
-              className="clay-btn-secondary clay-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center"
+              className="clay-btn-secondary clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center sm:h-8 sm:w-8"
             >
               <X size={14} weight="bold" aria-hidden="true" />
             </button>
@@ -1622,10 +1623,10 @@ export function DraftEditor({
             role="dialog"
             aria-modal="true"
             aria-labelledby="gmail-confirm-title"
-            className="clay-card max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto p-6"
+            className="clay-card max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto p-5 sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <h2
                   id="gmail-confirm-title"
                   className="text-lg font-semibold tracking-tight"
@@ -1641,7 +1642,7 @@ export function DraftEditor({
                 disabled={sendingGmail}
                 aria-label="Close send dialog"
                 onClick={() => setGmailDialogOpen(false)}
-                className="clay-btn-secondary clay-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center disabled:opacity-50 sm:h-8 sm:w-8"
               >
                 <X size={14} weight="bold" aria-hidden="true" />
               </button>
@@ -1660,13 +1661,13 @@ export function DraftEditor({
             <div className="clay-inset space-y-2.5 p-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[var(--text-muted)]">From</span>
-                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                <span className="break-all font-mono font-semibold text-[var(--text-primary)]">
                   {gmailStatus.googleEmail ?? "Not connected"}
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[var(--text-muted)]">To</span>
-                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                <span className="break-all font-mono font-semibold text-[var(--text-primary)]">
                   {trimmedTo || "(missing email)"}
                 </span>
               </div>
@@ -1734,7 +1735,7 @@ export function DraftEditor({
                 {!gmailStatus.connected && gmailStatus.googleConfigured ? (
                   <a
                     href="/api/integrations/google/connect?feature=gmail"
-                    className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
+                    className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
                   >
                     <PlugsConnected
                       size={13}
@@ -1748,7 +1749,7 @@ export function DraftEditor({
                 ) : !gmailStatus.connected ? (
                   <Link
                     href="/settings"
-                    className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
+                    className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
                   >
                     <span>Open Settings</span>
                   </Link>
@@ -1761,7 +1762,7 @@ export function DraftEditor({
                 type="button"
                 disabled={sendingGmail}
                 onClick={() => setGmailDialogOpen(false)}
-                className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2 text-xs font-semibold disabled:opacity-50"
+                className="clay-btn-secondary clay-focus min-h-11 cursor-pointer px-4 py-2 text-xs font-semibold disabled:opacity-50 sm:min-h-10"
               >
                 Cancel
               </button>
@@ -1769,7 +1770,7 @@ export function DraftEditor({
                 type="button"
                 disabled={sendingGmail || Boolean(gmailBlockReason)}
                 onClick={() => void handleConfirmGmailSend()}
-                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-primary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
               >
                 <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" />
                 <span>{sendingGmail ? "Sending..." : "Send now"}</span>

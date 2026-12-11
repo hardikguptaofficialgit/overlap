@@ -125,7 +125,7 @@ async function CompanyDetailContent({
             href={company.website}
             target="_blank"
             rel="noopener noreferrer"
-            className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
             <span>Visit website</span>
             <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
@@ -149,15 +149,15 @@ async function CompanyDetailContent({
             href={company.source}
             target="_blank"
             rel="noopener noreferrer"
-            className="clay-focus inline-flex items-center gap-1 font-mono hover:underline"
+            className="clay-focus inline-flex min-h-10 items-center gap-1 break-all font-mono hover:underline sm:min-h-0"
           >
-            <LinkSimple size={13} aria-hidden="true" />
+            <LinkSimple size={13} aria-hidden="true" className="shrink-0" />
             <span>{company.source}</span>
           </a>
         </div>
 
         <details className="clay-card-soft px-4 py-3 text-xs text-[var(--text-secondary)]">
-          <summary className="clay-focus flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-[var(--text-primary)]">
+          <summary className="clay-focus flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 font-medium text-[var(--text-primary)] sm:min-h-0">
             <span className="inline-flex items-center gap-1.5">
               <LinkSimple size={13} aria-hidden="true" />
               <span>Sources ({company.sources.length})</span>
@@ -173,7 +173,7 @@ async function CompanyDetailContent({
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="clay-focus inline-flex items-center gap-1 break-all font-mono hover:underline"
+                  className="clay-focus inline-flex min-h-10 items-center gap-1 break-all font-mono hover:underline sm:min-h-0"
                 >
                   <span>{url}</span>
                   <ArrowUpRight size={12} weight="bold" aria-hidden="true" />
@@ -252,7 +252,7 @@ export default function CompanyDetailPage({
     <div className="space-y-6">
       <Link
         href="/companies"
-        className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+        className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
       >
         <ArrowLeft size={14} weight="bold" aria-hidden="true" />
         <span>Back to Companies</span>

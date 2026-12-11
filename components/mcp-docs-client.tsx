@@ -12,10 +12,12 @@ function CopySnippetBlock({
   id,
   label,
   code,
+  wrap = false,
 }: {
   id: string;
   label: string;
   code: string;
+  wrap?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -30,9 +32,9 @@ function CopySnippetBlock({
   }
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--text-primary)]">
+    <div className="min-w-0 space-y-1.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 break-words text-xs font-semibold text-[var(--text-primary)]">
           {label}
         </span>
         <button
@@ -40,23 +42,25 @@ function CopySnippetBlock({
           onClick={() => void handleCopy()}
           aria-label={`Copy ${label}`}
           data-copy-target={id}
-          className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-[11px] font-semibold"
+          className="clay-btn-secondary clay-focus inline-flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
         >
           {copied ? (
             <>
-              <Check size={12} weight="bold" aria-hidden="true" />
+              <Check size={13} weight="bold" aria-hidden="true" />
               <span>Copied</span>
             </>
           ) : (
             <>
-              <Copy size={12} weight="bold" aria-hidden="true" />
+              <Copy size={13} weight="bold" aria-hidden="true" />
               <span>Copy</span>
             </>
           )}
         </button>
       </div>
-      <pre className="clay-inset overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
-        <code>{code}</code>
+      <pre className="clay-inset max-w-full overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+        <code className={wrap ? "break-all whitespace-pre-wrap" : ""}>
+          {code}
+        </code>
       </pre>
     </div>
   );
@@ -225,7 +229,12 @@ export function McpDocsClient({ initialOrigin }: McpDocsClientProps) {
           </div>
         </div>
 
-        <CopySnippetBlock id="server-url" label="MCP Server URL" code={mcpUrl} />
+        <CopySnippetBlock
+          id="server-url"
+          label="MCP Server URL"
+          code={mcpUrl}
+          wrap
+        />
 
         <div className="clay-inset space-y-2 p-4 text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
@@ -237,7 +246,7 @@ export function McpDocsClient({ initialOrigin }: McpDocsClientProps) {
               Sign in and open{" "}
               <Link
                 href="/settings"
-                className="clay-focus font-semibold text-[var(--text-primary)] underline underline-offset-4"
+                className="clay-focus inline-flex min-h-10 items-center font-semibold text-[var(--text-primary)] underline underline-offset-4"
               >
                 Settings &gt; AI agents (MCP)
               </Link>
@@ -276,18 +285,18 @@ export function McpDocsClient({ initialOrigin }: McpDocsClientProps) {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           {clients.map((client) => (
             <div
               key={client.id}
-              className="clay-card-soft flex flex-col gap-3 p-5"
+              className="clay-card-soft min-w-0 flex flex-col gap-3 p-4 sm:p-5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                     {client.name}
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
+                  <p className="break-words text-xs text-[var(--text-muted)]">
                     {client.subtitle}
                   </p>
                 </div>

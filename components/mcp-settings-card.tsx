@@ -410,7 +410,7 @@ export function McpSettingsCard({
 
         <Link
           href="/docs/mcp"
-          className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
         >
           <BookOpen size={14} weight="bold" aria-hidden="true" />
           <span>MCP setup docs</span>
@@ -427,7 +427,7 @@ export function McpSettingsCard({
           <label
             className={`${
               agentMode === "ask" ? "clay-card-soft" : "clay-pill rounded-2xl!"
-            } flex cursor-pointer items-start gap-3 p-3.5 text-xs`}
+            } relative flex min-h-11 cursor-pointer items-start gap-3 p-3.5 text-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--text-primary)]`}
           >
             <input
               type="radio"
@@ -436,8 +436,18 @@ export function McpSettingsCard({
               checked={agentMode === "ask"}
               disabled={savingMode}
               onChange={() => void handleAgentModeChange("ask")}
-              className="mt-0.5 accent-[var(--text-primary)]"
+              className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[var(--text-primary)] ${
+                agentMode === "ask" ? "bg-[var(--text-primary)]" : "bg-transparent"
+              }`}
+            >
+              {agentMode === "ask" ? (
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--bg-page)]" />
+              ) : null}
+            </span>
             <div className="space-y-1">
               <span className="block font-semibold text-[var(--text-primary)]">
                 Ask me before each send (default)
@@ -452,7 +462,7 @@ export function McpSettingsCard({
           <label
             className={`${
               agentMode === "auto" ? "clay-card-soft" : "clay-pill rounded-2xl!"
-            } flex cursor-pointer items-start gap-3 p-3.5 text-xs`}
+            } relative flex min-h-11 cursor-pointer items-start gap-3 p-3.5 text-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--text-primary)]`}
           >
             <input
               type="radio"
@@ -461,8 +471,18 @@ export function McpSettingsCard({
               checked={agentMode === "auto"}
               disabled={savingMode}
               onChange={() => void handleAgentModeChange("auto")}
-              className="mt-0.5 accent-[var(--text-primary)]"
+              className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[var(--text-primary)] ${
+                agentMode === "auto" ? "bg-[var(--text-primary)]" : "bg-transparent"
+              }`}
+            >
+              {agentMode === "auto" ? (
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--bg-page)]" />
+              ) : null}
+            </span>
             <div className="space-y-1">
               <span className="block font-semibold text-[var(--text-primary)]">
                 Auto-send within daily cap
@@ -518,7 +538,7 @@ export function McpSettingsCard({
               type="button"
               onClick={() => setRevealedToken(null)}
               aria-label="Close token modal"
-              className="clay-btn-secondary clay-focus inline-flex h-8 w-8 items-center justify-center p-0"
+              className="clay-btn-secondary clay-focus inline-flex h-10 w-10 items-center justify-center p-0 sm:h-8 sm:w-8"
             >
               <X size={14} weight="bold" aria-hidden="true" />
             </button>
@@ -531,7 +551,7 @@ export function McpSettingsCard({
             <button
               type="button"
               onClick={() => void handleCopyRawToken()}
-              className="clay-btn-primary clay-focus inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold"
+              className="clay-btn-primary clay-focus inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10"
             >
               {copiedToken ? (
                 <>
@@ -570,7 +590,7 @@ export function McpSettingsCard({
               placeholder="Token name (e.g. Claude Code, Antigravity)"
               aria-label="Token name"
               maxLength={80}
-              className="clay-card-soft clay-focus min-w-0 flex-1 rounded-xl! px-3.5 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="clay-card-soft clay-focus min-h-11 min-w-0 flex-1 rounded-xl! px-3.5 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:min-h-10 sm:text-xs"
             />
             <select
               value={expiresInDays}
@@ -578,7 +598,7 @@ export function McpSettingsCard({
                 setExpiresInDays(e.target.value as "30" | "90" | "never")
               }
               aria-label="Token expiration"
-              className="clay-card-soft clay-focus rounded-xl! px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
+              className="clay-card-soft clay-focus min-h-11 rounded-xl! px-3 py-2 text-base font-medium text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
             >
               <option value="30">Expires in 30 days</option>
               <option value="90">Expires in 90 days</option>
@@ -592,7 +612,7 @@ export function McpSettingsCard({
                 selectedScopes.length === 0 ||
                 activeCount >= 10
               }
-              className="clay-btn-primary clay-focus inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="clay-btn-primary clay-focus inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
             >
               <Plus size={14} weight="bold" aria-hidden="true" />
               <span>{creatingToken ? "Creating..." : "Create token"}</span>
@@ -610,14 +630,22 @@ export function McpSettingsCard({
                     checked
                       ? "clay-chip-sage"
                       : "clay-pill text-[var(--text-secondary)]"
-                  } inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-xs font-medium`}
+                  } relative inline-flex min-h-11 cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--text-primary)] sm:min-h-8 sm:gap-1.5 sm:px-3 sm:py-1`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleScope(scope.id)}
-                    className="accent-[var(--text-primary)]"
+                    className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   />
+                  <span
+                    aria-hidden="true"
+                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-current ${
+                      checked ? "bg-[var(--text-primary)] text-[var(--bg-page)]" : ""
+                    }`}
+                  >
+                    {checked ? <Check size={10} weight="bold" /> : null}
+                  </span>
                   <span className="font-mono">{scope.label}</span>
                 </label>
               );
@@ -677,7 +705,7 @@ export function McpSettingsCard({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleRotateToken(tok.id)}
-                        className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                        className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:py-1.5"
                       >
                         <ArrowsClockwise
                           size={12}
@@ -693,7 +721,7 @@ export function McpSettingsCard({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleRevokeToken(tok.id)}
-                            className="clay-chip-peach clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50"
+                            className="clay-chip-peach clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold disabled:opacity-50 sm:min-h-8 sm:py-1.5"
                           >
                             <span>Confirm revoke</span>
                           </button>
@@ -701,7 +729,7 @@ export function McpSettingsCard({
                             type="button"
                             disabled={isBusy}
                             onClick={() => setConfirmRevokeId(null)}
-                            className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center px-2.5 py-1.5 text-[11px] font-semibold"
+                            className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center px-3 py-2 text-[11px] font-semibold sm:min-h-8 sm:px-2.5 sm:py-1.5"
                           >
                             Cancel
                           </button>
@@ -711,7 +739,7 @@ export function McpSettingsCard({
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmRevokeId(tok.id)}
-                          className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                          className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:py-1.5"
                         >
                           <Trash size={12} weight="bold" aria-hidden="true" />
                           <span>Revoke</span>
@@ -794,7 +822,7 @@ export function McpSettingsCard({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleApproveRequest(req.id)}
-                          className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                          className="clay-btn-primary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
                         >
                           <CheckCircle
                             size={14}
@@ -807,7 +835,7 @@ export function McpSettingsCard({
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleRejectRequest(req.id)}
-                          className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                          className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
                         >
                           <X size={13} weight="bold" aria-hidden="true" />
                           <span>Reject</span>

@@ -44,7 +44,7 @@ export function MatchCard({
           <div className="space-y-1">
             <Link
               href={`/people/${person.id}`}
-              className="clay-focus inline-block rounded-md text-base font-semibold tracking-tight hover:underline"
+              className="clay-focus inline-flex min-h-10 items-center rounded-md text-base font-semibold tracking-tight hover:underline sm:min-h-0"
             >
               {person.name}
             </Link>
@@ -53,7 +53,7 @@ export function MatchCard({
               <span>{person.role} @ </span>
               <Link
                 href={`/companies/${company.id}`}
-                className="clay-focus font-medium text-[var(--text-primary)] hover:underline"
+                className="clay-focus inline-flex min-h-10 items-center font-medium text-[var(--text-primary)] hover:underline sm:min-h-0"
               >
                 {company.name}
               </Link>
@@ -85,7 +85,7 @@ export function MatchCard({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((prev) => !prev)}
-            className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+            className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold sm:min-h-10"
           >
             <span>{whyNowItems.length > 0 ? "Why now & details" : "Details"}</span>
             <CaretDown
@@ -118,7 +118,7 @@ export function MatchCard({
 
             <Link
               href={`/people/${person.id}`}
-              className="clay-focus inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline"
+              className="clay-focus inline-flex min-h-10 items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline sm:min-h-0"
             >
               <span>Founder profile</span>
               <ArrowUpRight size={12} weight="bold" aria-hidden="true" />
@@ -146,7 +146,7 @@ export function MatchCard({
                         href={item.source}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="clay-focus inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--text-primary)] hover:underline"
+                        className="clay-focus inline-flex min-h-10 items-center gap-1 font-mono text-[11px] font-medium text-[var(--text-primary)] hover:underline sm:min-h-0"
                       >
                         <span>Source</span>
                         <ArrowUpRight

@@ -146,13 +146,13 @@ export function SignInCard({
                 value={devEmail}
                 onChange={(e) => setDevEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="clay-inset clay-focus w-full px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                className="clay-inset clay-focus min-h-11 w-full px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
               />
             </div>
             <button
               type="submit"
               disabled={pendingDev}
-              className="clay-btn-secondary clay-focus flex w-full cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="clay-btn-secondary clay-focus flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
               <SignIn size={16} weight="bold" aria-hidden="true" />
               <span>{pendingDev ? "Signing in..." : "Dev sign-in"}</span>

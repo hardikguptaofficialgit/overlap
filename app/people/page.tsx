@@ -56,7 +56,7 @@ async function PeopleDirectory({
         </span>
         <Link
           href="/companies"
-          className="clay-focus inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline"
+          className="clay-focus inline-flex min-h-10 items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline sm:min-h-0"
         >
           <span>Browse companies</span>
           <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
@@ -71,13 +71,59 @@ async function PeopleDirectory({
           </p>
           <Link
             href="/people"
-            className="clay-btn-secondary clay-focus mt-4 inline-flex items-center px-4 py-2 text-xs font-semibold"
+            className="clay-btn-secondary clay-focus mt-4 inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
           >
             Reset filters
           </Link>
         </section>
       ) : (
-        <section className="clay-card overflow-hidden">
+        <>
+          <ul className="space-y-3 md:hidden">
+            {people.map(({ person, company }) => (
+              <li
+                key={person.id}
+                className="clay-card flex flex-col gap-3 p-5 text-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/people/${person.id}`}
+                      className="clay-focus inline-flex min-h-10 items-center font-semibold hover:underline"
+                    >
+                      {person.name}
+                    </Link>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {person.role} ·{" "}
+                      <Link
+                        href={`/companies/${company.id}`}
+                        className="clay-focus inline-flex min-h-10 items-center font-medium text-[var(--text-primary)] hover:underline"
+                      >
+                        {company.name}
+                      </Link>
+                    </p>
+                  </div>
+                  <span className="clay-chip-lilac shrink-0 px-2.5 py-0.5 text-xs font-medium">
+                    {company.sector}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--border-clay)] pt-3 text-xs text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>{company.city}</span>
+                  </span>
+                  <Link
+                    href={`/people/${person.id}`}
+                    className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+                  >
+                    <span>View</span>
+                    <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <section className="clay-card hidden overflow-hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
@@ -149,7 +195,8 @@ async function PeopleDirectory({
               </tbody>
             </table>
           </div>
-        </section>
+          </section>
+        </>
       )}
     </div>
   );
@@ -177,7 +224,7 @@ export default function PeoplePage({
 
         <Link
           href="/matches"
-          className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-sm font-medium"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-medium sm:min-h-10"
         >
           <span>View ranked matches</span>
           <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
@@ -193,7 +240,10 @@ export default function PeoplePage({
         />
         <p>
           Full directory — open{" "}
-          <Link href="/matches" className="font-semibold underline">
+          <Link
+            href="/matches"
+            className="clay-focus inline-flex min-h-10 items-center font-semibold underline sm:min-h-0"
+          >
             Matches
           </Link>{" "}
           for founders ranked by your background overlap.

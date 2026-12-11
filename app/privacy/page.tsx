@@ -41,7 +41,7 @@ export default function PrivacyPage() {
       <div>
         <Link
           href="/"
-          className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold"
         >
           <ArrowLeft size={14} weight="bold" aria-hidden="true" />
           <span>Back</span>
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
             Contact:{" "}
             <a
               href="mailto:hardikgupta8792@gmail.com"
-              className="clay-focus rounded underline underline-offset-4 hover:text-[var(--text-primary)]"
+              className="clay-focus inline-flex min-h-10 items-center rounded px-1 underline underline-offset-4 hover:text-[var(--text-primary)]"
             >
               hardikgupta8792@gmail.com
             </a>

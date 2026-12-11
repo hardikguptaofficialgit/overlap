@@ -40,7 +40,7 @@ export default function McpDocsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold"
         >
           <ArrowLeft size={14} weight="bold" aria-hidden="true" />
           <span>Back</span>
@@ -48,7 +48,7 @@ export default function McpDocsPage() {
 
         <Link
           href="/settings"
-          className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+          className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold"
         >
           <span>Open Settings</span>
         </Link>
@@ -97,7 +97,33 @@ export default function McpDocsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="space-y-3 md:hidden">
+          {MCP_TOOL_DEFINITIONS.map((tool) => (
+            <div
+              key={tool.name}
+              className="clay-card-soft min-w-0 space-y-2 p-4 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="break-all font-mono font-semibold text-[var(--text-primary)]">
+                  {tool.name}
+                </span>
+                <span
+                  className={`${scopeChipClass(tool.scope)} shrink-0 px-2.5 py-0.5 font-mono text-[10px] font-semibold`}
+                >
+                  {tool.scope}
+                </span>
+              </div>
+              <p className="break-words font-mono text-[11px] text-[var(--text-secondary)]">
+                {tool.paramsSummary}
+              </p>
+              <p className="leading-relaxed text-[var(--text-secondary)]">
+                {tool.description}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border-clay)] text-[var(--text-muted)]">

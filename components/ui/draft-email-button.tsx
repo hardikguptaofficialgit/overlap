@@ -58,7 +58,7 @@ export function DraftEmailButton({
         type="button"
         disabled={creating}
         onClick={() => void handleClick()}
-        className={`clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        className={`clay-btn-primary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:py-2 ${className}`}
       >
         <EnvelopeSimple size={15} weight="bold" aria-hidden="true" />
         <span>{creating ? "Opening..." : label}</span>

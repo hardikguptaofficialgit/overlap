@@ -121,25 +121,25 @@ export function FactChip({
           }}
           aria-label={`Edit ${meta.label} fact`}
           autoFocus
-          className="clay-focus w-36 rounded-md bg-white/60 px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] dark:bg-black/50"
+          className="clay-focus w-36 rounded-md bg-white/60 px-2 py-0.5 text-base font-medium text-[var(--text-primary)] dark:bg-black/50 sm:text-xs"
         />
         <button
           type="button"
           onClick={commitEdit}
           aria-label="Save fact edit"
           title="Save"
-          className="clay-focus inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:opacity-75"
+          className="clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:opacity-75 sm:h-6 sm:w-6"
         >
-          <Check size={12} weight="bold" aria-hidden="true" />
+          <Check size={13} weight="bold" aria-hidden="true" />
         </button>
         <button
           type="button"
           onClick={cancelEdit}
           aria-label="Cancel fact edit"
           title="Cancel"
-          className="clay-focus inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:opacity-75"
+          className="clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:opacity-75 sm:h-6 sm:w-6"
         >
-          <X size={12} weight="bold" aria-hidden="true" />
+          <X size={13} weight="bold" aria-hidden="true" />
         </button>
       </div>
     );
@@ -158,7 +158,7 @@ export function FactChip({
           setEditing(true);
         }}
         title="Click to edit"
-        className="clay-focus cursor-pointer truncate text-left hover:underline disabled:cursor-not-allowed"
+        className="clay-focus min-h-10 cursor-pointer truncate text-left hover:underline disabled:cursor-not-allowed sm:min-h-0"
       >
         {fact.value}
       </button>
@@ -174,9 +174,9 @@ export function FactChip({
         }}
         aria-label={`Edit ${fact.value}`}
         title="Edit fact"
-        className="clay-focus inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-75 hover:opacity-100 disabled:cursor-not-allowed"
+        className="clay-focus inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-75 hover:opacity-100 disabled:cursor-not-allowed sm:h-5 sm:w-5"
       >
-        <PencilSimple size={11} weight="bold" aria-hidden="true" />
+        <PencilSimple size={12} weight="bold" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -184,9 +184,9 @@ export function FactChip({
         onClick={() => onRemove(fact.id)}
         aria-label={`Remove ${fact.value}`}
         title="Remove fact"
-        className="clay-focus inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-75 hover:opacity-100 disabled:cursor-not-allowed"
+        className="clay-focus inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-75 hover:opacity-100 disabled:cursor-not-allowed sm:h-5 sm:w-5"
       >
-        <X size={11} weight="bold" aria-hidden="true" />
+        <X size={12} weight="bold" aria-hidden="true" />
       </button>
     </div>
   );

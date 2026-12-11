@@ -357,7 +357,7 @@ export function SettingsClient({
                 type="button"
                 disabled={disconnecting}
                 onClick={() => void handleDisconnect("gmail")}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:py-2"
               >
                 <LinkBreak size={14} weight="bold" aria-hidden="true" />
                 <span>{disconnecting ? "Disconnecting..." : "Disconnect"}</span>
@@ -365,7 +365,7 @@ export function SettingsClient({
             ) : googleConfigured ? (
               <a
                 href="/api/integrations/google/connect?feature=gmail"
-                className="clay-btn-primary clay-focus inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold"
+                className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-1.5 px-5 py-2.5 text-xs font-semibold sm:min-h-10"
               >
                 <PlugsConnected size={15} weight="bold" aria-hidden="true" />
                 <span>
@@ -421,7 +421,7 @@ export function SettingsClient({
                 type="button"
                 disabled={disconnecting}
                 onClick={() => void handleDisconnect("calendar")}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:py-2"
               >
                 <LinkBreak size={14} weight="bold" aria-hidden="true" />
                 <span>{disconnecting ? "Disconnecting..." : "Disconnect"}</span>
@@ -429,7 +429,7 @@ export function SettingsClient({
             ) : googleConfigured ? (
               <a
                 href="/api/integrations/google/connect?feature=calendar"
-                className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-1.5 px-5 py-2.5 text-xs font-semibold sm:min-h-10"
               >
                 <PlugsConnected size={15} weight="bold" aria-hidden="true" />
                 <span>
@@ -471,7 +471,7 @@ export function SettingsClient({
               settings.autoCalendar
                 ? "clay-chip-sage"
                 : "clay-pill text-[var(--text-secondary)]"
-            } clay-focus shrink-0 cursor-pointer px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+            } clay-focus min-h-10 min-w-14 shrink-0 cursor-pointer px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5`}
           >
             {savingAutoCalendar
               ? "Saving..."
@@ -578,7 +578,7 @@ export function SettingsClient({
                 settings.openTracking
                   ? "clay-chip-sage"
                   : "clay-pill text-[var(--text-secondary)]"
-              } clay-focus shrink-0 cursor-pointer px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+              } clay-focus min-h-10 min-w-14 shrink-0 cursor-pointer px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5`}
             >
               {savingTracking
                 ? "Saving..."
@@ -617,7 +617,7 @@ export function SettingsClient({
             onChange={(e) => setDncInput(e.target.value)}
             placeholder="founder@company.com or @company.com"
             aria-label="Email or @domain to block"
-            className="clay-inset clay-focus min-w-0 flex-1 px-4 py-2.5 font-mono text-xs text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus min-h-11 min-w-0 flex-1 px-4 py-2.5 font-mono text-base text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] sm:min-h-10 sm:text-xs"
           />
           <input
             type="text"
@@ -625,12 +625,12 @@ export function SettingsClient({
             onChange={(e) => setDncReason(e.target.value)}
             placeholder="Optional note (e.g. asked not to follow up)"
             aria-label="Optional reason"
-            className="clay-inset clay-focus min-w-0 flex-1 px-4 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus min-h-11 min-w-0 flex-1 px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:min-h-10 sm:text-xs"
           />
           <button
             type="submit"
             disabled={addingDnc || !dncInput.trim()}
-            className="clay-btn-secondary clay-focus inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            className="clay-btn-secondary clay-focus inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
           >
             <Plus size={14} weight="bold" aria-hidden="true" />
             <span>{addingDnc ? "Adding..." : "Add rule"}</span>
@@ -666,7 +666,7 @@ export function SettingsClient({
                   disabled={removingDncId === item.id}
                   onClick={() => void handleRemoveDnc(item.id)}
                   aria-label={`Remove ${item.entry} from do-not-contact list`}
-                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                  className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
                 >
                   <Trash size={12} weight="bold" aria-hidden="true" />
                   <span>

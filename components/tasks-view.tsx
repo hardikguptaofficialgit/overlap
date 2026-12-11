@@ -467,14 +467,14 @@ export function TasksView({
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="Add a custom follow-up or outreach task..."
             aria-label="New task title"
-            className="clay-inset clay-focus min-w-0 flex-1 px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus min-h-11 min-w-0 flex-1 px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:min-h-10 sm:text-sm"
           />
           <input
             type="date"
             value={newDueDate}
             onChange={(e) => setNewDueDate(e.target.value)}
             aria-label="New task due date"
-            className="clay-inset clay-focus px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
+            className="clay-inset clay-focus min-h-11 px-3.5 py-2.5 text-base font-medium text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
           />
           <input
             type="text"
@@ -482,12 +482,12 @@ export function TasksView({
             onChange={(e) => setNewNotes(e.target.value)}
             placeholder="Optional note"
             aria-label="Optional task note"
-            className="clay-inset clay-focus min-w-0 sm:w-44 px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            className="clay-inset clay-focus min-h-11 min-w-0 px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:min-h-10 sm:w-44 sm:text-xs"
           />
           <button
             type="submit"
             disabled={creatingTask || !newTitle.trim() || !newDueDate.trim()}
-            className="clay-btn-primary clay-focus inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
           >
             <Plus size={14} weight="bold" aria-hidden="true" />
             <span>{creatingTask ? "Adding..." : "Add task"}</span>
@@ -507,7 +507,7 @@ export function TasksView({
           {!calendarConnected ? (
             <Link
               href="/settings"
-              className="clay-btn-secondary clay-focus px-3 py-1 text-[11px] font-semibold"
+              className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center px-3 py-1.5 text-[11px] font-semibold sm:min-h-8 sm:py-1"
             >
               Open Settings
             </Link>
@@ -547,7 +547,7 @@ export function TasksView({
               <div className="pt-1">
                 <Link
                   href="/track"
-                  className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold"
+                  className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-xs font-semibold"
                 >
                   <span>Open Board</span>
                 </Link>
@@ -599,19 +599,23 @@ export function TasksView({
                                 }
                                 disabled={isBusy}
                                 onClick={() => void handleToggleDone(task)}
-                                className={`clay-focus mt-0.5 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--border-clay)] disabled:cursor-not-allowed disabled:opacity-50 ${
-                                  task.status === "done"
-                                    ? "clay-chip-sage"
-                                    : "clay-inset"
-                                }`}
+                                className="clay-focus -m-2 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl disabled:cursor-not-allowed disabled:opacity-50"
                               >
-                                {task.status === "done" ? (
-                                  <Check
-                                    size={12}
-                                    weight="bold"
-                                    aria-hidden="true"
-                                  />
-                                ) : null}
+                                <span
+                                  className={`inline-flex h-5 w-5 items-center justify-center rounded-md border border-[var(--border-clay)] ${
+                                    task.status === "done"
+                                      ? "clay-chip-sage"
+                                      : "clay-inset"
+                                  }`}
+                                >
+                                  {task.status === "done" ? (
+                                    <Check
+                                      size={12}
+                                      weight="bold"
+                                      aria-hidden="true"
+                                    />
+                                  ) : null}
+                                </span>
                               </button>
 
                               <div className="min-w-0 space-y-1">
@@ -649,7 +653,7 @@ export function TasksView({
                                   {task.draftId ? (
                                     <Link
                                       href={`/emails/${task.draftId}`}
-                                      className="clay-focus font-medium text-[var(--text-secondary)] underline-offset-2 hover:underline"
+                                      className="clay-focus inline-flex min-h-10 items-center font-medium text-[var(--text-secondary)] underline-offset-2 hover:underline sm:min-h-0"
                                     >
                                       View draft
                                     </Link>
@@ -669,7 +673,7 @@ export function TasksView({
                               disabled={isBusy}
                               onClick={() => void handleDeleteTask(task)}
                               aria-label={`Delete ${task.title}`}
-                              className="clay-btn-secondary clay-focus inline-flex shrink-0 cursor-pointer items-center justify-center p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                              className="clay-btn-secondary clay-focus inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Trash
                                 size={14}
@@ -691,7 +695,7 @@ export function TasksView({
                                       setEditingDueValue(e.target.value)
                                     }
                                     aria-label={`Edit due date for ${task.title}`}
-                                    className="clay-inset clay-focus px-2.5 py-1 text-xs text-[var(--text-primary)]"
+                                    className="clay-inset clay-focus min-h-10 px-2.5 py-1.5 text-base text-[var(--text-primary)] sm:py-1 sm:text-xs"
                                   />
                                   <button
                                     type="button"
@@ -699,7 +703,7 @@ export function TasksView({
                                     onClick={() =>
                                       void handleSaveDueDate(task.id)
                                     }
-                                    className="clay-btn-primary clay-focus cursor-pointer px-3 py-1 text-[11px] font-semibold disabled:opacity-50"
+                                    className="clay-btn-primary clay-focus min-h-10 cursor-pointer px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50 sm:min-h-8 sm:py-1"
                                   >
                                     Save
                                   </button>
@@ -707,7 +711,7 @@ export function TasksView({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => setEditingDueTaskId(null)}
-                                    className="clay-btn-secondary clay-focus cursor-pointer px-3 py-1 text-[11px] font-semibold"
+                                    className="clay-btn-secondary clay-focus min-h-10 cursor-pointer px-3 py-1.5 text-[11px] font-semibold sm:min-h-8 sm:py-1"
                                   >
                                     Cancel
                                   </button>
@@ -723,7 +727,7 @@ export function TasksView({
                                         defaultCustomDueDate
                                     );
                                   }}
-                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1 text-[11px] font-semibold disabled:opacity-50"
+                                  className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50 sm:min-h-8 sm:py-1"
                                 >
                                   <PencilSimple
                                     size={12}
@@ -742,7 +746,7 @@ export function TasksView({
                                     href={calHref}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="clay-chip-sage clay-focus inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold hover:underline"
+                                    className="clay-chip-sage clay-focus inline-flex min-h-10 items-center gap-1 px-3 py-1.5 text-[11px] font-semibold hover:underline sm:min-h-8 sm:px-2.5 sm:py-1"
                                   >
                                     <CalendarCheck
                                       size={12}
@@ -762,7 +766,7 @@ export function TasksView({
                                     onClick={() =>
                                       void handleRemoveFromCalendar(task)
                                     }
-                                    className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50"
+                                    className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50 sm:min-h-8 sm:px-2.5 sm:py-1"
                                   >
                                     <LinkBreak
                                       size={12}
@@ -779,7 +783,7 @@ export function TasksView({
                                   onClick={() =>
                                     void handleAddOrUpdateCalendar(task)
                                   }
-                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1 text-[11px] font-semibold disabled:opacity-50"
+                                  className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50 sm:min-h-8 sm:py-1"
                                 >
                                   <CalendarPlus
                                     size={12}
@@ -826,7 +830,7 @@ export function TasksView({
                 disabled={loadingEvents}
                 onClick={() => void refreshCalendarEvents()}
                 aria-label="Refresh upcoming calendar events"
-                className="clay-btn-secondary clay-focus inline-flex shrink-0 cursor-pointer items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50 sm:min-h-8 sm:px-2.5"
               >
                 <ArrowsClockwise
                   size={12}
@@ -855,7 +859,7 @@ export function TasksView({
                 {googleConfigured ? (
                   <a
                     href="/api/integrations/google/connect?feature=calendar"
-                    className="clay-btn-primary clay-focus inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+                    className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
                   >
                     <PlugsConnected
                       size={14}
@@ -871,7 +875,7 @@ export function TasksView({
                 ) : (
                   <Link
                     href="/settings"
-                    className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+                    className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
                   >
                     <span>Open Settings</span>
                   </Link>
@@ -884,7 +888,7 @@ export function TasksView({
               <button
                 type="button"
                 onClick={() => void refreshCalendarEvents()}
-                className="clay-btn-secondary clay-focus cursor-pointer px-3 py-1 text-[11px] font-semibold"
+                className="clay-btn-secondary clay-focus min-h-10 cursor-pointer px-3 py-1.5 text-[11px] font-semibold sm:min-h-8 sm:py-1"
               >
                 Try again
               </button>
@@ -911,7 +915,7 @@ export function TasksView({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open ${evt.summary} in Google Calendar`}
-                        className="clay-focus shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        className="clay-focus inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:h-6 sm:w-6"
                       >
                         <ArrowSquareOut
                           size={13}

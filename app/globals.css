@@ -228,6 +228,22 @@ main {
   outline-offset: 2px;
 }
 
+h1,
+h2,
+h3,
+[id] {
+  scroll-margin-top: 8rem;
+}
+
+@media (min-width: 768px) {
+  h1,
+  h2,
+  h3,
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

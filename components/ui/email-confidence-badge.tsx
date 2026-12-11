@@ -290,7 +290,7 @@ export function EmailConfidenceBadge({
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onClick={handleToggle}
-        className={`${badgeClass} clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-xs font-semibold`}
+        className={`${badgeClass} clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold`}
       >
         <BadgeIcon size={14} weight="bold" aria-hidden="true" />
         <span>{pillText}</span>
@@ -302,8 +302,8 @@ export function EmailConfidenceBadge({
           id={popoverId}
           role="dialog"
           aria-label="Email confidence details"
-          className={`clay-card absolute z-40 mt-2 max-h-[78vh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto p-4 text-xs ${
-            align === "right" ? "right-0" : "left-0"
+          className={`clay-card z-40 max-h-[78vh] overflow-y-auto p-4 text-xs max-sm:fixed max-sm:inset-x-4 max-sm:top-24 sm:absolute sm:mt-2 sm:w-96 sm:max-w-[calc(100vw-2rem)] ${
+            align === "right" ? "sm:right-0" : "sm:left-0"
           }`}
         >
           <div className="flex items-start justify-between gap-2 border-b border-[var(--border-clay)] pb-3">
@@ -322,7 +322,7 @@ export function EmailConfidenceBadge({
                 type="button"
                 disabled={loading}
                 onClick={() => void fetchConfidence(true)}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:px-2.5 sm:py-1"
               >
                 <ArrowsClockwise
                   size={12}
@@ -339,7 +339,7 @@ export function EmailConfidenceBadge({
                   setOpen(false);
                   triggerRef.current?.focus();
                 }}
-                className="clay-btn-secondary clay-focus inline-flex h-7 w-7 cursor-pointer items-center justify-center"
+                className="clay-btn-secondary clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center sm:h-8 sm:w-8"
               >
                 <X size={13} weight="bold" aria-hidden="true" />
               </button>
@@ -430,7 +430,7 @@ export function EmailConfidenceBadge({
                             onClick={() => void handleUseAddress(candidate.email)}
                             className={`${
                               isSelected ? "clay-chip-sage" : "clay-btn-secondary"
-                            } clay-focus inline-flex shrink-0 cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+                            } clay-focus inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 px-3 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:px-2.5 sm:py-1`}
                           >
                             {isSelected ? (
                               <Check size={11} weight="bold" aria-hidden="true" />

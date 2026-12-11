@@ -69,7 +69,7 @@ export function WhyNowPill({
         aria-expanded={open}
         aria-controls={popoverId}
         onClick={() => setOpen((prev) => !prev)}
-        className="clay-chip-butter clay-focus inline-flex max-w-full cursor-pointer items-center gap-1.5 px-3 py-1 text-left text-xs font-medium"
+        className="clay-chip-butter clay-focus inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left text-xs font-medium"
       >
         <Lightning size={13} weight="bold" aria-hidden="true" className="shrink-0" />
         <span className="font-semibold shrink-0">Why now:</span>
@@ -99,7 +99,7 @@ export function WhyNowPill({
                 triggerRef.current?.focus();
               }}
               aria-label="Close Why now sources"
-              className="clay-focus inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:h-7 sm:w-7"
             >
               <X size={13} weight="bold" aria-hidden="true" />
             </button>
@@ -119,7 +119,7 @@ export function WhyNowPill({
                     href={item.source}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="clay-focus inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--text-primary)] hover:underline"
+                    className="clay-focus inline-flex min-h-10 items-center gap-1 font-mono text-[11px] font-medium text-[var(--text-primary)] hover:underline sm:min-h-0"
                   >
                     <span>Source</span>
                     <ArrowUpRight size={11} weight="bold" aria-hidden="true" />

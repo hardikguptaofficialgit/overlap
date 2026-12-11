@@ -63,12 +63,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <ShellHeaderGate>
           <header className="sticky top-0 z-30 border-b border-[var(--border-clay)] bg-[var(--bg-page)]">
-            <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3.5 sm:gap-4 sm:px-6">
+            <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6">
               <Link
                 href="/"
-                className="clay-focus inline-flex shrink-0 items-center gap-2.5 rounded-full px-1 py-0.5"
+                className="clay-focus inline-flex min-h-10 min-w-0 shrink-0 items-center gap-2 rounded-full px-1 py-0.5 sm:gap-2.5"
               >
-                <LogoMark size={36} />
+                <LogoMark size={34} />
                 <span className="text-lg font-semibold tracking-tight">
                   Overlap
                 </span>
@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <ShellNav variant="desktop" />
               </Suspense>
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex min-w-0 shrink items-center justify-end gap-2">
                 <Suspense fallback={<UserControlsFallback />}>
                   <UserControlsLoader />
                 </Suspense>

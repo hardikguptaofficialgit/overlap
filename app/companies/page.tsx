@@ -65,7 +65,7 @@ async function CompaniesDirectory({
         </span>
         <Link
           href="/people"
-          className="clay-focus inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline"
+          className="clay-focus inline-flex min-h-10 items-center gap-1 font-semibold text-[var(--text-primary)] hover:underline sm:min-h-0"
         >
           <span>Browse founders</span>
           <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
@@ -80,7 +80,7 @@ async function CompaniesDirectory({
           </p>
           <Link
             href="/companies"
-            className="clay-btn-secondary clay-focus mt-4 inline-flex items-center px-4 py-2 text-xs font-semibold"
+            className="clay-btn-secondary clay-focus mt-4 inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
           >
             Clear filters
           </Link>
@@ -148,7 +148,7 @@ export default function CompaniesPage({
 
         <Link
           href="/people"
-          className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-sm font-medium"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm font-medium sm:min-h-10 sm:py-2"
         >
           <span>View all founders</span>
           <ArrowUpRight size={16} weight="bold" aria-hidden="true" />

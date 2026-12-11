@@ -37,7 +37,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
             <ArrowClockwise size={16} weight="bold" aria-hidden="true" />
             <span>Try again</span>
@@ -45,7 +45,7 @@ export default function GlobalError({
 
           <Link
             href="/"
-            className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium"
+            className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm font-medium"
           >
             <House size={16} weight="duotone" aria-hidden="true" />
             <span>Back home</span>

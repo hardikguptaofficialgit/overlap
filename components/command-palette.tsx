@@ -510,17 +510,17 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
         onClick={openPalette}
         aria-label="Search companies, founders, and actions (Command+K)"
         title="Search (⌘K)"
-        className="clay-btn-secondary clay-focus inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs font-medium text-[var(--text-secondary)]"
+        className="clay-btn-secondary clay-focus inline-flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-2.5 lg:px-3 text-xs font-medium text-[var(--text-secondary)]"
       >
-        <MagnifyingGlass size={15} weight="bold" aria-hidden="true" />
-        <kbd className="clay-inset hidden sm:inline-flex items-center px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+        <MagnifyingGlass size={16} weight="bold" aria-hidden="true" />
+        <kbd className="clay-inset hidden lg:inline-flex items-center px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
           ⌘K
         </kbd>
       </button>
 
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-16 sm:pt-24"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-12 sm:pt-24"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               closePalette();
@@ -533,7 +533,7 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
             aria-modal="true"
             aria-label="Command palette"
             onKeyDown={handleDialogKeyDown}
-            className="clay-card w-full max-w-xl overflow-hidden p-4 sm:p-5"
+            className="clay-card max-h-[85vh] w-full max-w-xl overflow-y-auto p-4 sm:p-5"
           >
             <div className="flex items-center gap-2 border-b border-[var(--border-clay)] pb-3">
               <MagnifyingGlass
@@ -560,15 +560,15 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
                     ? "Search companies, founders, roles, or actions..."
                     : "Search actions or sign in to search startups..."
                 }
-                className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                className="clay-focus w-full rounded-lg bg-transparent px-1 py-1 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
               />
               <button
                 type="button"
                 onClick={closePalette}
                 aria-label="Close command palette"
-                className="clay-btn-secondary clay-focus inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center"
+                className="clay-btn-secondary clay-focus inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center sm:h-8 sm:w-8"
               >
-                <X size={13} weight="bold" aria-hidden="true" />
+                <X size={14} weight="bold" aria-hidden="true" />
               </button>
             </div>
 

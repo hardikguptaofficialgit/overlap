@@ -37,7 +37,7 @@ export function ShellNav({ variant }: { variant: "desktop" | "mobile" }) {
     return (
       <nav
         aria-label="Primary"
-        className="hidden md:flex items-center gap-1.5 clay-pill p-1.5"
+        className="hidden md:flex min-w-0 items-center gap-1 lg:gap-1.5 clay-pill p-1 lg:p-1.5"
       >
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active =
@@ -46,7 +46,7 @@ export function ShellNav({ variant }: { variant: "desktop" | "mobile" }) {
             <Link
               key={href}
               href={href}
-              className={`clay-focus inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+              className={`clay-focus inline-flex min-h-9 items-center gap-1.5 lg:gap-2 rounded-full px-2.5 lg:px-3.5 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
                 active
                   ? "clay-chip-sage"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -56,6 +56,7 @@ export function ShellNav({ variant }: { variant: "desktop" | "mobile" }) {
                 size={16}
                 weight={active ? "fill" : "regular"}
                 aria-hidden="true"
+                className="shrink-0"
               />
               <span>{label}</span>
             </Link>
@@ -68,30 +69,33 @@ export function ShellNav({ variant }: { variant: "desktop" | "mobile" }) {
   return (
     <nav
       aria-label="Mobile primary"
-      className="flex md:hidden items-center gap-1.5 overflow-x-auto px-4 pb-3 sm:px-6"
+      className="px-3 pb-2.5 sm:px-6 md:hidden"
     >
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-        const active =
-          pathname === href || pathname.startsWith(`${href}/`);
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={`clay-focus inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium ${
-              active
-                ? "clay-chip-sage"
-                : "clay-pill text-[var(--text-secondary)]"
-            }`}
-          >
-            <Icon
-              size={15}
-              weight={active ? "fill" : "regular"}
-              aria-hidden="true"
-            />
-            <span>{label}</span>
-          </Link>
-        );
-      })}
+      <div className="clay-pill grid grid-cols-4 gap-1 p-1">
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          const active =
+            pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`clay-focus flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1 text-[11px] font-semibold leading-tight transition-colors ${
+                active
+                  ? "clay-chip-sage"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Icon
+                size={16}
+                weight={active ? "fill" : "regular"}
+                aria-hidden="true"
+                className="shrink-0"
+              />
+              <span className="truncate max-w-full">{label}</span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

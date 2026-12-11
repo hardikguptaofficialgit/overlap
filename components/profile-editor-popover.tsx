@@ -331,7 +331,7 @@ export function ProfileEditorPopover({
         aria-expanded={open}
         aria-controls="profile-editor-popover"
         onClick={() => setOpen((prev) => !prev)}
-        className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold"
+        className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
       >
         <SlidersHorizontal size={15} weight="bold" aria-hidden="true" />
         <span>Profile &amp; facts ({facts.length})</span>
@@ -359,7 +359,7 @@ export function ProfileEditorPopover({
                 triggerRef.current?.focus();
               }}
               aria-label="Close profile editor"
-              className="clay-btn-secondary clay-focus inline-flex h-7 w-7 cursor-pointer items-center justify-center"
+              className="clay-btn-secondary clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center sm:h-8 sm:w-8"
             >
               <X size={13} weight="bold" aria-hidden="true" />
             </button>
@@ -391,7 +391,7 @@ export function ProfileEditorPopover({
               value={cityInput}
               onChange={(e) => setCityInput(e.target.value)}
               placeholder="e.g. Bengaluru, Mumbai, Pune"
-              className="clay-inset clay-focus w-full px-3.5 py-2 text-xs text-[var(--text-primary)]"
+              className="clay-inset clay-focus min-h-11 w-full px-3.5 py-2 text-base text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
             />
           </div>
 
@@ -406,7 +406,7 @@ export function ProfileEditorPopover({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleSector(sector)}
-                    className={`clay-focus cursor-pointer px-3 py-1 text-xs font-semibold ${
+                    className={`clay-focus min-h-10 cursor-pointer px-3 py-1.5 text-xs font-semibold sm:min-h-8 sm:py-1 ${
                       selected
                         ? "clay-chip-sage"
                         : "clay-pill text-[var(--text-secondary)]"
@@ -424,7 +424,7 @@ export function ProfileEditorPopover({
               type="button"
               disabled={busy}
               onClick={() => void handleRefreshMatches()}
-              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:opacity-50 sm:min-h-10 sm:py-1.5"
             >
               <ArrowsClockwise size={13} weight="bold" aria-hidden="true" />
               <span>Refresh</span>
@@ -433,7 +433,7 @@ export function ProfileEditorPopover({
               type="button"
               disabled={busy}
               onClick={() => void handleSavePreferences()}
-              className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
+              className="clay-btn-primary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50 sm:min-h-10 sm:py-1.5"
             >
               <FloppyDisk size={13} weight="bold" aria-hidden="true" />
               <span>Save &amp; refresh</span>
@@ -468,7 +468,7 @@ export function ProfileEditorPopover({
                 aria-label="Fact category"
                 value={newKind}
                 onChange={(e) => setNewKind(e.target.value as FactKind)}
-                className="clay-inset clay-focus px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+                className="clay-inset clay-focus min-h-11 px-2.5 py-1.5 text-base font-medium text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
               >
                 {FACT_KINDS.map((kind) => (
                   <option key={kind} value={kind}>
@@ -482,12 +482,12 @@ export function ProfileEditorPopover({
                 value={newValue}
                 onChange={(e) => setNewValue(e.target.value)}
                 placeholder="Add skill, school, company..."
-                className="clay-inset clay-focus min-w-[140px] flex-1 px-3 py-1.5 text-xs text-[var(--text-primary)]"
+                className="clay-inset clay-focus min-h-11 min-w-[140px] flex-1 px-3 py-1.5 text-base text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                className="clay-btn-secondary clay-focus inline-flex min-h-11 cursor-pointer items-center gap-1 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 sm:min-h-10"
               >
                 <Plus size={12} weight="bold" aria-hidden="true" />
                 <span>Add</span>

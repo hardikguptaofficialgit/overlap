@@ -112,7 +112,7 @@ export function OverlapChip({ reason }: OverlapChipProps) {
         aria-controls={popoverId}
         title={reason.source}
         onClick={() => setOpen((prev) => !prev)}
-        className={`${meta.chipClass} clay-focus inline-flex max-w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium`}
+        className={`${meta.chipClass} clay-focus inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium sm:min-h-8`}
       >
         <Icon size={13} weight="bold" aria-hidden="true" className="shrink-0" />
         <span className="truncate">{reason.label}</span>
@@ -123,7 +123,7 @@ export function OverlapChip({ reason }: OverlapChipProps) {
           id={popoverId}
           role="dialog"
           aria-label={`${meta.title} overlap source`}
-          className="clay-card absolute left-0 z-30 mt-2 w-72 max-w-[calc(100vw-3rem)] space-y-2 p-3.5 text-xs"
+          className="clay-card z-30 space-y-2 p-3.5 text-xs max-sm:fixed max-sm:inset-x-4 max-sm:top-24 sm:absolute sm:left-0 sm:mt-2 sm:w-72 sm:max-w-[calc(100vw-3rem)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-[var(--text-primary)]">
@@ -136,7 +136,7 @@ export function OverlapChip({ reason }: OverlapChipProps) {
                 triggerRef.current?.focus();
               }}
               aria-label="Close source details"
-              className="clay-focus inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:h-6 sm:w-6"
             >
               <X size={12} weight="bold" aria-hidden="true" />
             </button>

@@ -68,7 +68,7 @@ async function MatchesContent({
         <div className="pt-2">
           <Link
             href="/start"
-            className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-2 px-6 py-3 text-sm font-semibold"
           >
             <span>Add your background</span>
             <ArrowRight size={16} weight="bold" aria-hidden="true" />
@@ -126,7 +126,7 @@ async function MatchesContent({
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Link
               href="/companies"
-              className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
             >
               <Buildings size={14} weight="duotone" aria-hidden="true" />
               <span>Browse companies</span>
@@ -145,7 +145,7 @@ async function MatchesContent({
           <div className="pt-1">
             <Link
               href="/matches"
-              className="clay-btn-secondary clay-focus inline-flex items-center px-4 py-2 text-xs font-semibold"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
             >
               Clear filters
             </Link>

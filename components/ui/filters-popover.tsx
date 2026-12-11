@@ -158,7 +158,7 @@ export function FiltersPopover({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={searchPlaceholder}
-              className="clay-inset clay-focus w-full py-2 pr-3.5 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
+              className="clay-inset clay-focus min-h-11 w-full py-2.5 pr-3.5 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:min-h-10 sm:py-2 sm:text-sm"
             />
           </form>
         ) : null}
@@ -175,7 +175,7 @@ export function FiltersPopover({
               }
               setOpen((prev) => !prev);
             }}
-            className={`clay-focus inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold ${
+            className={`clay-focus inline-flex min-h-11 cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2 ${
               activePopoverCount > 0 ? "clay-chip-sage" : "clay-btn-secondary"
             }`}
           >
@@ -208,7 +208,7 @@ export function FiltersPopover({
                       triggerRef.current?.focus();
                     }}
                     aria-label="Close filters"
-                    className="clay-btn-secondary clay-focus inline-flex h-7 w-7 cursor-pointer items-center justify-center"
+                    className="clay-btn-secondary clay-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center sm:h-8 sm:w-8"
                   >
                     <X size={13} weight="bold" aria-hidden="true" />
                   </button>
@@ -228,7 +228,7 @@ export function FiltersPopover({
                       onChange={(e) =>
                         setDraft((prev) => ({ ...prev, stage: e.target.value }))
                       }
-                      className="clay-inset clay-focus w-full px-3 py-2 text-xs text-[var(--text-primary)]"
+                      className="clay-inset clay-focus min-h-11 w-full px-3 py-2 text-base text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
                     >
                       <option value="">All stages</option>
                       {stages.map((item) => (
@@ -252,7 +252,7 @@ export function FiltersPopover({
                       onChange={(e) =>
                         setDraft((prev) => ({ ...prev, city: e.target.value }))
                       }
-                      className="clay-inset clay-focus w-full px-3 py-2 text-xs text-[var(--text-primary)]"
+                      className="clay-inset clay-focus min-h-11 w-full px-3 py-2 text-base text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
                     >
                       <option value="">All cities</option>
                       {cities.map((item) => (
@@ -277,7 +277,7 @@ export function FiltersPopover({
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, sector: e.target.value }))
                     }
-                    className="clay-inset clay-focus w-full px-3 py-2 text-xs text-[var(--text-primary)]"
+                    className="clay-inset clay-focus min-h-11 w-full px-3 py-2 text-base text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
                   >
                     <option value="">All domains</option>
                     {sectors.map((item) => (
@@ -291,7 +291,7 @@ export function FiltersPopover({
                 <div className="space-y-2 pt-1">
                   <label
                     htmlFor={hiringId}
-                    className="clay-card-soft flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-xs font-medium"
+                    className="clay-card-soft flex min-h-11 cursor-pointer items-center gap-2.5 px-3 py-2.5 text-xs font-medium"
                   >
                     <input
                       id={hiringId}
@@ -310,7 +310,7 @@ export function FiltersPopover({
 
                   <label
                     htmlFor={recentId}
-                    className="clay-card-soft flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-xs font-medium"
+                    className="clay-card-soft flex min-h-11 cursor-pointer items-center gap-2.5 px-3 py-2.5 text-xs font-medium"
                   >
                     <input
                       id={recentId}
@@ -332,13 +332,13 @@ export function FiltersPopover({
                   <button
                     type="button"
                     onClick={handleClearAll}
-                    className="clay-btn-secondary clay-focus cursor-pointer px-3.5 py-2 text-xs font-semibold"
+                    className="clay-btn-secondary clay-focus min-h-10 cursor-pointer px-4 py-2 text-xs font-semibold"
                   >
                     Clear
                   </button>
                   <button
                     type="submit"
-                    className="clay-btn-primary clay-focus cursor-pointer px-4 py-2 text-xs font-semibold"
+                    className="clay-btn-primary clay-focus min-h-10 cursor-pointer px-4 py-2 text-xs font-semibold"
                   >
                     Apply
                   </button>
@@ -358,7 +358,7 @@ export function FiltersPopover({
               type="button"
               onClick={() => handleRemoveChip(chip.key)}
               aria-label={`Remove ${chip.label} filter`}
-              className={`${TONE_CLASS[chip.tone]} clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-xs font-medium`}
+              className={`${TONE_CLASS[chip.tone]} clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium sm:min-h-8 sm:py-1`}
             >
               <span>{chip.label}</span>
               <X size={12} weight="bold" aria-hidden="true" />
@@ -367,7 +367,7 @@ export function FiltersPopover({
           <button
             type="button"
             onClick={handleClearAll}
-            className="clay-btn-secondary clay-focus cursor-pointer px-3 py-1 text-xs font-semibold"
+            className="clay-btn-secondary clay-focus min-h-10 cursor-pointer px-3.5 py-1.5 text-xs font-semibold sm:min-h-8 sm:py-1"
           >
             Clear
           </button>

@@ -118,7 +118,7 @@ async function DraftDetailContent({
                 {person.role} @{" "}
                 <Link
                   href={`/companies/${company.id}`}
-                  className="clay-focus font-medium text-[var(--text-primary)] hover:underline"
+                  className="clay-focus inline-flex min-h-10 items-center font-medium text-[var(--text-primary)] hover:underline sm:min-h-0"
                 >
                   {company.name}
                 </Link>
@@ -134,7 +134,7 @@ async function DraftDetailContent({
 
           <Link
             href={`/people/${person.id}`}
-            className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+            className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
           >
             <span>Founder profile</span>
             <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
@@ -196,14 +196,14 @@ export default function DraftDetailPage({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href="/emails"
-          className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
         >
           <ArrowLeft size={14} weight="bold" aria-hidden="true" />
           <span>Back to Drafts</span>
         </Link>
         <Link
           href="/matches"
-          className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+          className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
         >
           <span>Matches</span>
         </Link>

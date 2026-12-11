@@ -101,7 +101,7 @@ async function PersonProfileContent({
                   {person.role} at{" "}
                   <Link
                     href={`/companies/${company.id}`}
-                    className="clay-focus font-medium text-[var(--text-primary)] hover:underline"
+                    className="clay-focus inline-flex min-h-10 items-center font-medium text-[var(--text-primary)] hover:underline sm:min-h-0"
                   >
                     {company.name}
                   </Link>
@@ -137,7 +137,7 @@ async function PersonProfileContent({
               href={company.website}
               target="_blank"
               rel="noopener noreferrer"
-              className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
             >
               <span>Company site</span>
               <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
@@ -166,7 +166,7 @@ async function PersonProfileContent({
             </p>
             <Link
               href="/start"
-              className="clay-btn-primary clay-focus inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+              className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
             >
               <span>Add background</span>
               <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
@@ -211,7 +211,7 @@ async function PersonProfileContent({
           </h2>
           <Link
             href={`/companies/${company.id}`}
-            className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
+            className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold sm:py-1.5"
           >
             <span>View company</span>
             <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
@@ -325,9 +325,9 @@ async function PersonProfileContent({
             href={company.source}
             target="_blank"
             rel="noopener noreferrer"
-            className="clay-focus inline-flex items-center gap-1 font-mono hover:underline"
+            className="clay-focus inline-flex min-h-10 items-center gap-1 break-all font-mono hover:underline sm:min-h-0"
           >
-            <LinkSimple size={13} aria-hidden="true" />
+            <LinkSimple size={13} aria-hidden="true" className="shrink-0" />
             <span>{company.source}</span>
           </a>
         </div>
@@ -342,7 +342,7 @@ async function PersonProfileContent({
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="clay-pill clay-focus inline-flex items-center gap-1 px-3 py-1 font-mono hover:underline"
+                className="clay-pill clay-focus inline-flex min-h-10 max-w-full items-center gap-1 break-all px-3 py-2 font-mono hover:underline sm:min-h-8 sm:py-1"
               >
                 <span>{url}</span>
                 <ArrowUpRight size={12} weight="bold" aria-hidden="true" />
@@ -364,7 +364,7 @@ export default function PersonProfilePage({
     <div className="space-y-6">
       <Link
         href="/matches"
-        className="clay-btn-secondary clay-focus inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
+        className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
       >
         <ArrowLeft size={14} weight="bold" aria-hidden="true" />
         <span>Back to Matches</span>

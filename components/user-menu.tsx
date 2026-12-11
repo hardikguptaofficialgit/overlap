@@ -186,7 +186,7 @@ export function UserMenu({ user }: { user: SessionUser | null }) {
             return next;
           });
         }}
-        className="clay-btn-secondary clay-focus inline-flex h-10 cursor-pointer items-center gap-2 px-2.5 sm:px-3 text-sm font-medium"
+        className="clay-btn-secondary clay-focus inline-flex h-10 min-w-10 cursor-pointer items-center justify-center gap-2 px-2.5 lg:px-3 text-sm font-medium"
       >
         {user.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -204,7 +204,7 @@ export function UserMenu({ user }: { user: SessionUser | null }) {
             {initials}
           </span>
         )}
-        <span className="hidden max-w-[112px] truncate sm:inline">
+        <span className="hidden max-w-[112px] truncate lg:inline">
           {displayName}
         </span>
         <CaretDown size={13} weight="bold" aria-hidden="true" />

@@ -72,7 +72,7 @@ async function DraftsListContent() {
         <div className="pt-2">
           <Link
             href="/matches"
-            className="clay-btn-primary clay-focus inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+            className="clay-btn-primary clay-focus inline-flex min-h-11 items-center gap-2 px-6 py-3 text-sm font-semibold"
           >
             <Intersect size={16} weight="bold" aria-hidden="true" />
             <span>Pick someone from Matches</span>
