@@ -11,13 +11,18 @@ import {
   Plus,
   Robot,
   ShieldCheck,
+  TerminalWindow,
   Trash,
   Warning,
   X,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { EnrichedPendingSend } from "@/lib/mcp/agent-requests";
+import {
+  buildSetupPrompt,
+  DEFAULT_MCP_ORIGIN,
+} from "@/lib/mcp/setup-prompt";
 import type {
   AgentMode,
   ApiTokenScope,
@@ -45,6 +50,8 @@ const ALL_SCOPES: Array<{
   { id: "send", label: "send", hint: "Request or send emails via Gmail" },
   { id: "calendar", label: "calendar", hint: "Sync tasks & read Calendar events" },
 ];
+
+const subscribeNoop = () => () => {};
 
 function formatDateLabel(iso: string | null): string {
   if (!iso) return "Never";
@@ -102,6 +109,18 @@ export function McpSettingsCard({
     action: "created" | "rotated";
   } | null>(null);
   const [copiedToken, setCopiedToken] = useState(false);
+  const [includeNewToken, setIncludeNewToken] = useState(true);
+  const [promptCopyState, setPromptCopyState] = useState<
+    "idle" | "copied" | "fallback"
+  >("idle");
+  const promptPreRef = useRef<HTMLPreElement | null>(null);
+  const promptCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const origin = useSyncExternalStore(
+    subscribeNoop,
+    () => window.location.origin || DEFAULT_MCP_ORIGIN,
+    () => DEFAULT_MCP_ORIGIN
+  );
 
   const [requests, setRequests] =
     useState<EnrichedPendingSend[]>(initialRequests);
@@ -111,6 +130,11 @@ export function McpSettingsCard({
   const pendingRequestsCount = requests.filter(
     (r) => r.status === "pending"
   ).length;
+  const sessionRawToken = revealedToken?.rawToken ?? null;
+  const setupPrompt = buildSetupPrompt({
+    origin,
+    token: sessionRawToken && includeNewToken ? sessionRawToken : undefined,
+  });
 
   async function handleAgentModeChange(nextMode: AgentMode) {
     if (savingMode || nextMode === agentMode) return;
@@ -196,6 +220,8 @@ export function McpSettingsCard({
         rawToken: data.rawToken,
         action: "created",
       });
+      setIncludeNewToken(true);
+      setPromptCopyState("idle");
       setCopiedToken(false);
     } catch {
       onBanner({
@@ -243,6 +269,8 @@ export function McpSettingsCard({
         rawToken: data.rawToken,
         action: "rotated",
       });
+      setIncludeNewToken(true);
+      setPromptCopyState("idle");
       setCopiedToken(false);
     } catch {
       onBanner({
@@ -302,6 +330,39 @@ export function McpSettingsCard({
         type: "error",
         message: "Clipboard permission denied. Copy the token manually.",
       });
+    }
+  }
+
+  function selectSetupPromptText() {
+    const el = promptPreRef.current;
+    if (!el || typeof window === "undefined") return;
+    el.focus();
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  async function handleCopySetupPrompt() {
+    if (promptCopyTimerRef.current) {
+      clearTimeout(promptCopyTimerRef.current);
+      promptCopyTimerRef.current = null;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(setupPrompt);
+      setPromptCopyState("copied");
+      promptCopyTimerRef.current = setTimeout(() => {
+        setPromptCopyState("idle");
+        promptCopyTimerRef.current = null;
+      }, 2000);
+    } catch {
+      selectSetupPromptText();
+      setPromptCopyState("fallback");
     }
   }
 
@@ -386,7 +447,7 @@ export function McpSettingsCard({
   }
 
   return (
-    <section className="clay-card space-y-6 p-6 sm:p-8">
+    <section className="clay-card min-w-0 space-y-6 p-6 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <span className="clay-chip-lilac inline-flex h-10 w-10 shrink-0 items-center justify-center">
@@ -752,6 +813,90 @@ export function McpSettingsCard({
             })}
           </ul>
         )}
+      </div>
+
+      {/* Agent setup prompt */}
+      <div className="min-w-0 space-y-3 border-t border-[var(--border-clay)] pt-5">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2">
+              <TerminalWindow size={16} weight="bold" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Agent setup prompt
+              </h3>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              Paste into Cursor, Claude, ChatGPT, Codex, or Antigravity so your
+              agent adds Overlap MCP, runs connection checks, and follows
+              grounded outreach rules.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleCopySetupPrompt()}
+            className="clay-btn-primary clay-focus inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
+          >
+            {promptCopyState === "copied" ? (
+              <>
+                <Check size={14} weight="bold" aria-hidden="true" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy size={14} weight="bold" aria-hidden="true" />
+                <span>Copy setup prompt</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {sessionRawToken ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="clay-pill relative inline-flex min-h-10 cursor-pointer items-center gap-2 px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--text-primary)]">
+              <input
+                type="checkbox"
+                checked={includeNewToken}
+                onChange={(e) => {
+                  setIncludeNewToken(e.target.checked);
+                  setPromptCopyState("idle");
+                }}
+                className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              />
+              <span
+                aria-hidden="true"
+                className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-current ${
+                  includeNewToken
+                    ? "bg-[var(--text-primary)] text-[var(--bg-page)]"
+                    : ""
+                }`}
+              >
+                {includeNewToken ? <Check size={10} weight="bold" /> : null}
+              </span>
+              <span>Include my new token</span>
+            </label>
+          </div>
+        ) : null}
+
+        <div aria-live="polite" className="min-w-0">
+          {promptCopyState === "copied" ? (
+            <span className="sr-only">Copied</span>
+          ) : promptCopyState === "fallback" ? (
+            <p className="clay-chip-butter inline-flex max-w-full items-center gap-1.5 rounded-2xl! px-3 py-2 text-xs font-medium">
+              Clipboard access is blocked. Prompt text is selected below — press
+              Ctrl+C or Cmd+C to copy.
+            </p>
+          ) : null}
+        </div>
+
+        <pre
+          ref={promptPreRef}
+          tabIndex={0}
+          aria-label="Agent setup prompt"
+          className="clay-inset clay-focus max-h-72 w-full min-w-0 max-w-full overflow-x-auto overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] p-3.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]"
+        >
+          {setupPrompt}
+        </pre>
       </div>
 
       {/* Agent send requests */}
