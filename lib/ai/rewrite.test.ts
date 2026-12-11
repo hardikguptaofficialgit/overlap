@@ -267,4 +267,73 @@ describe("lib/ai/rewrite", () => {
       result.factCheck.sentences[0]?.factIds.includes("user-fact-f-ai-agents")
     );
   });
+
+  it("rules fallback (no AI keys) shortens varied sentences and emits only factIds present in output", async () => {
+    const prevGemini = process.env.GEMINI_API_KEY;
+    const prevMeta = process.env.META_LLAMA_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.META_LLAMA_API_KEY;
+
+    try {
+      const inputs = [
+        "I studied at IIT Roorkee.",
+        "I wanted to reach out and share my TypeScript work with Razorpay.",
+        "I am focused on Fintech and have been following Razorpay closely.",
+        "I studied at IIT Roorkee, which prepared me well for building with TypeScript.",
+      ];
+
+      const factById = new Map(allowedFacts.map((f) => [f.id, f]));
+
+      for (const sentence of inputs) {
+        const res = await rewriteSentenceWithAi({
+          sentence,
+          mode: "shorter",
+          allowedFacts,
+        });
+        assert.equal(res.engine, "rules");
+        assert.equal(res.fallbackUsed, true);
+        assert.ok(
+          res.rewritten.length < sentence.length,
+          `Expected shorter output for "${sentence}", got "${res.rewritten}"`
+        );
+        assert.equal(res.factCheck.allBacked, true);
+
+        for (const checked of res.factCheck.sentences) {
+          for (const fid of checked.factIds) {
+            const fact = factById.get(fid);
+            assert.ok(fact, `Emitted factId ${fid} must exist in allowedFacts`);
+            const lowerOut = res.rewritten.toLowerCase();
+            const lowerVal = fact.value.toLowerCase();
+            assert.ok(
+              lowerOut.includes(lowerVal) ||
+                lowerVal
+                  .split(/\s+/)
+                  .some((tok) => tok.length >= 3 && lowerOut.includes(tok)),
+              `Fact "${fact.value}" (${fid}) must be present in "${res.rewritten}"`
+            );
+          }
+        }
+      }
+
+      // Specifically verify dropped trailing clause factId is NOT emitted
+      const trimmedClause = await rewriteSentenceWithAi({
+        sentence:
+          "I studied at IIT Roorkee, which prepared me well for building with TypeScript.",
+        mode: "shorter",
+        allowedFacts,
+      });
+      const emittedIds = trimmedClause.factCheck.sentences.flatMap(
+        (s) => s.factIds
+      );
+      if (!trimmedClause.rewritten.includes("TypeScript")) {
+        assert.equal(emittedIds.includes("user-fact-f2"), false);
+      }
+      if (trimmedClause.rewritten.includes("IIT Roorkee")) {
+        assert.ok(emittedIds.includes("user-fact-f1"));
+      }
+    } finally {
+      if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
+      if (prevMeta !== undefined) process.env.META_LLAMA_API_KEY = prevMeta;
+    }
+  });
 });

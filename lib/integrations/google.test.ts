@@ -56,8 +56,10 @@ describe("lib/integrations/google", () => {
       null
     );
 
-    // Tamper signature
-    const badSig = `${sig!.slice(0, -2)}aa`;
+    // Tamper signature deterministically by flipping a decoded signature byte
+    const sigBytes = Buffer.from(sig!, "base64url");
+    sigBytes[0] = (sigBytes[0] ?? 0) ^ 0xff;
+    const badSig = sigBytes.toString("base64url");
     assert.equal(
       verifyGoogleOAuthState(`${encoded}.${badSig}`, {
         secret: TEST_SECRET,
@@ -87,7 +89,9 @@ describe("lib/integrations/google", () => {
 
     // Tampered ciphertext fails
     const parts = encrypted.split(".");
-    parts[3] = `${parts[3]!.slice(0, -2)}zz`;
+    const cipherBytes = Buffer.from(parts[3]!, "base64url");
+    cipherBytes[0] = (cipherBytes[0] ?? 0) ^ 0xff;
+    parts[3] = cipherBytes.toString("base64url");
     assert.throws(() => decryptToken(parts.join("."), TEST_SECRET));
   });
 

@@ -1338,6 +1338,184 @@ describe("Overlap MCP server, tokens, agent mode, and guards", () => {
       else delete env.AUTH_SECRET;
     }
   });
+
+  it("guards write_follow_up on replied cards, aligns Day-7 nextFollowUpTask, and exercises rules-fallback rewrite_sentence & suggest_reply", async () => {
+    const prevGemini = process.env.GEMINI_API_KEY;
+    const prevMeta = process.env.META_LLAMA_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.META_LLAMA_API_KEY;
+
+    const userGuard = `mcp-guard-${randomUUID()}`;
+    try {
+      await store.saveProfile(userGuard, {
+        id: userGuard,
+        userId: userGuard,
+        name: "Rohan Kulkarni",
+        email: "rohan@overlap.local",
+        headline: "IIT Roorkee · TypeScript",
+        summary: "",
+        skills: ["TypeScript"],
+        targetSectors: ["Fintech"],
+        targetCities: ["Bengaluru"],
+        proofOfWork: "Built idempotent webhook retry queues in TypeScript.",
+        cvFileName: null,
+        updatedAt: new Date().toISOString(),
+      });
+      await store.replaceProfileFacts(userGuard, [
+        {
+          id: "g-edu",
+          userId: userGuard,
+          personId: null,
+          companyId: null,
+          label: "education",
+          value: "IIT Roorkee",
+          source: "cv",
+          verified: true,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "g-skill",
+          userId: userGuard,
+          personId: null,
+          companyId: null,
+          label: "skill",
+          value: "TypeScript",
+          source: "cv",
+          verified: true,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+
+      const { rawToken } = await createTokenInStore(store, userGuard, [
+        "read",
+        "draft",
+        "send",
+      ]);
+      const { client, transport } = createInProcessClient({
+        rawToken,
+        store,
+      });
+      await client.connect(transport);
+
+      const createdRes = await client.callTool({
+        name: "create_draft",
+        arguments: { personId: "harshil-mathur", tone: "short" },
+      });
+      assert.equal(createdRes.isError, undefined);
+      const draftId = (parseToolJson(createdRes as never).draft as Draft).id;
+
+      // 1. rules-fallback rewrite_sentence ("shorter") produces shorter text & valid present factIds
+      const inputSentence = "I studied at IIT Roorkee.";
+      const rewriteRes = await client.callTool({
+        name: "rewrite_sentence",
+        arguments: { draftId, sentence: inputSentence, mode: "shorter" },
+      });
+      assert.equal(rewriteRes.isError, undefined);
+      const rewriteJson = parseToolJson(rewriteRes as never) as {
+        engine: string;
+        rewritten: string;
+        factCheck: { allBacked: boolean; sentences: Array<{ factIds: string[] }> };
+      };
+      assert.equal(rewriteJson.engine, "rules");
+      assert.ok(rewriteJson.rewritten.length < inputSentence.length);
+      assert.equal(rewriteJson.factCheck.allBacked, true);
+      assert.ok(
+        rewriteJson.factCheck.sentences
+          .flatMap((s) => s.factIds)
+          .includes("user-fact-g-edu")
+      );
+
+      // 2. rules-fallback suggest_reply addresses founder question keywords
+      const suggestRes = await client.callTool({
+        name: "suggest_reply",
+        arguments: {
+          draftId,
+          replyText:
+            "Interesting note — what stack did you use for the retry queues, and is Thursday good?",
+        },
+      });
+      assert.equal(suggestRes.isError, undefined);
+      const suggestJson = parseToolJson(suggestRes as never) as {
+        engine: string;
+        body: string;
+        factCheck: { allBacked: boolean };
+      };
+      assert.equal(suggestJson.engine, "rules");
+      assert.equal(suggestJson.factCheck.allBacked, true);
+      assert.ok(suggestJson.body.includes("Thursday"));
+      assert.ok(suggestJson.body.toLowerCase().includes("retry queues"));
+      assert.ok(suggestJson.body.includes("TypeScript"));
+
+      // 3. Move to sent -> write Day-7 follow-up -> followUp.step 7 and nextFollowUpTask agree
+      const moveSent = await client.callTool({
+        name: "move_card",
+        arguments: { draftId, column: "sent", note: "Sent directly" },
+      });
+      assert.equal(moveSent.isError, undefined);
+
+      const fuDay7 = await client.callTool({
+        name: "write_follow_up",
+        arguments: { draftId, day: 7 },
+      });
+      assert.equal(fuDay7.isError, undefined);
+      const fuDay7Json = parseToolJson(fuDay7 as never) as {
+        board: {
+          columns: {
+            sent: Array<{
+              draftId: string;
+              followUp: { step: 3 | 7 } | null;
+              nextFollowUpTask: { kind: string; title: string } | null;
+            }>;
+          };
+        };
+      };
+      const sentCard = fuDay7Json.board.columns.sent.find(
+        (c) => c.draftId === draftId
+      );
+      assert.equal(sentCard?.followUp?.step, 7);
+      assert.equal(sentCard?.nextFollowUpTask?.kind, "followup_day7");
+
+      // 4. Mark replied with note -> write_follow_up must refuse and keep latestNote intact
+      const moveReplied = await client.callTool({
+        name: "move_card",
+        arguments: {
+          draftId,
+          column: "replied",
+          note: "Founder replied on WhatsApp",
+        },
+      });
+      assert.equal(moveReplied.isError, undefined);
+
+      const fuReplied = await client.callTool({
+        name: "write_follow_up",
+        arguments: { draftId, day: 7 },
+      });
+      assert.equal(fuReplied.isError, true);
+      const fuRepliedErr = parseToolJson(fuReplied as never) as {
+        code: string;
+        message: string;
+      };
+      assert.equal(fuRepliedErr.code, "ALREADY_REPLIED");
+      assert.ok(fuRepliedErr.message.toLowerCase().includes("reply"));
+
+      const boardAfter = parseToolJson(
+        (await client.callTool({ name: "get_board", arguments: {} })) as never
+      ) as {
+        columns: {
+          replied: Array<{ draftId: string; latestNote: string | null }>;
+        };
+      };
+      const repliedCard = boardAfter.columns.replied.find(
+        (c) => c.draftId === draftId
+      );
+      assert.equal(repliedCard?.latestNote, "Founder replied on WhatsApp");
+
+      await client.close();
+    } finally {
+      if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
+      if (prevMeta !== undefined) process.env.META_LLAMA_API_KEY = prevMeta;
+    }
+  });
 });
 
 function prevAllow(val: string | undefined): val is string {

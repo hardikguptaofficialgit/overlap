@@ -11,10 +11,12 @@ import {
   buildBoardState,
   computeFollowUpStatus,
   createFollowUpDraft,
+  loadUserBoardState,
   markDraftReplied,
   markDraftSent,
   moveDraftBackToDrafted,
 } from "./board";
+import { handleFollowUpPost } from "./follow-up-route";
 
 describe("lib/outreach/board", () => {
   let tmpDir: string;
@@ -255,5 +257,222 @@ describe("lib/outreach/board", () => {
       () => createFollowUpDraft({ store, userId, draftId: "d-ssot" }),
       (err: unknown) => err instanceof FollowUpError && err.code === "NOT_SENT"
     );
+  });
+
+  it("refuses follow-up on replied draft/sent-record via guard and API route without overwriting latestNote", async () => {
+    const store = createFileStore(tmpDir);
+    const userId = "board-replied-guard-user";
+    const draftId = "d-replied-guard";
+
+    await store.saveDraft(userId, {
+      id: draftId,
+      userId,
+      personId: "harshil-mathur",
+      companyId: "razorpay",
+      subject: "Initial outreach",
+      body: "Hi Harshil,\n\nQuick note.\n\nBest,",
+      status: "draft",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    });
+
+    await markDraftSent({
+      store,
+      userId,
+      draftId,
+      note: "Sent initial note",
+      now: "2026-12-01T10:00:00.000Z",
+    });
+
+    await markDraftReplied({
+      store,
+      userId,
+      draftId,
+      note: "Founder asked for GitHub links",
+      now: "2026-12-02T12:00:00.000Z",
+    });
+
+    // Direct helper refuses with ALREADY_REPLIED (409)
+    await assert.rejects(
+      () => createFollowUpDraft({ store, userId, draftId, day: 3 }),
+      (err: unknown) =>
+        err instanceof FollowUpError &&
+        err.code === "ALREADY_REPLIED" &&
+        err.status === 409
+    );
+
+    // API route handler refuses with 409 JSON and clear message
+    const routeRes = await handleFollowUpPost({
+      request: new Request(`http://localhost:3000/api/track/${draftId}/follow-up`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ day: 3 }),
+      }),
+      draftId,
+      user: { id: userId, name: "Rohan" },
+      store,
+    });
+    assert.equal(routeRes.status, 409);
+    const routeJson = (await routeRes.json()) as {
+      error?: { code?: string; message?: string };
+    };
+    assert.equal(routeJson.error?.code, "ALREADY_REPLIED");
+    assert.ok(routeJson.error?.message?.toLowerCase().includes("reply"));
+
+    // Draft count and latestNote must remain unchanged
+    const draftsAfterReplied = await store.listDrafts(userId);
+    assert.equal(draftsAfterReplied.length, 1);
+    const boardAfterReplied = await loadUserBoardState(userId, store);
+    const repliedCard = boardAfterReplied.columns.replied.find(
+      (c) => c.draftId === draftId
+    );
+    assert.equal(repliedCard?.latestNote, "Founder asked for GitHub links");
+
+    // Also guard when sentEmail has repliedAt recorded even if draft status lagged on sent
+    const laggedDraftId = "d-replied-lagged";
+    await store.saveDraft(userId, {
+      id: laggedDraftId,
+      userId,
+      personId: "shashank-kumar",
+      companyId: "razorpay",
+      subject: "Second outreach",
+      body: "Hi Shashank,\n\nQuick note.\n\nBest,",
+      status: "draft",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    });
+    await markDraftSent({
+      store,
+      userId,
+      draftId: laggedDraftId,
+      note: "Sent via Gmail",
+      now: "2026-12-01T10:00:00.000Z",
+    });
+    await store.saveSentEmail(userId, {
+      id: "se-lagged",
+      userId,
+      draftId: laggedDraftId,
+      gmailMessageId: "gm-lagged",
+      threadId: "thr-lagged",
+      toEmail: "shashank@razorpay.com",
+      fromEmail: "me@example.com",
+      subject: "Second outreach",
+      idempotencyKey: "k-lagged",
+      openToken: null,
+      sentAt: "2026-12-01T10:00:00.000Z",
+      repliedAt: "2026-12-02T09:00:00.000Z",
+      replyFrom: "shashank@razorpay.com",
+    });
+
+    const laggedRouteRes = await handleFollowUpPost({
+      request: new Request(
+        `http://localhost:3000/api/track/${laggedDraftId}/follow-up`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ day: 3 }),
+        }
+      ),
+      draftId: laggedDraftId,
+      user: { id: userId, name: "Rohan" },
+      store,
+    });
+    assert.equal(laggedRouteRes.status, 409);
+    const boardAfterLagged = await loadUserBoardState(userId, store);
+    const sentCard = boardAfterLagged.columns.sent.find(
+      (c) => c.draftId === laggedDraftId
+    );
+    assert.equal(sentCard?.latestNote, "Sent via Gmail");
+  });
+
+  it("aligns nextFollowUpTask with followUp.step 7 after writing Day-3 and Day-7 follow-ups", async () => {
+    const store = createFileStore(tmpDir);
+    const userId = "board-day7-task-user";
+    const draftId = "d-day7-sync";
+
+    await store.saveDraft(userId, {
+      id: draftId,
+      userId,
+      personId: "harshil-mathur",
+      companyId: "razorpay",
+      subject: "Follow-up task sync",
+      body: "Hi Harshil,\n\nQuick note.\n\nBest,",
+      status: "draft",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    });
+
+    await markDraftSent({
+      store,
+      userId,
+      draftId,
+      note: "Sent initial note",
+      now: "2026-12-01T10:00:00.000Z",
+    });
+
+    // Initially: step 3 -> Day-3 task
+    let board = await loadUserBoardState(userId, store);
+    let card = board.columns.sent.find((c) => c.draftId === draftId);
+    assert.equal(card?.followUp?.step, 3);
+    assert.equal(card?.nextFollowUpTask?.kind, "followup_day3");
+
+    // After Day-3 follow-up: step 7 -> Day-7 task
+    await createFollowUpDraft({
+      store,
+      userId,
+      draftId,
+      day: 3,
+      now: "2026-12-04T10:00:00.000Z",
+    });
+    board = await loadUserBoardState(userId, store);
+    card = board.columns.sent.find((c) => c.draftId === draftId);
+    assert.equal(card?.followUp?.step, 7);
+    assert.equal(card?.nextFollowUpTask?.kind, "followup_day7");
+    assert.ok(card?.nextFollowUpTask?.title.startsWith("Day 7 follow-up:"));
+
+    // After Day-7 follow-up: step remains 7 and nextFollowUpTask stays on Day-7 task (never reverts to Day-3)
+    await createFollowUpDraft({
+      store,
+      userId,
+      draftId,
+      day: 7,
+      now: "2026-12-08T10:00:00.000Z",
+    });
+    board = await loadUserBoardState(userId, store);
+    card = board.columns.sent.find((c) => c.draftId === draftId);
+    assert.equal(card?.followUp?.step, 7);
+    assert.equal(card?.followUp?.completed, true);
+    assert.equal(card?.nextFollowUpTask?.kind, "followup_day7");
+
+    // Writing Day-7 directly as first follow-up also points nextFollowUpTask to Day-7 task
+    const directDraftId = "d-day7-direct";
+    await store.saveDraft(userId, {
+      id: directDraftId,
+      userId,
+      personId: "shashank-kumar",
+      companyId: "razorpay",
+      subject: "Direct Day-7 note",
+      body: "Hi Shashank,\n\nQuick note.\n\nBest,",
+      status: "draft",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    });
+    await markDraftSent({
+      store,
+      userId,
+      draftId: directDraftId,
+      now: "2026-12-01T10:00:00.000Z",
+    });
+    await createFollowUpDraft({
+      store,
+      userId,
+      draftId: directDraftId,
+      day: 7,
+      now: "2026-12-08T10:00:00.000Z",
+    });
+    board = await loadUserBoardState(userId, store);
+    const directCard = board.columns.sent.find((c) => c.draftId === directDraftId);
+    assert.equal(directCard?.followUp?.step, 7);
+    assert.equal(directCard?.nextFollowUpTask?.kind, "followup_day7");
   });
 });

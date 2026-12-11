@@ -300,4 +300,107 @@ describe("lib/ai/reply-suggest", () => {
     assert.ok(noName.body.endsWith("Best regards"));
     assert.equal(noName.body.includes("Candidate"), false);
   });
+
+  it("rules fallback (no AI keys) addresses founder message keywords/questions and emits only valid factIds in reply", async () => {
+    const prevGemini = process.env.GEMINI_API_KEY;
+    const prevMeta = process.env.META_LLAMA_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.META_LLAMA_API_KEY;
+
+    try {
+      const richFacts: Fact[] = [
+        ...facts,
+        {
+          id: "f2",
+          userId: "u1",
+          personId: null,
+          companyId: null,
+          label: "skill",
+          value: "TypeScript",
+          source: "cv",
+          verified: true,
+          createdAt: "2026-12-05T00:00:00.000Z",
+        },
+        {
+          id: "f3",
+          userId: "u1",
+          personId: null,
+          companyId: null,
+          label: "location",
+          value: "Bengaluru",
+          source: "answer",
+          verified: true,
+          createdAt: "2026-12-05T00:00:00.000Z",
+        },
+      ];
+
+      // 1. Question about stack and retry queues
+      const qRes = await suggestReplyWithAi({
+        replyText:
+          "Interesting background — what stack did you use for the retry queues?",
+        originalSubject: "Razorpay note",
+        profile,
+        facts: richFacts,
+        person,
+        company,
+      });
+      assert.equal(qRes.engine, "rules");
+      assert.equal(qRes.factCheck.allBacked, true);
+      assert.ok(qRes.body.toLowerCase().includes("retry queues"));
+      assert.ok(qRes.body.includes("TypeScript"));
+
+      // 2. Request for GitHub + Tuesday call
+      const callRes = await suggestReplyWithAi({
+        replyText:
+          "Thanks for reaching out. Can you send your GitHub and let me know if Tuesday works?",
+        originalSubject: "Razorpay note",
+        profile,
+        facts: richFacts,
+        person,
+        company,
+      });
+      assert.equal(callRes.engine, "rules");
+      assert.equal(callRes.factCheck.allBacked, true);
+      assert.ok(callRes.body.includes("GitHub"));
+      assert.ok(callRes.body.includes("Tuesday"));
+
+      // 3. Question about Bengaluru internship / location
+      const locRes = await suggestReplyWithAi({
+        replyText:
+          "Are you open to an internship based in Bengaluru starting next month?",
+        originalSubject: "Razorpay note",
+        profile,
+        facts: richFacts,
+        person,
+        company,
+      });
+      assert.equal(locRes.engine, "rules");
+      assert.equal(locRes.factCheck.allBacked, true);
+      assert.ok(locRes.body.toLowerCase().includes("internship"));
+      assert.ok(locRes.body.includes("Bengaluru"));
+
+      // Verify every emitted factId across all results is valid and present in body
+      for (const res of [qRes, callRes, locRes]) {
+        const factMap = new Map(res.allowedFacts.map((f) => [f.id, f]));
+        const lowerBody = res.body.toLowerCase();
+        for (const s of res.factCheck.sentences) {
+          for (const fid of s.factIds) {
+            const fact = factMap.get(fid);
+            assert.ok(fact, `factId ${fid} must be in allowedFacts`);
+            const lowerVal = fact.value.toLowerCase();
+            assert.ok(
+              lowerBody.includes(lowerVal) ||
+                lowerVal
+                  .split(/[^a-z0-9]+/)
+                  .some((tok) => tok.length >= 3 && lowerBody.includes(tok)),
+              `Emitted fact "${fact.value}" (${fid}) must be present in reply body`
+            );
+          }
+        }
+      }
+    } finally {
+      if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
+      if (prevMeta !== undefined) process.env.META_LLAMA_API_KEY = prevMeta;
+    }
+  });
 });

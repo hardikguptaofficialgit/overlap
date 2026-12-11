@@ -55,6 +55,30 @@ function modeInstruction(mode: RewriteMode): string {
   }
 }
 
+function capitalizeFirst(text: string): string {
+  if (!text) return text;
+  return /^[a-z]/.test(text) ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
+const DANGLING_TRAILING_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "at",
+  "by",
+  "for",
+  "from",
+  "in",
+  "into",
+  "of",
+  "on",
+  "or",
+  "that",
+  "the",
+  "to",
+  "with",
+]);
+
 /**
  * Rules fallback for sentence rewriting:
  * - "shorter": trims filler lead-ins/whitespace and shortens gracefully.
@@ -69,28 +93,139 @@ export function rulesRewriteSentence(
     return normalized;
   }
 
+  const endPunc = /[.!?]$/.test(normalized) ? normalized.slice(-1) : ".";
+
   let shortened = normalized
     .replace(
-      /^(?:I wanted to reach out and |I am writing to |Just wanted to |I would love to )/i,
+      /^(?:I wanted to reach out and mention that |I wanted to reach out and share that |I wanted to reach out and |I am writing to |I'm writing to |I am reaching out to |I'm reaching out to |I am reaching out because |I'm reaching out because |I wanted to mention that |I wanted to share that |Just wanted to |I would love to |I'd love to |Please note that |As you may know,\s*)/i,
       ""
     )
-    .replace(/\s+(?:if you have a moment|when you get a chance)(?=[.!?]?$)/i, "")
+    .replace(
+      /\s*,?\s*(?:if you have a moment|when you get a chance|whenever you have time|if that sounds interesting|if that makes sense)(?=[.!?]?$)/i,
+      ""
+    )
+    .replace(/\s+(?:right now|at the moment|for a bit|very closely|closely)(?=[.!?]?$)/i, "")
+    .replace(/\s+/g, " ")
     .trim();
 
-  if (shortened && /^[a-z]/.test(shortened)) {
-    shortened = shortened.charAt(0).toUpperCase() + shortened.slice(1);
+  shortened = capitalizeFirst(shortened);
+
+  // Tighten verbose openings / phrases without altering factual claims
+  if (shortened.length >= normalized.length || shortened.length > 55) {
+    const tightened = shortened
+      .replace(/\bI have been (following|tracking|building|working on|exploring|studying)\b/gi, "$1")
+      .replace(/\bI am (?:currently )?(focused on|interested in|working on|building|based in|looking to|excited about|open to)\b/gi, "$1")
+      .replace(/\bWe are (building|working on|focused on|hiring)\b/gi, "$1")
+      .replace(/\bWould you be open to\b/gi, "Open to")
+      .replace(/\bAre you free for\b/gi, "Free for")
+      .replace(/\bI work closely with\b/gi, "I work with")
+      .replace(/\bI previously worked at\b/gi, "Previously at")
+      .replace(/\bin order to\b/gi, "to")
+      .replace(/\bas well as\b/gi, "and")
+      .replace(/\ba quick (\d+-minute)\b/gi, "a $1")
+      .replace(/\b(?:currently|recently|previously|actually|basically|really|very|quite)\s+/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (tightened.length >= 2 && tightened.length < shortened.length) {
+      shortened = capitalizeFirst(tightened);
+    }
   }
 
   // If still long and contains a trailing comma clause, trim to the primary clause
   if (shortened.length > 90) {
     const commaIdx = shortened.indexOf(",");
     if (commaIdx >= 25 && commaIdx < shortened.length - 15) {
-      const endPunc = /[.!?]$/.test(shortened) ? shortened.slice(-1) : ".";
       shortened = `${shortened.slice(0, commaIdx).trim()}${endPunc}`;
     }
   }
 
-  if (shortened.length < normalized.length) {
+  // Fallback tightenings when earlier rules didn't shorten the input
+  if (shortened.length >= normalized.length) {
+    const droppedLeadPronoun = shortened.replace(
+      /^I (?:also )?([a-z]+)/,
+      (_m, verb: string) => capitalizeFirst(verb)
+    );
+    if (droppedLeadPronoun.length < shortened.length && droppedLeadPronoun.length >= 2) {
+      shortened = droppedLeadPronoun;
+    }
+  }
+
+  if (shortened.length >= normalized.length) {
+    const commaIdx = shortened.indexOf(",");
+    if (commaIdx >= 15 && commaIdx < shortened.length - 8) {
+      shortened = `${shortened.slice(0, commaIdx).trim()}${endPunc}`;
+    }
+  }
+
+  if (shortened.length >= normalized.length) {
+    const clauseTrimmed = shortened.replace(
+      /\s+(?:that|which|where|because|so)\s+[^.!?]{6,}([.!?]?)$/,
+      (_m, punc: string) => punc || endPunc
+    );
+    if (clauseTrimmed.length >= 12 && clauseTrimmed.length < shortened.length) {
+      shortened = clauseTrimmed;
+    }
+  }
+
+  if (shortened.length >= normalized.length) {
+    const prepTrimmed = shortened.replace(
+      /\s+(?:for|with|across|around|during)\s+[^.!?]{5,}([.!?]?)$/,
+      (_m, punc: string) => punc || endPunc
+    );
+    if (
+      prepTrimmed.length >= 12 &&
+      prepTrimmed.split(/\s+/).length >= 3 &&
+      prepTrimmed.length < shortened.length
+    ) {
+      shortened = prepTrimmed;
+    }
+  }
+
+  if (shortened.length >= normalized.length) {
+    const noFillerWord = shortened
+      .replace(/\b(?:also|just|closely|directly|actively|hands-on|quick|brief)\s+/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (noFillerWord.length >= 2 && noFillerWord.length < shortened.length) {
+      shortened = capitalizeFirst(noFillerWord);
+    }
+  }
+
+  if (shortened.length >= normalized.length) {
+    const strippedPunct = shortened.replace(/[.!?]+$/, "");
+    const words = strippedPunct.split(/\s+/).filter(Boolean);
+    if (words.length >= 3) {
+      // Drop leading pronoun/determiner or trim trailing non-dangling word
+      if (/^(?:I|We|You|My|Our|The|A|An)$/i.test(words[0]!)) {
+        shortened = `${capitalizeFirst(words.slice(1).join(" "))}${endPunc}`;
+      } else {
+        const trimmedWords = words.slice(0, -1);
+        while (
+          trimmedWords.length > 2 &&
+          DANGLING_TRAILING_WORDS.has(
+            trimmedWords[trimmedWords.length - 1]!.toLowerCase()
+          )
+        ) {
+          trimmedWords.pop();
+        }
+        const candidate = `${trimmedWords.join(" ")}${endPunc}`;
+        if (candidate.length < shortened.length) {
+          shortened = candidate;
+        }
+      }
+    }
+  }
+
+  if (shortened && !/[.!?]$/.test(shortened) && /[.!?]$/.test(normalized)) {
+    shortened = `${shortened}${endPunc}`;
+  }
+
+  if (
+    shortened.length >= 2 &&
+    shortened.length < normalized.length &&
+    splitIntoSentences(shortened).length === 1
+  ) {
     return shortened;
   }
 

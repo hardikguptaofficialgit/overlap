@@ -24,10 +24,14 @@ export const FOLLOW_UP_DAY_1 = 3;
 export const FOLLOW_UP_DAY_2 = 7;
 
 export class FollowUpError extends Error {
-  readonly code: "NOT_SENT";
+  readonly code: "NOT_SENT" | "ALREADY_REPLIED";
   readonly status: number;
 
-  constructor(code: "NOT_SENT", status: number, message: string) {
+  constructor(
+    code: "NOT_SENT" | "ALREADY_REPLIED",
+    status: number,
+    message: string
+  ) {
     super(message);
     this.name = "FollowUpError";
     this.code = code;
@@ -206,6 +210,28 @@ export function filterActiveDrafts(
   });
 }
 
+function selectNextFollowUpTask(
+  draftOpenTasks: Task[],
+  followUp: FollowUpSchedule | null
+): Task | null {
+  if (draftOpenTasks.length === 0) return null;
+  if (followUp?.step === 7) {
+    return (
+      draftOpenTasks.find((t) => t.kind === "followup_day7") ??
+      draftOpenTasks.find((t) => t.kind !== "followup_day3") ??
+      null
+    );
+  }
+  if (followUp?.step === 3) {
+    return (
+      draftOpenTasks.find((t) => t.kind === "followup_day3") ??
+      draftOpenTasks[0] ??
+      null
+    );
+  }
+  return draftOpenTasks[0] ?? null;
+}
+
 /**
  * Builds the 3-column outreach board (Drafted, Sent, Replied) from user drafts
  * and outreach events, sorting overdue Sent follow-ups first.
@@ -331,7 +357,9 @@ export function buildBoardState({
 
     const openCount = openCountByDraft.get(draft.id) ?? 0;
     const firstOpenTask =
-      column === "sent" ? (openTasksByDraft.get(draft.id)?.[0] ?? null) : null;
+      column === "sent"
+        ? selectNextFollowUpTask(openTasksByDraft.get(draft.id) ?? [], followUp)
+        : null;
 
     const card: BoardCard = {
       draftId: draft.id,
@@ -665,11 +693,31 @@ export async function createFollowUpDraft({
   const parentDraft = await store.getDraft(userId, draftId);
   if (!parentDraft) return null;
 
-  if (parentDraft.status !== "sent" && parentDraft.status !== "replied") {
+  if (parentDraft.status === "replied" || Boolean(parentDraft.repliedAt)) {
+    throw new FollowUpError(
+      "ALREADY_REPLIED",
+      409,
+      "Cannot write a follow-up after a reply has been recorded."
+    );
+  }
+
+  if (parentDraft.status !== "sent") {
     throw new FollowUpError(
       "NOT_SENT",
       409,
       "Send the first email before writing a follow-up."
+    );
+  }
+
+  const sentRecord = await store.getSentEmailByDraftId(userId, parentDraft.id);
+  if (
+    sentRecord?.repliedAt &&
+    (!parentDraft.sentAt || sentRecord.repliedAt >= parentDraft.sentAt)
+  ) {
+    throw new FollowUpError(
+      "ALREADY_REPLIED",
+      409,
+      "Cannot write a follow-up after a reply has been recorded."
     );
   }
 

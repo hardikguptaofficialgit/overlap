@@ -329,8 +329,9 @@ function findFactMatchingTextPhrase(
   caseSensitive = false
 ): AllowedFact | undefined {
   const re = boundaryRegex(phrase, caseSensitive);
-  return allowedFacts.find(
-    (fact) => re.test(fact.text) || re.test(fact.value)
+  return (
+    allowedFacts.find((fact) => re.test(fact.value)) ??
+    allowedFacts.find((fact) => re.test(fact.text))
   );
 }
 
@@ -365,8 +366,9 @@ function findFactMatchingSkill(
   allowedFacts: AllowedFact[]
 ): AllowedFact | undefined {
   const patterns = getSkillPatterns(skill);
-  return allowedFacts.find((fact) =>
-    patterns.some((p) => p.test(fact.text) || p.test(fact.value))
+  return (
+    allowedFacts.find((fact) => patterns.some((p) => p.test(fact.value))) ??
+    allowedFacts.find((fact) => patterns.some((p) => p.test(fact.text)))
   );
 }
 
