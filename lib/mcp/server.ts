@@ -14,6 +14,30 @@ import {
 
 export const MAX_MCP_BODY_BYTES = 1024 * 1024; // 1 MB
 
+export function formatSdkToolError(errorMessage: string) {
+  const strippedSdk = errorMessage.replace(/^MCP error -?\d+:\s*/i, "").trim();
+
+  const notFoundMatch = strippedSdk.match(/^Tool (.+?) not found$/i);
+  if (notFoundMatch?.[1]) {
+    return mcpErr("UNKNOWN_TOOL", `Unknown tool: ${notFoundMatch[1]}`);
+  }
+
+  const disabledMatch = strippedSdk.match(/^Tool (.+?) disabled$/i);
+  if (disabledMatch?.[1]) {
+    return mcpErr("UNKNOWN_TOOL", `Unknown tool: ${disabledMatch[1]}`);
+  }
+
+  const cleanValidation = strippedSdk
+    .replace(/^Input validation error:\s*/i, "")
+    .replace(/^Invalid arguments for tool [^:]+:\s*/i, "")
+    .trim();
+
+  return mcpErr(
+    "VALIDATION_ERROR",
+    cleanValidation || "Invalid tool arguments."
+  );
+}
+
 export function createOverlapMcpServer(ctx: McpToolExecutionContext): McpServer {
   const server = new McpServer({
     name: "overlap",
@@ -21,7 +45,7 @@ export function createOverlapMcpServer(ctx: McpToolExecutionContext): McpServer 
   });
 
   // Override SDK fallback error builder so Zod input errors & unknown-tool errors
-  // return clean { code, message } JSON + structuredContent without stack traces.
+  // return clean { code, message } JSON + structuredContent without SDK prefixes or stack traces.
   (
     server as unknown as {
       createToolError: (errorMessage: string) => {
@@ -30,8 +54,7 @@ export function createOverlapMcpServer(ctx: McpToolExecutionContext): McpServer 
         structuredContent: Record<string, unknown>;
       };
     }
-  ).createToolError = (errorMessage: string) =>
-    mcpErr("VALIDATION_ERROR", errorMessage);
+  ).createToolError = (errorMessage: string) => formatSdkToolError(errorMessage);
 
   for (const def of MCP_TOOL_DEFINITIONS) {
     server.registerTool(
@@ -160,26 +183,43 @@ export async function handleMcpHttpRequest(
   );
   if (!authResult.ok) {
     console.warn("[mcp] auth rejected:", authResult.reason);
+    const wwwAuthenticate =
+      authResult.reason === "mcp_auth_missing"
+        ? 'Bearer realm="overlap"'
+        : 'Bearer realm="overlap", error="invalid_token"';
     return withMcpCorsHeaders(
       jsonRpcErrorResponse(401, -32001, "Authentication required.", {
-        "WWW-Authenticate": 'Bearer realm="overlap"',
+        "WWW-Authenticate": wwwAuthenticate,
       }),
       cors.headers
     );
   }
 
-  if (request.method === "POST") {
-    const contentLength = Number(request.headers.get("content-length") ?? "0");
-    if (Number.isFinite(contentLength) && contentLength > MAX_MCP_BODY_BYTES) {
-      return withMcpCorsHeaders(
-        jsonRpcErrorResponse(
-          413,
-          -32000,
-          `Payload Too Large: Request body must not exceed ${MAX_MCP_BODY_BYTES} bytes.`
-        ),
-        cors.headers
-      );
-    }
+  if (request.method !== "POST") {
+    const message =
+      request.method === "GET"
+        ? "Method Not Allowed: Stateless MCP server does not offer a GET SSE stream."
+        : request.method === "DELETE"
+          ? "Method Not Allowed: Stateless MCP server has no session to terminate."
+          : "Method Not Allowed.";
+    return withMcpCorsHeaders(
+      jsonRpcErrorResponse(405, -32000, message, {
+        Allow: "POST, OPTIONS",
+      }),
+      cors.headers
+    );
+  }
+
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_MCP_BODY_BYTES) {
+    return withMcpCorsHeaders(
+      jsonRpcErrorResponse(
+        413,
+        -32000,
+        `Payload Too Large: Request body must not exceed ${MAX_MCP_BODY_BYTES} bytes.`
+      ),
+      cors.headers
+    );
   }
 
   const { transportRequest, enableJsonResponse, rejectNotAcceptable } =

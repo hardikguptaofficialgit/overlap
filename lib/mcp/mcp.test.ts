@@ -11,6 +11,7 @@ import { handleMcpHttpRequest } from "@/lib/mcp/server";
 import {
   authenticateMcpBearerToken,
   constantTimeHashEqual,
+  expireApiTokenForDev,
   generateApiTokenMaterial,
   hashApiToken,
 } from "@/lib/mcp/tokens";
@@ -275,7 +276,9 @@ describe("Overlap MCP server, tokens, agent mode, and guards", () => {
       assert.equal(res.status, 401);
       assert.equal(
         res.headers.get("www-authenticate"),
-        'Bearer realm="overlap"'
+        authHeader === null
+          ? 'Bearer realm="overlap"'
+          : 'Bearer realm="overlap", error="invalid_token"'
       );
       const body = (await res.json()) as {
         error?: { code?: number; message?: string };
@@ -907,6 +910,188 @@ describe("Overlap MCP server, tokens, agent mode, and guards", () => {
     assert.equal(oldAuthAfterRotate.ok, false);
     if (!oldAuthAfterRotate.ok) {
       assert.equal(oldAuthAfterRotate.reason, "mcp_auth_revoked");
+    }
+  });
+
+  it("answers GET and DELETE with 405 Allow: POST, OPTIONS after 401 auth check", async () => {
+    const { rawToken } = await createTokenInStore(store, userA, ["read"]);
+
+    // Missing auth on GET / DELETE still returns 401 first
+    for (const method of ["GET", "DELETE"] as const) {
+      const unauth = await handleMcpHttpRequest(
+        new Request("http://127.0.0.1:3000/api/mcp", {
+          method,
+          headers: { Accept: "text/event-stream" },
+        }),
+        { store }
+      );
+      assert.equal(unauth.status, 401);
+      assert.equal(unauth.headers.get("www-authenticate"), 'Bearer realm="overlap"');
+    }
+
+    // Authenticated GET / DELETE immediately return 405 + Allow: POST, OPTIONS + JSON-RPC error
+    for (const method of ["GET", "DELETE"] as const) {
+      const res = await handleMcpHttpRequest(
+        new Request("http://127.0.0.1:3000/api/mcp", {
+          method,
+          headers: {
+            Authorization: `Bearer ${rawToken}`,
+            Accept: "text/event-stream",
+          },
+        }),
+        { store }
+      );
+      assert.equal(res.status, 405);
+      assert.equal(res.headers.get("allow"), "POST, OPTIONS");
+      const json = (await res.json()) as {
+        jsonrpc?: string;
+        error?: { code?: number; message?: string };
+      };
+      assert.equal(json.jsonrpc, "2.0");
+      assert.equal(json.error?.code, -32000);
+      assert.ok(json.error?.message);
+    }
+  });
+
+  it("returns clean UNKNOWN_TOOL and prefix-free VALIDATION_ERROR without MCP error -32602", async () => {
+    const { rawToken } = await createTokenInStore(store, userA, ["read"]);
+    const { client, transport } = createInProcessClient({ rawToken, store });
+    await client.connect(transport);
+
+    const unknown = await client.callTool({
+      name: "does_not_exist",
+      arguments: {},
+    });
+    assert.equal(unknown.isError, true);
+    const unknownJson = parseToolJson(unknown as never);
+    assert.equal(unknownJson.code, "UNKNOWN_TOOL");
+    assert.equal(unknownJson.message, "Unknown tool: does_not_exist");
+
+    const badLimit = await client.callTool({
+      name: "list_matches",
+      arguments: { limit: 500 },
+    });
+    assert.equal(badLimit.isError, true);
+    const badJson = parseToolJson(badLimit as never);
+    assert.equal(badJson.code, "VALIDATION_ERROR");
+    assert.ok(!String(badJson.message).includes("MCP error"));
+    assert.ok(!String(badJson.message).includes("Input validation error"));
+    assert.ok(!String(badJson.message).includes("Invalid arguments for tool"));
+    assert.ok(String(badJson.message).includes("limit"));
+
+    await client.close();
+  });
+
+  it("negotiates protocol versions 2025-03-26, 2025-06-18, 2025-11-25, and handles JSON-only or missing Accept", async () => {
+    const { rawToken } = await createTokenInStore(store, userA, ["read"]);
+
+    for (const [requested, expected] of [
+      ["2025-03-26", "2025-03-26"],
+      ["2025-06-18", "2025-06-18"],
+      ["2025-11-25", "2025-11-25"],
+      ["2099-01-01", "2025-11-25"],
+    ] as const) {
+      const res = await handleMcpHttpRequest(
+        new Request("http://127.0.0.1:3000/api/mcp", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${rawToken}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: {
+              protocolVersion: requested,
+              capabilities: {},
+              clientInfo: { name: "test", version: "1.0" },
+            },
+          }),
+        }),
+        { store }
+      );
+      assert.equal(res.status, 200);
+      assert.ok(res.headers.get("content-type")?.includes("application/json"));
+      const json = (await res.json()) as {
+        result?: { protocolVersion?: string };
+      };
+      assert.equal(json.result?.protocolVersion, expected);
+    }
+
+    // Missing Accept header -> still succeeds with JSON response
+    const missingAcceptRes = await handleMcpHttpRequest(
+      new Request("http://127.0.0.1:3000/api/mcp", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${rawToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-11-25",
+            capabilities: {},
+            clientInfo: { name: "test", version: "1.0" },
+          },
+        }),
+      }),
+      { store }
+    );
+    assert.equal(missingAcceptRes.status, 200);
+    assert.ok(
+      missingAcceptRes.headers.get("content-type")?.includes("application/json")
+    );
+  });
+
+  it("guards dev token expire helper and POST /api/dev/tokens/[id]/expire when ALLOW_DEV_LOGIN is off or NODE_ENV=production", async () => {
+    const { POST: expireRoutePost } = await import(
+      "@/app/api/dev/tokens/[id]/expire/route"
+    );
+    const { token } = await createTokenInStore(store, userA, ["read"]);
+
+    const prevAllow = process.env.ALLOW_DEV_LOGIN;
+    const prevNodeEnv = process.env.NODE_ENV;
+
+    try {
+      // Disabled when ALLOW_DEV_LOGIN !== "true"
+      delete process.env.ALLOW_DEV_LOGIN;
+      (process.env as Record<string, string | undefined>).NODE_ENV = "test";
+      const resNoAllow = await expireRoutePost(
+        new Request("http://127.0.0.1:3000/api/dev/tokens/x/expire", {
+          method: "POST",
+        }),
+        { params: Promise.resolve({ id: token.id }) }
+      );
+      assert.equal(resNoAllow.status, 404);
+      await assert.rejects(() => expireApiTokenForDev(userA, token.id, store));
+
+      // Disabled when NODE_ENV === "production" even if ALLOW_DEV_LOGIN === "true"
+      process.env.ALLOW_DEV_LOGIN = "true";
+      (process.env as Record<string, string | undefined>).NODE_ENV =
+        "production";
+      const resProd = await expireRoutePost(
+        new Request("http://127.0.0.1:3000/api/dev/tokens/x/expire", {
+          method: "POST",
+        }),
+        { params: Promise.resolve({ id: token.id }) }
+      );
+      assert.equal(resProd.status, 404);
+      await assert.rejects(() => expireApiTokenForDev(userA, token.id, store));
+
+      // Works in non-production when ALLOW_DEV_LOGIN === "true"
+      (process.env as Record<string, string | undefined>).NODE_ENV = "test";
+      const expired = await expireApiTokenForDev(userA, token.id, store);
+      assert.ok(expired);
+      assert.ok(Date.parse(expired.expiresAt!) < Date.now());
+    } finally {
+      if (prevAllow === undefined) delete process.env.ALLOW_DEV_LOGIN;
+      else process.env.ALLOW_DEV_LOGIN = prevAllow;
+      (process.env as Record<string, string | undefined>).NODE_ENV =
+        prevNodeEnv;
     }
   });
 });

@@ -1,6 +1,6 @@
 import { getRequestOrigin } from "@/lib/integrations/google";
 
-const MCP_ALLOWED_METHODS = "GET, POST, DELETE, OPTIONS";
+const MCP_ALLOWED_METHODS = "POST, OPTIONS";
 const MCP_ALLOWED_HEADERS =
   "Authorization, Content-Type, Mcp-Protocol-Version, Mcp-Session-Id, Last-Event-ID";
 const MCP_EXPOSE_HEADERS = "Mcp-Session-Id";

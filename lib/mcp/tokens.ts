@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { isDevLoginEnabled } from "@/lib/auth/capabilities";
 import { getStore, type OverlapStore } from "@/lib/store";
 import type {
   ApiToken,
@@ -140,4 +141,29 @@ export async function authenticateMcpBearerToken(
   });
 
   return { ok: true, token: updated, userId: updated.userId };
+}
+
+/**
+ * Dev-only store helper to force-expire an API token in non-production environments
+ * when ALLOW_DEV_LOGIN=true. Throws outside dev mode.
+ */
+export async function expireApiTokenForDev(
+  userId: string,
+  tokenId: string,
+  store: OverlapStore = getStore(),
+  nowMs = Date.now()
+): Promise<ApiToken | null> {
+  if (process.env.NODE_ENV === "production" || !isDevLoginEnabled()) {
+    throw new Error("expireApiTokenForDev is disabled outside dev mode.");
+  }
+
+  const existing = await store.getApiToken(userId, tokenId);
+  if (!existing) {
+    return null;
+  }
+
+  return store.saveApiToken(userId, {
+    ...existing,
+    expiresAt: new Date(nowMs - 60_000).toISOString(),
+  });
 }
