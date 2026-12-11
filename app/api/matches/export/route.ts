@@ -1,13 +1,9 @@
 import { requireApiUser } from "@/lib/auth/session";
-import { toCsv } from "@/lib/export/csv";
+import { formatKolkataDate, toCsv } from "@/lib/export/csv";
 import { filterMatches } from "@/lib/filters";
 import { type EnrichedMatch, listEnrichedMatchesForUser } from "@/lib/matches-service";
 import { getStore } from "@/lib/store";
 import { parseFilterParams } from "@/lib/validation";
-
-function formatUtcDate(date = new Date()): string {
-  return date.toISOString().slice(0, 10);
-}
 
 export async function GET(request: Request) {
   const { user, errorResponse } = await requireApiUser();
@@ -48,7 +44,7 @@ export async function GET(request: Request) {
     },
   ]);
 
-  const filename = `overlap-matches-${formatUtcDate()}.csv`;
+  const filename = `overlap-matches-${formatKolkataDate()}.csv`;
   return new Response(csv, {
     status: 200,
     headers: {

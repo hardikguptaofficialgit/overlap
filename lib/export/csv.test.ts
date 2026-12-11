@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { escapeCsvCell, toCsv } from "./csv";
+import { escapeCsvCell, formatKolkataDate, toCsv } from "./csv";
 
 describe("lib/export/csv", () => {
   it("quotes commas, inner quotes, and newlines per RFC 4180 and uses CRLF line ends", () => {
@@ -33,5 +33,20 @@ describe("lib/export/csv", () => {
     assert.equal(escapeCsvCell("=1,2"), "\"'=1,2\"");
     assert.equal(escapeCsvCell(null), "");
     assert.equal(escapeCsvCell(undefined), "");
+  });
+
+  it("formats filename date in Asia/Kolkata local time", () => {
+    assert.equal(
+      formatKolkataDate(new Date("2026-12-11T20:00:00Z")),
+      "2026-12-12"
+    );
+    assert.equal(
+      formatKolkataDate(new Date("2026-12-11T18:29:59Z")),
+      "2026-12-11"
+    );
+    assert.equal(
+      formatKolkataDate(new Date("2026-12-11T18:30:00Z")),
+      "2026-12-12"
+    );
   });
 });

@@ -5,6 +5,14 @@ export interface CsvColumn<T> {
 }
 
 const FORMULA_PREFIX_RE = /^[=+\-@]/;
+const IST_OFFSET_MS = 330 * 60 * 1000; // Asia/Kolkata is fixed UTC+05:30
+
+/**
+ * Formats a Date as YYYY-MM-DD in Asia/Kolkata local time.
+ */
+export function formatKolkataDate(date: Date = new Date()): string {
+  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
 
 /**
  * Escapes a single CSV cell per RFC 4180 and blocks spreadsheet formula

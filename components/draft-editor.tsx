@@ -1175,16 +1175,14 @@ export function DraftEditor({
               </Link>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-              <span>
-                Need reusable sign-offs or links?{" "}
-                <Link
-                  href="/settings#snippets"
-                  className="clay-focus font-semibold text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
-                >
-                  Add snippets in Settings
-                </Link>
-              </span>
+            <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-[var(--text-muted)]">
+              <span>Need reusable sign-offs or links?</span>
+              <Link
+                href="/settings#snippets"
+                className="clay-focus inline-flex min-h-10 items-center font-semibold text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+              >
+                Add snippets in Settings
+              </Link>
             </div>
           )}
 

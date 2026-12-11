@@ -1,11 +1,7 @@
 import { requireApiUser } from "@/lib/auth/session";
-import { toCsv } from "@/lib/export/csv";
+import { formatKolkataDate, toCsv } from "@/lib/export/csv";
 import { type BoardCard, loadUserBoardState } from "@/lib/outreach/board";
 import { getStore } from "@/lib/store";
-
-function formatUtcDate(date = new Date()): string {
-  return date.toISOString().slice(0, 10);
-}
 
 interface BoardExportRow {
   card: BoardCard;
@@ -60,7 +56,7 @@ export async function GET() {
     },
   ]);
 
-  const filename = `overlap-board-${formatUtcDate()}.csv`;
+  const filename = `overlap-board-${formatKolkataDate()}.csv`;
   return new Response(csv, {
     status: 200,
     headers: {
