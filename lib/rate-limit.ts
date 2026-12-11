@@ -231,3 +231,17 @@ export const replySyncRateLimiter = createPersistentRateLimiter({
   windowMs: 30_000,
   maxRequests: 1,
 });
+
+/** Shared rate limiter for /api/tasks routes (60 requests per 60s per user). */
+export const tasksRateLimiter = createPersistentRateLimiter({
+  namespace: "tasks",
+  windowMs: 60_000,
+  maxRequests: 60,
+});
+
+/** Shared rate limiter for Google Calendar routes (30 requests per 60s per user). */
+export const calendarRateLimiter = createPersistentRateLimiter({
+  namespace: "calendar",
+  windowMs: 60_000,
+  maxRequests: 30,
+});

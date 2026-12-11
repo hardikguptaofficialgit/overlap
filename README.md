@@ -38,6 +38,7 @@ Copy `.env.example` to `.env.local` (`.env*` is gitignored except `.env.example`
 - `RESEND_API_KEY`: Optional Resend API key for self-only test sending (see **Test Send** below).
 - `RESEND_FROM`: Optional sender address (defaults to `Overlap <onboarding@resend.dev>`).
 - `GMAIL_DAILY_CAP`: Optional per-user daily Gmail send cap per `Asia/Kolkata` calendar day (defaults to `20`).
+- `OVERLAP_FAKE_GOOGLE`: Dev-only fake Google transport (`true`) for testing Gmail send, reply sync, and Google Calendar locally without OAuth credentials. Active **only when `NODE_ENV !== "production"` AND `OVERLAP_FAKE_GOOGLE === "true"`**.
 
 ## AI engines
 
@@ -60,16 +61,23 @@ Overlap supports sending personalized cold emails from the user's own Gmail acco
 
 ### Required Google Cloud Setup
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), select your project and enable the **Gmail API** (`APIs & Services` → `Library` → `Gmail API` → `Enable`).
+1. In [Google Cloud Console](https://console.cloud.google.com/), select your project and enable both the **Gmail API** and the **Google Calendar API** (`APIs & Services` → `Library` → enable `Gmail API` and `Google Calendar API`).
 2. Under **Google Auth Platform / OAuth consent screen** → **Data Access (Scopes)**, add:
    - `openid`
    - `email`
    - `https://www.googleapis.com/auth/gmail.send`
    - `https://www.googleapis.com/auth/gmail.metadata`
+   - `https://www.googleapis.com/auth/calendar.events`
 3. Under **Clients** (OAuth 2.0 Web Client `AUTH_GOOGLE_ID`), add the **Authorized redirect URIs** for both local development and production:
    - `http://localhost:3000/api/integrations/google/callback`
    - `https://<your-production-domain>/api/integrations/google/callback`
 4. Set `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET`, and optionally `GMAIL_DAILY_CAP=20` in `.env.local` (and production environment settings).
+
+## Follow-up Tasks & Google Calendar
+
+- **Automatic tasks (`lib/tasks/tasks.ts`)**: Moving a draft to **Sent** (via Gmail or manually on `/track`) idempotently creates open Day-3 and Day-7 follow-up tasks scheduled for `10:00 Asia/Kolkata`. Moving the card to **Replied** cancels open follow-up tasks (and removes synced Calendar events).
+- **Tasks & upcoming events (`/tasks`)**: View **Overdue**, **Today**, **Upcoming**, and **Done** tasks, edit due dates, toggle completion, add custom reminders, and inspect **Your calendar, next 14 days** (`GET /api/calendar/events`).
+- **Calendar sync (`lib/integrations/calendar.ts`)**: `POST /api/tasks/[id]/calendar` creates a 15-minute event on the primary calendar (`10:00 Asia/Kolkata` default) with a 10-minute popup reminder and `extendedProperties.private.overlapTaskId` (updating idempotently if `calendarEventId` exists). Toggle **Auto-add follow-up tasks to Calendar** (`autoCalendar`, off by default) in `/settings`.
 
 ## Authentication & Per-User Scoping
 

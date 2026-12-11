@@ -251,8 +251,28 @@ export interface UserIntegration {
 export interface UserSettings {
   userId: string;
   openTracking: boolean;
+  autoCalendar: boolean;
   lastReplySyncAt: string | null;
   updatedAt: string;
+}
+
+export type TaskKind = "followup_day3" | "followup_day7" | "custom";
+
+export type TaskStatus = "open" | "done";
+
+export interface Task {
+  id: string;
+  userId: string;
+  draftId: string | null;
+  personId: string | null;
+  title: string;
+  notes: string;
+  dueAt: string;
+  kind: TaskKind;
+  status: TaskStatus;
+  calendarEventId: string | null;
+  calendarSyncedAt: string | null;
+  createdAt: string;
 }
 
 export type DoNotContactKind = "email" | "domain";

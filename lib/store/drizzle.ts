@@ -12,6 +12,7 @@ import type {
   Profile,
   ProfileAnswers,
   SentEmailRecord,
+  Task,
   UserIntegration,
   UserSettings,
 } from "@/lib/types";
@@ -178,10 +179,30 @@ function mapUserSettingsRow(
   return {
     userId: row.userId,
     openTracking: row.openTracking,
+    autoCalendar: row.autoCalendar,
     lastReplySyncAt: row.lastReplySyncAt
       ? row.lastReplySyncAt.toISOString()
       : null,
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function mapTaskRow(row: typeof schema.tasks.$inferSelect): Task {
+  return {
+    id: row.id,
+    userId: row.userId,
+    draftId: row.draftId ?? null,
+    personId: row.personId ?? null,
+    title: row.title,
+    notes: row.notes,
+    dueAt: row.dueAt.toISOString(),
+    kind: row.kind,
+    status: row.status,
+    calendarEventId: row.calendarEventId ?? null,
+    calendarSyncedAt: row.calendarSyncedAt
+      ? row.calendarSyncedAt.toISOString()
+      : null,
+    createdAt: row.createdAt.toISOString(),
   };
 }
 
@@ -784,6 +805,7 @@ export class DrizzleOverlapStore
       return {
         userId: uid,
         openTracking: false,
+        autoCalendar: false,
         lastReplySyncAt: null,
         updatedAt: new Date(0).toISOString(),
       };
@@ -793,7 +815,9 @@ export class DrizzleOverlapStore
 
   async saveUserSettings(
     userId: string,
-    patch: Partial<Pick<UserSettings, "openTracking" | "lastReplySyncAt">>
+    patch: Partial<
+      Pick<UserSettings, "openTracking" | "autoCalendar" | "lastReplySyncAt">
+    >
   ): Promise<UserSettings> {
     const uid = assertValidUserId(userId);
     const current = await this.getUserSettings(uid);
@@ -801,6 +825,10 @@ export class DrizzleOverlapStore
       patch.openTracking !== undefined
         ? patch.openTracking
         : current.openTracking;
+    const autoCalendar =
+      patch.autoCalendar !== undefined
+        ? patch.autoCalendar
+        : current.autoCalendar;
     const lastReplySyncAt =
       patch.lastReplySyncAt !== undefined
         ? patch.lastReplySyncAt
@@ -811,6 +839,7 @@ export class DrizzleOverlapStore
       .values({
         userId: uid,
         openTracking,
+        autoCalendar,
         lastReplySyncAt: lastReplySyncAt ? toDateOrNow(lastReplySyncAt) : null,
         updatedAt: now,
       })
@@ -818,6 +847,7 @@ export class DrizzleOverlapStore
         target: schema.userSettings.userId,
         set: {
           openTracking,
+          autoCalendar,
           lastReplySyncAt: lastReplySyncAt
             ? toDateOrNow(lastReplySyncAt)
             : null,
@@ -826,6 +856,80 @@ export class DrizzleOverlapStore
       })
       .returning();
     return mapUserSettingsRow(row);
+  }
+
+  async listTasks(userId: string): Promise<Task[]> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .select()
+      .from(schema.tasks)
+      .where(eq(schema.tasks.userId, uid))
+      .orderBy(asc(schema.tasks.dueAt), asc(schema.tasks.createdAt));
+    return rows.map(mapTaskRow);
+  }
+
+  async getTask(userId: string, id: string): Promise<Task | null> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .select()
+      .from(schema.tasks)
+      .where(and(eq(schema.tasks.id, id), eq(schema.tasks.userId, uid)))
+      .limit(1);
+    return row ? mapTaskRow(row) : null;
+  }
+
+  async saveTask(userId: string, task: Task): Promise<Task> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .insert(schema.tasks)
+      .values({
+        id: task.id,
+        userId: uid,
+        draftId: task.draftId ?? null,
+        personId: task.personId ?? null,
+        title: task.title,
+        notes: task.notes ?? "",
+        dueAt: toDateOrNow(task.dueAt),
+        kind: task.kind,
+        status: task.status,
+        calendarEventId: task.calendarEventId ?? null,
+        calendarSyncedAt: task.calendarSyncedAt
+          ? toDateOrNow(task.calendarSyncedAt)
+          : null,
+        createdAt: toDateOrNow(task.createdAt),
+      })
+      .onConflictDoUpdate({
+        target: schema.tasks.id,
+        set: {
+          draftId: task.draftId ?? null,
+          personId: task.personId ?? null,
+          title: task.title,
+          notes: task.notes ?? "",
+          dueAt: toDateOrNow(task.dueAt),
+          kind: task.kind,
+          status: task.status,
+          calendarEventId: task.calendarEventId ?? null,
+          calendarSyncedAt: task.calendarSyncedAt
+            ? toDateOrNow(task.calendarSyncedAt)
+            : null,
+        },
+        setWhere: eq(schema.tasks.userId, uid),
+      })
+      .returning();
+
+    if (rows.length === 0) {
+      throw new Error("Task belongs to another user.");
+    }
+    return mapTaskRow(rows[0]);
+  }
+
+  async deleteTask(userId: string, id: string): Promise<boolean> {
+    const uid = assertValidUserId(userId);
+    const deleted = await this.db
+      .delete(schema.tasks)
+      .where(and(eq(schema.tasks.id, id), eq(schema.tasks.userId, uid)))
+      .returning({ id: schema.tasks.id });
+    return deleted.length > 0;
   }
 
   async listDoNotContact(userId: string): Promise<DoNotContactEntry[]> {

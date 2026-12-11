@@ -8,6 +8,12 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { resolveAuthSecrets } from "@/lib/auth/cookies";
+import {
+  buildFakeAccessToken,
+  buildFakeRefreshToken,
+  isFakeGoogleEnabled,
+  resolveGoogleFetch,
+} from "@/lib/integrations/fake-google";
 import { getStore, type OverlapStore } from "@/lib/store";
 import type { UserIntegration } from "@/lib/types";
 
@@ -70,11 +76,72 @@ export interface GoogleOAuthStatePayload {
 }
 
 export function isGoogleIntegrationConfigured(): boolean {
+  if (isFakeGoogleEnabled() && resolveAuthSecrets().length > 0) {
+    return true;
+  }
   return Boolean(
     process.env.AUTH_GOOGLE_ID?.trim() &&
       process.env.AUTH_GOOGLE_SECRET?.trim() &&
       resolveAuthSecrets().length > 0
   );
+}
+
+/**
+ * Connects a Google feature immediately with fake encrypted tokens when
+ * `isFakeGoogleEnabled()` is true (NODE_ENV !== "production" && OVERLAP_FAKE_GOOGLE === "true").
+ */
+export async function connectFakeGoogleFeature({
+  userId,
+  userEmail,
+  feature,
+  store = getStore(),
+  authSecret,
+  nowMs = Date.now(),
+}: {
+  userId: string;
+  userEmail?: string | null;
+  feature: GoogleFeature;
+  store?: OverlapStore;
+  authSecret?: string;
+  nowMs?: number;
+}): Promise<{ googleEmail: string; grantedScopes: string[] }> {
+  if (!isFakeGoogleEnabled()) {
+    throw new IntegrationError(
+      "not_configured",
+      "Fake Google transport is disabled."
+    );
+  }
+  requireAuthSecret(authSecret);
+
+  const existing = await store.getIntegration(userId, "google");
+  const mergedScopes = Array.from(
+    new Set([...(existing?.grantedScopes ?? []), ...FEATURE_SCOPES[feature]])
+  );
+  const googleEmail =
+    userEmail?.trim().toLowerCase() ||
+    existing?.googleEmail ||
+    "dev@overlap.local";
+  const nowIso = new Date(nowMs).toISOString();
+  const expiresAt = new Date(nowMs + 3600 * 1000).toISOString();
+
+  await store.saveIntegration(userId, {
+    id: existing?.id ?? randomUUID(),
+    userId,
+    provider: "google",
+    grantedScopes: mergedScopes,
+    accessTokenEncrypted: encryptToken(buildFakeAccessToken(userId), authSecret),
+    refreshTokenEncrypted: encryptToken(
+      buildFakeRefreshToken(userId),
+      authSecret
+    ),
+    expiresAt,
+    googleEmail,
+    status: "connected",
+    createdAt: existing?.createdAt ?? nowIso,
+    updatedAt: nowIso,
+  });
+
+  return { googleEmail, grantedScopes: mergedScopes };
 }
 
 function requireAuthSecret(explicitSecret?: string): string {
@@ -504,26 +571,28 @@ export async function getAccessToken(
   }
 ): Promise<string> {
   const store = opts?.store ?? getStore();
-  const fetchFn = opts?.fetchFn ?? fetch;
+  const fetchFn = resolveGoogleFetch(opts?.fetchFn);
   const nowMs = opts?.nowMs ?? Date.now();
+  const featureLabel =
+    requiredScope === CALENDAR_EVENTS_SCOPE ? "Google Calendar" : "Gmail";
 
   const integration = await store.getIntegration(userId, "google");
   if (!integration) {
     throw new IntegrationError(
       "not_connected",
-      "Connect your Gmail account in Settings first."
+      `Connect ${featureLabel} in Settings first.`
     );
   }
   if (integration.status === "revoked") {
     throw new IntegrationError(
       "reconnect_required",
-      "Your Gmail connection was revoked. Reconnect in Settings."
+      `Your ${featureLabel} connection was revoked. Reconnect in Settings.`
     );
   }
   if (!integration.grantedScopes.includes(requiredScope)) {
     throw new IntegrationError(
       "scope_missing",
-      "Gmail permissions are missing. Reconnect Gmail in Settings."
+      `${featureLabel} permissions are missing. Reconnect in Settings.`
     );
   }
 
@@ -538,11 +607,13 @@ export async function getAccessToken(
     await markGoogleIntegrationRevoked(userId, store, nowMs);
     throw new IntegrationError(
       "reconnect_required",
-      "Gmail session expired without a refresh token. Reconnect in Settings."
+      `${featureLabel} session expired without a refresh token. Reconnect in Settings.`
     );
   }
 
-  const creds = requireGoogleClientCreds(opts?.clientId, opts?.clientSecret);
+  const creds = isFakeGoogleEnabled()
+    ? { clientId: "fake-client-id", clientSecret: "fake-client-secret" }
+    : requireGoogleClientCreds(opts?.clientId, opts?.clientSecret);
   const refreshToken = decryptToken(
     integration.refreshTokenEncrypted,
     opts?.authSecret
@@ -633,7 +704,7 @@ export async function disconnectGoogleIntegration(
   }
 ): Promise<{ disconnected: boolean; revokedAtGoogle: boolean }> {
   const store = opts?.store ?? getStore();
-  const fetchFn = opts?.fetchFn ?? fetch;
+  const fetchFn = resolveGoogleFetch(opts?.fetchFn);
 
   const existing = await store.getIntegration(userId, "google");
   if (!existing) {
@@ -691,6 +762,9 @@ export function sanitizeIntegrationForClient(
       integration.status === "connected" &&
       integration.grantedScopes.includes(GMAIL_SEND_SCOPE) &&
       integration.grantedScopes.includes(GMAIL_METADATA_SCOPE),
+    calendarConnected:
+      integration.status === "connected" &&
+      integration.grantedScopes.includes(CALENDAR_EVENTS_SCOPE),
     updatedAt: integration.updatedAt,
   };
 }

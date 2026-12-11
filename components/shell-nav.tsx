@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarCheck,
   CheckSquareOffset,
   EnvelopeSimple,
   Intersect,
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/matches", label: "Matches", icon: Intersect },
   { href: "/emails", label: "Drafts", icon: EnvelopeSimple },
   { href: "/track", label: "Board", icon: CheckSquareOffset },
+  { href: "/tasks", label: "Tasks", icon: CalendarCheck },
 ] as const;
 
 const PUBLIC_NAV_HIDDEN_PATHS = new Set([

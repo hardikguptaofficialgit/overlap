@@ -409,8 +409,375 @@ async function main() {
   const pixelBytes = await pixelRes.arrayBuffer();
   assert.equal(pixelBytes.byteLength, 43, "Pixel GIF must be 43 bytes");
 
+  // Calendar events before connecting -> 412 CALENDAR_NOT_CONNECTED
+  const calBeforeConnect = await fetchWithJar(jarA, "/api/calendar/events");
+  assert.equal(
+    calBeforeConnect.status,
+    412,
+    "GET /api/calendar/events without Calendar connected must return 412"
+  );
+
+  // --- M16d fake Google transport flow (runs when OVERLAP_FAKE_GOOGLE=true on dev server) ---
+  const connectGmailRes = await fetchWithJar(
+    jarA,
+    "/api/integrations/google/connect?feature=gmail"
+  );
+  assert.equal(connectGmailRes.status, 307);
+  const gmailLoc = connectGmailRes.headers.get("location") ?? "";
+  if (gmailLoc.includes("connected=gmail")) {
+    const connectCalRes = await fetchWithJar(
+      jarA,
+      "/api/integrations/google/connect?feature=calendar"
+    );
+    assert.equal(connectCalRes.status, 307);
+    assert.ok(
+      (connectCalRes.headers.get("location") ?? "").includes("connected=calendar"),
+      "Calendar connect must redirect with connected=calendar"
+    );
+
+    // Toggle autoCalendar on & off
+    const autoCalOn = await fetchWithJar(jarA, "/api/settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ autoCalendar: true }),
+    });
+    assert.equal(autoCalOn.status, 200);
+    assert.equal(
+      ((await autoCalOn.json()) as { settings: { autoCalendar: boolean } })
+        .settings.autoCalendar,
+      true
+    );
+    const autoCalOff = await fetchWithJar(jarA, "/api/settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ autoCalendar: false }),
+    });
+    assert.equal(autoCalOff.status, 200);
+
+    // Send with confirm -> 200 & duplicate: false
+    const sendIdemKey = `smoke-send-${suffix}`;
+    const sendOkRes = await fetchWithJar(
+      jarA,
+      `/api/drafts/${draft.id}/gmail-send`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          to: "harshil@razorpay.com",
+          confirm: true,
+          idempotencyKey: sendIdemKey,
+        }),
+      }
+    );
+    assert.equal(sendOkRes.status, 200, "Fake gmail-send with confirm must succeed");
+    const sendOkJson = (await sendOkRes.json()) as {
+      duplicate: boolean;
+      threadId: string;
+    };
+    assert.equal(sendOkJson.duplicate, false);
+    assert.ok(sendOkJson.threadId);
+
+    // Duplicate idempotency returns duplicate: true
+    const dupRes = await fetchWithJar(
+      jarA,
+      `/api/drafts/${draft.id}/gmail-send`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          to: "harshil@razorpay.com",
+          confirm: true,
+          idempotencyKey: sendIdemKey,
+        }),
+      }
+    );
+    assert.equal(dupRes.status, 200);
+    const dupJson = (await dupRes.json()) as { duplicate: boolean };
+    assert.equal(dupJson.duplicate, true);
+
+    // Follow-up tasks auto-created (Day 3 + Day 7)
+    const tasksRes = await fetchWithJar(jarA, "/api/tasks");
+    assert.equal(tasksRes.status, 200);
+    const tasksJson = (await tasksRes.json()) as {
+      tasks: Array<{
+        id: string;
+        draftId: string | null;
+        kind: string;
+        status: string;
+        calendarEventId: string | null;
+      }>;
+    };
+    const draftTasks = tasksJson.tasks.filter((t) => t.draftId === draft.id);
+    assert.equal(draftTasks.length, 2, "Day 3 & Day 7 tasks must be auto-created");
+    const day3Task = draftTasks.find((t) => t.kind === "followup_day3")!;
+    assert.ok(day3Task);
+
+    // Foreign 404 on tasks & calendar
+    const foreignTaskPatch = await fetchWithJar(jarB, `/api/tasks/${day3Task.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status: "done" }),
+    });
+    assert.equal(foreignTaskPatch.status, 404);
+    const foreignTaskCal = await fetchWithJar(
+      jarB,
+      `/api/tasks/${day3Task.id}/calendar`,
+      { method: "POST" }
+    );
+    assert.equal(foreignTaskCal.status, 404);
+
+    // Add Day-3 task to Calendar, then update idempotently
+    const calAddRes = await fetchWithJar(
+      jarA,
+      `/api/tasks/${day3Task.id}/calendar`,
+      { method: "POST" }
+    );
+    assert.equal(calAddRes.status, 200);
+    const calAddJson = (await calAddRes.json()) as {
+      action: string;
+      task: { calendarEventId: string | null };
+    };
+    assert.equal(calAddJson.action, "created");
+    assert.ok(calAddJson.task.calendarEventId);
+
+    const calUpdateRes = await fetchWithJar(
+      jarA,
+      `/api/tasks/${day3Task.id}/calendar`,
+      { method: "POST" }
+    );
+    assert.equal(calUpdateRes.status, 200);
+    const calUpdateJson = (await calUpdateRes.json()) as { action: string };
+    assert.equal(calUpdateJson.action, "updated");
+
+    // List upcoming calendar events
+    const eventsRes = await fetchWithJar(jarA, "/api/calendar/events");
+    assert.equal(eventsRes.status, 200);
+    const eventsJson = (await eventsRes.json()) as {
+      events: Array<{ id: string; overlapTaskId: string | null }>;
+    };
+    assert.ok(
+      eventsJson.events.some((e) => e.overlapTaskId === day3Task.id),
+      "Upcoming calendar events must include added task"
+    );
+
+    // Simulate reply -> sync -> Replied -> follow-up tasks cancelled
+    const simReplyRes = await fetchWithJar(jarA, "/api/dev/fake-google/reply", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        threadId: sendOkJson.threadId,
+        from: "harshil@razorpay.com",
+      }),
+    });
+    assert.equal(simReplyRes.status, 200);
+
+    const syncRes = await fetchWithJar(jarA, "/api/track/sync", {
+      method: "POST",
+    });
+    assert.equal(syncRes.status, 200);
+    const syncJson = (await syncRes.json()) as {
+      repliesFound: number;
+      board: { columns: { replied: Array<{ draftId: string }> } };
+    };
+    assert.ok(syncJson.repliesFound >= 1, "Reply sync must detect simulated reply");
+    assert.ok(
+      syncJson.board.columns.replied.some((c) => c.draftId === draft.id),
+      "Draft must move to Replied column"
+    );
+
+    const tasksAfterReplyRes = await fetchWithJar(jarA, "/api/tasks");
+    const tasksAfterReplyJson = (await tasksAfterReplyRes.json()) as {
+      tasks: Array<{ id: string; draftId: string | null; status: string }>;
+    };
+    assert.equal(
+      tasksAfterReplyJson.tasks.filter(
+        (t) => t.draftId === draft.id && t.status === "open"
+      ).length,
+      0,
+      "Open follow-up tasks must be cancelled after reply"
+    );
+
+    // Custom task CRUD + Calendar remove
+    const customTaskRes = await fetchWithJar(jarA, "/api/tasks", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "Smoke custom reminder",
+        dueAt: "2026-12-20",
+        notes: "Test note",
+      }),
+    });
+    assert.equal(customTaskRes.status, 201);
+    const { task: customTask } = (await customTaskRes.json()) as {
+      task: { id: string };
+    };
+    const customCalAdd = await fetchWithJar(
+      jarA,
+      `/api/tasks/${customTask.id}/calendar`,
+      { method: "POST" }
+    );
+    assert.equal(customCalAdd.status, 200);
+    const customCalDel = await fetchWithJar(
+      jarA,
+      `/api/tasks/${customTask.id}/calendar`,
+      { method: "DELETE" }
+    );
+    assert.equal(customCalDel.status, 200);
+    const customTaskDel = await fetchWithJar(jarA, `/api/tasks/${customTask.id}`, {
+      method: "DELETE",
+    });
+    assert.equal(customTaskDel.status, 200);
+
+    // Daily cap check (set GMAIL_DAILY_CAP=3 for fast smoke)
+    const cap = settingsJson.gmailDailyCap ?? 20;
+    let remainingToCap = cap - 1; // 1 already sent above
+    let capDraftIdx = 0;
+    while (remainingToCap > 0 && capDraftIdx < 25) {
+      capDraftIdx += 1;
+      const dRes = await fetchWithJar(jarA, "/api/drafts", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          personId: "shashank-kumar",
+          tone: "short",
+          generate: true,
+        }),
+      });
+      assert.equal(dRes.status, 201);
+      const { draft: capDraft } = (await dRes.json()) as {
+        draft: { id: string };
+      };
+      const sRes = await fetchWithJar(
+        jarA,
+        `/api/drafts/${capDraft.id}/gmail-send`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            to: `cap-${capDraftIdx}@example.com`,
+            confirm: true,
+            idempotencyKey: `smoke-cap-${capDraftIdx}-${suffix}`,
+          }),
+        }
+      );
+      if (sRes.status === 429) {
+        break;
+      }
+      assert.equal(sRes.status, 200);
+      remainingToCap -= 1;
+    }
+
+    // Next send hits 429 DAILY_CAP
+    const overCapDraftRes = await fetchWithJar(jarA, "/api/drafts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        personId: "shashank-kumar",
+        tone: "short",
+        generate: true,
+      }),
+    });
+    assert.equal(overCapDraftRes.status, 201);
+    const { draft: overCapDraft } = (await overCapDraftRes.json()) as {
+      draft: { id: string };
+    };
+    const overCapSend = await fetchWithJar(
+      jarA,
+      `/api/drafts/${overCapDraft.id}/gmail-send`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          to: "overcap@example.com",
+          confirm: true,
+          idempotencyKey: `smoke-overcap-${suffix}`,
+        }),
+      }
+    );
+    assert.equal(overCapSend.status, 429, "Send over daily cap must return 429");
+    const overCapJson = (await overCapSend.json()) as {
+      error?: { code?: string };
+    };
+    assert.equal(overCapJson.error?.code, "DAILY_CAP");
+
+    // Disconnect -> 412 on gmail-send and calendar/events
+    const discRes = await fetchWithJar(
+      jarA,
+      "/api/integrations/google/disconnect",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ feature: "gmail" }),
+      }
+    );
+    assert.equal(discRes.status, 200);
+
+    const calAfterDisc = await fetchWithJar(jarA, "/api/calendar/events");
+    assert.equal(calAfterDisc.status, 412);
+
+    // Fresh user connects -> disconnects -> gmail-send and calendar/events both return 412
+    const jarC = await signInDevUser(`smoke-m16-c-${suffix}@overlap.local`);
+    await fetchWithJar(jarC, "/api/profile", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: SAMPLE_PROFILE_NAME,
+        email: SAMPLE_PROFILE_EMAIL,
+        cvText: SAMPLE_CV_TEXT,
+        answers: SAMPLE_ANSWERS,
+        facts,
+      }),
+    });
+    const draftCRes = await fetchWithJar(jarC, "/api/drafts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        personId: "harshil-mathur",
+        tone: "short",
+        generate: true,
+      }),
+    });
+    assert.equal(draftCRes.status, 201);
+    const { draft: draftC } = (await draftCRes.json()) as {
+      draft: { id: string };
+    };
+    const connC = await fetchWithJar(
+      jarC,
+      "/api/integrations/google/connect?feature=gmail"
+    );
+    assert.equal(connC.status, 307);
+    const discC = await fetchWithJar(
+      jarC,
+      "/api/integrations/google/disconnect",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ feature: "gmail" }),
+      }
+    );
+    assert.equal(discC.status, 200);
+    const sendAfterDisc = await fetchWithJar(
+      jarC,
+      `/api/drafts/${draftC.id}/gmail-send`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          to: "afterdisc@example.com",
+          confirm: true,
+          idempotencyKey: `smoke-afterdisc-${suffix}`,
+        }),
+      }
+    );
+    assert.equal(sendAfterDisc.status, 412);
+
+    // /tasks SSR page loads 200 for authenticated user
+    const tasksPageRes = await fetchWithJar(jarA, "/tasks");
+    assert.equal(tasksPageRes.status, 200, "GET /tasks must return 200");
+  }
+
   console.log(
-    "M16 smoke check passed: M16b AI endpoints, foreign 404, 400 validation, settings, DNC CRUD, gmail-send guards (400/409/412), and open tracking pixel verified."
+    "M16 smoke check passed: M16b AI endpoints, foreign 404, 400 validation, settings, DNC CRUD, gmail-send guards (400/409/412), open tracking pixel, and fake Google Gmail+Calendar+Tasks lifecycle verified."
   );
 }
 

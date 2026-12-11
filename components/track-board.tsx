@@ -6,6 +6,8 @@ import {
   ArrowsClockwise,
   ArrowUUpLeft,
   CalendarBlank,
+  CalendarCheck,
+  CalendarPlus,
   Check,
   CheckCircle,
   CheckSquareOffset,
@@ -131,6 +133,9 @@ export function TrackBoard({
     null
   );
   const [busyDraftId, setBusyDraftId] = useState<string | null>(null);
+  const [calendarBusyTaskId, setCalendarBusyTaskId] = useState<string | null>(
+    null
+  );
   const [draggedCard, setDraggedCard] = useState<{
     draftId: string;
     from: BoardColumnId;
@@ -334,6 +339,59 @@ export function TrackBoard({
       setError("Could not create follow-up draft.");
     } finally {
       setBusyDraftId(null);
+    }
+  }
+
+  async function handleAddTaskToCalendar(card: BoardCard) {
+    const task = card.nextFollowUpTask;
+    if (!task || calendarBusyTaskId) return;
+    setCalendarBusyTaskId(task.id);
+    setError(null);
+    setNotice(null);
+
+    try {
+      const res = await fetch(
+        `/api/tasks/${encodeURIComponent(task.id)}/calendar`,
+        { method: "POST" }
+      );
+      const json = (await res.json()) as {
+        task?: { calendarEventId: string | null };
+        error?: { code?: string; message?: string };
+      };
+      if (!res.ok || !json.task) {
+        setError(
+          json.error?.message ??
+            "Connect Google Calendar in Settings to add follow-up events."
+        );
+        return;
+      }
+
+      setBoard((prev) => ({
+        ...prev,
+        columns: {
+          ...prev.columns,
+          sent: prev.columns.sent.map((item) =>
+            item.draftId === card.draftId && item.nextFollowUpTask
+              ? {
+                  ...item,
+                  nextFollowUpTask: {
+                    ...item.nextFollowUpTask,
+                    calendarEventId: json.task!.calendarEventId,
+                  },
+                }
+              : item
+          ),
+        },
+      }));
+      setNotice({
+        text: `Added follow-up reminder for ${card.personName} to Google Calendar.`,
+        href: "/tasks",
+        linkLabel: "Open Tasks",
+      });
+    } catch {
+      setError("Could not add follow-up reminder to Google Calendar.");
+    } finally {
+      setCalendarBusyTaskId(null);
     }
   }
 
@@ -635,6 +693,30 @@ export function TrackBoard({
                                 · Day {card.followUp.step}
                               </span>
                             </span>
+                          ) : null}
+
+                          {column.id === "sent" && card.nextFollowUpTask ? (
+                            <span className="clay-pill inline-flex items-center gap-1 px-2.5 py-0.5 text-[var(--text-secondary)]">
+                              <Clock size={11} aria-hidden="true" />
+                              <span>
+                                Next: {formatShortDate(card.nextFollowUpTask.dueAt)}
+                              </span>
+                            </span>
+                          ) : null}
+
+                          {column.id === "sent" &&
+                          card.nextFollowUpTask?.calendarEventId ? (
+                            <Link
+                              href="/tasks"
+                              className="clay-chip-sage clay-focus inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold hover:underline"
+                            >
+                              <CalendarCheck
+                                size={11}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>In Calendar</span>
+                            </Link>
                           ) : null}
 
                           {column.id === "sent" && card.sentAt ? (
@@ -941,6 +1023,35 @@ export function TrackBoard({
                                 />
                                 <span>Draft follow-up</span>
                               </button>
+
+                              {card.nextFollowUpTask &&
+                              !card.nextFollowUpTask.calendarEventId ? (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    isBusy ||
+                                    calendarBusyTaskId ===
+                                      card.nextFollowUpTask.id
+                                  }
+                                  aria-label={`Add follow-up for ${card.personName} to Calendar`}
+                                  onClick={() =>
+                                    void handleAddTaskToCalendar(card)
+                                  }
+                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <CalendarPlus
+                                    size={13}
+                                    weight="bold"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {calendarBusyTaskId ===
+                                    card.nextFollowUpTask.id
+                                      ? "Adding..."
+                                      : "Add to Calendar"}
+                                  </span>
+                                </button>
+                              ) : null}
 
                               <button
                                 type="button"

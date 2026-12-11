@@ -15,6 +15,13 @@
       "when": 1797000654443,
       "tag": "0001_closed_wallflower",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797001464761,
+      "tag": "0002_eager_crystal",
+      "breakpoints": true
     }
   ]
 }

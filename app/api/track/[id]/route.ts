@@ -1,5 +1,6 @@
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
+import { getRequestOrigin } from "@/lib/integrations/google";
 import {
   addDraftNote,
   loadUserBoardState,
@@ -41,6 +42,7 @@ export async function PATCH(
 
   const store = getStore();
   const draftId = validId.data;
+  const origin = getRequestOrigin(request);
 
   let result: Awaited<ReturnType<typeof markDraftSent>> | null = null;
   let noteEvent: Awaited<ReturnType<typeof addDraftNote>> | null = null;
@@ -52,6 +54,7 @@ export async function PATCH(
         userId: user.id,
         draftId,
         note: parsed.data.note,
+        origin,
       });
       if (!result) {
         return apiError(404, "NOT_FOUND", "Draft not found.");

@@ -1,3 +1,4 @@
+import { resolveGoogleFetch } from "@/lib/integrations/fake-google";
 import {
   type FetchLike,
   GMAIL_METADATA_SCOPE,
@@ -80,7 +81,7 @@ export async function syncGmailReplies({
   userId,
   userEmail,
   store = getStore(),
-  fetchFn = fetch,
+  fetchFn,
   nowMs = Date.now(),
   clientId,
   clientSecret,
@@ -95,6 +96,7 @@ export async function syncGmailReplies({
   clientSecret?: string;
   authSecret?: string;
 }): Promise<ReplySyncResult> {
+  const resolvedFetch = resolveGoogleFetch(fetchFn);
   const integration = await store.getIntegration(userId, "google");
   const currentSettings = await store.getUserSettings(userId);
 
@@ -102,7 +104,7 @@ export async function syncGmailReplies({
   try {
     accessToken = await getAccessToken(userId, GMAIL_METADATA_SCOPE, {
       store,
-      fetchFn,
+      fetchFn: resolvedFetch,
       clientId,
       clientSecret,
       authSecret,
@@ -165,7 +167,7 @@ export async function syncGmailReplies({
 
     let res: Response;
     try {
-      res = await fetchFn(url, {
+      res = await resolvedFetch(url, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
     } catch {

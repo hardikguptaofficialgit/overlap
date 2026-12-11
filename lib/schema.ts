@@ -27,6 +27,8 @@ import type {
   OutreachEventStatus,
   ProfileAnswers,
   ProfilePreferences,
+  TaskKind,
+  TaskStatus,
 } from "./types";
 
 /** Auth.js users table matching @auth/drizzle-adapter pg-core schema. */
@@ -302,6 +304,7 @@ export const userSettings = pgTable("user_settings", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   openTracking: boolean("open_tracking").notNull().default(false),
+  autoCalendar: boolean("auto_calendar").notNull().default(false),
   lastReplySyncAt: timestamp("last_reply_sync_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
@@ -382,5 +385,34 @@ export const emailOpens = pgTable(
   (row) => [
     index("email_opens_user_id_idx").on(row.userId),
     index("email_opens_sent_email_id_idx").on(row.sentEmailId),
+  ]
+);
+
+/** Per-user follow-up and custom tasks, optionally synced to Google Calendar. */
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    draftId: text("draft_id").references(() => drafts.id, {
+      onDelete: "set null",
+    }),
+    personId: text("person_id"),
+    title: text("title").notNull(),
+    notes: text("notes").notNull().default(""),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    kind: text("kind").$type<TaskKind>().notNull(),
+    status: text("status").$type<TaskStatus>().notNull().default("open"),
+    calendarEventId: text("calendar_event_id"),
+    calendarSyncedAt: timestamp("calendar_synced_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (task) => [
+    index("tasks_user_id_idx").on(task.userId),
+    index("tasks_draft_id_idx").on(task.draftId),
   ]
 );

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/session";
+import { isFakeGoogleEnabled } from "@/lib/integrations/fake-google";
 import {
   buildGoogleAuthUrl,
+  connectFakeGoogleFeature,
   GOOGLE_OAUTH_NONCE_COOKIE,
   type GoogleFeature,
   getRequestOrigin,
@@ -24,6 +26,17 @@ export async function GET(request: Request) {
   if (!feature) {
     return NextResponse.redirect(
       new URL("/settings?error=invalid_feature", origin)
+    );
+  }
+
+  if (isFakeGoogleEnabled()) {
+    await connectFakeGoogleFeature({
+      userId: user.id,
+      userEmail: user.email,
+      feature,
+    });
+    return NextResponse.redirect(
+      new URL(`/settings?connected=${feature}`, origin)
     );
   }
 

@@ -229,6 +229,7 @@ export async function POST(
     draftId: draft!.id,
     note: `Sent from Gmail (${decision.fromEmail}) to ${decision.to}`,
     providerMessageId: sendResult.gmailMessageId,
+    origin,
     now: sentAtIso,
   });
 

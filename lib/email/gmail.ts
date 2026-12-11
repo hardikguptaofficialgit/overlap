@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { formatPlainTextAsHtml } from "@/lib/email/send-test";
+import { resolveGoogleFetch } from "@/lib/integrations/fake-google";
 import type { FetchLike } from "@/lib/integrations/google";
 
 export const GMAIL_SEND_URL =
@@ -154,11 +155,12 @@ export async function sendGmailMessage({
   text,
   html,
   openPixelUrl,
-  fetchFn = fetch,
+  fetchFn,
 }: BuildGmailMimeInput & {
   accessToken: string;
   fetchFn?: FetchLike;
 }): Promise<{ gmailMessageId: string; threadId: string }> {
+  const resolvedFetch = resolveGoogleFetch(fetchFn);
   if (!subject.trim() || !text.trim()) {
     throw new GmailSendError(
       "INVALID_EMAIL_CONTENT",
@@ -178,7 +180,7 @@ export async function sendGmailMessage({
 
   let res: Response;
   try {
-    res = await fetchFn(GMAIL_SEND_URL, {
+    res = await resolvedFetch(GMAIL_SEND_URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,

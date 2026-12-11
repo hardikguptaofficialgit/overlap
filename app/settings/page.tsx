@@ -18,14 +18,14 @@ import { getStore } from "@/lib/store";
 export const metadata: Metadata = {
   title: "Settings",
   description:
-    "Manage Gmail connection, daily sending limits, open tracking, and do-not-contact rules.",
+    "Manage Gmail and Google Calendar connections, daily sending limits, open tracking, and do-not-contact rules.",
 };
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   access_denied:
-    "Gmail permission prompt was cancelled. No changes were saved.",
+    "Google permission prompt was cancelled. No changes were saved.",
   scope_missing:
-    "All requested Gmail permissions are required to send and check replies. Please try connecting again.",
+    "All requested Google permissions are required. Please try connecting again.",
   invalid_state:
     "Your OAuth session check expired or did not match. Please try connecting again.",
   token_exchange_failed:
@@ -93,6 +93,18 @@ async function SettingsContent({
             type: "success",
             message: "Gmail connected and ready to send.",
           };
+  } else if (connectedParam === "calendar") {
+    oauthBanner =
+      mismatchParam === "1"
+        ? {
+            type: "warning",
+            message:
+              "Google Calendar connected with a different email address than your Overlap sign-in account.",
+          }
+        : {
+            type: "success",
+            message: "Google Calendar connected and ready for follow-up events.",
+          };
   }
 
   return (
@@ -120,8 +132,8 @@ export default function SettingsPage({
       <header className="space-y-1">
         <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Connect your Gmail account, review daily sending limits, and manage
-          do-not-contact rules.
+          Connect Gmail and Google Calendar, review daily sending limits, and
+          manage do-not-contact rules.
         </p>
       </header>
 

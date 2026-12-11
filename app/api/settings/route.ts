@@ -59,9 +59,15 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const settings = await getStore().saveUserSettings(user.id, {
-    openTracking: parsed.data.openTracking,
-  });
+  const patch: { openTracking?: boolean; autoCalendar?: boolean } = {};
+  if (parsed.data.openTracking !== undefined) {
+    patch.openTracking = parsed.data.openTracking;
+  }
+  if (parsed.data.autoCalendar !== undefined) {
+    patch.autoCalendar = parsed.data.autoCalendar;
+  }
+
+  const settings = await getStore().saveUserSettings(user.id, patch);
 
   return Response.json({ settings });
 }

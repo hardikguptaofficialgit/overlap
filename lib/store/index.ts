@@ -13,6 +13,7 @@ import type {
   Profile,
   SentEmailRecord,
   StartupDatasetMeta,
+  Task,
   UserIntegration,
   UserSettings,
 } from "@/lib/types";
@@ -80,8 +81,14 @@ export interface OverlapStore {
   getUserSettings(userId: string): Promise<UserSettings>;
   saveUserSettings(
     userId: string,
-    patch: Partial<Pick<UserSettings, "openTracking" | "lastReplySyncAt">>
+    patch: Partial<
+      Pick<UserSettings, "openTracking" | "autoCalendar" | "lastReplySyncAt">
+    >
   ): Promise<UserSettings>;
+  listTasks(userId: string): Promise<Task[]>;
+  getTask(userId: string, id: string): Promise<Task | null>;
+  saveTask(userId: string, task: Task): Promise<Task>;
+  deleteTask(userId: string, id: string): Promise<boolean>;
   listDoNotContact(userId: string): Promise<DoNotContactEntry[]>;
   saveDoNotContact(
     userId: string,
@@ -333,6 +340,7 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
       return {
         userId,
         openTracking: false,
+        autoCalendar: false,
         lastReplySyncAt: null,
         updatedAt: new Date(0).toISOString(),
       };
@@ -340,6 +348,7 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
     return {
       userId,
       openTracking: Boolean(saved.openTracking),
+      autoCalendar: Boolean(saved.autoCalendar),
       lastReplySyncAt: saved.lastReplySyncAt ?? null,
       updatedAt: saved.updatedAt ?? new Date(0).toISOString(),
     };
@@ -347,7 +356,9 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
 
   async saveUserSettings(
     userId: string,
-    patch: Partial<Pick<UserSettings, "openTracking" | "lastReplySyncAt">>
+    patch: Partial<
+      Pick<UserSettings, "openTracking" | "autoCalendar" | "lastReplySyncAt">
+    >
   ): Promise<UserSettings> {
     const current = await this.getUserSettings(userId);
     const next: UserSettings = {
@@ -356,6 +367,10 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
         patch.openTracking !== undefined
           ? patch.openTracking
           : current.openTracking,
+      autoCalendar:
+        patch.autoCalendar !== undefined
+          ? patch.autoCalendar
+          : current.autoCalendar,
       lastReplySyncAt:
         patch.lastReplySyncAt !== undefined
           ? patch.lastReplySyncAt
@@ -364,6 +379,49 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
     };
     await atomicWriteJson(this.userFilePath(userId, "settings.json"), next);
     return next;
+  }
+
+  async listTasks(userId: string): Promise<Task[]> {
+    const items = await readJsonOrDefault<Task[]>(
+      this.userFilePath(userId, "tasks.json"),
+      []
+    );
+    return items
+      .filter((item) => item.userId === userId)
+      .sort((a, b) => {
+        const dueCmp = a.dueAt.localeCompare(b.dueAt);
+        if (dueCmp !== 0) return dueCmp;
+        return a.createdAt.localeCompare(b.createdAt);
+      });
+  }
+
+  async getTask(userId: string, id: string): Promise<Task | null> {
+    const items = await this.listTasks(userId);
+    return items.find((item) => item.id === id) ?? null;
+  }
+
+  async saveTask(userId: string, task: Task): Promise<Task> {
+    const scoped: Task = {
+      ...task,
+      userId,
+      draftId: task.draftId ?? null,
+      personId: task.personId ?? null,
+      notes: task.notes ?? "",
+      calendarEventId: task.calendarEventId ?? null,
+      calendarSyncedAt: task.calendarSyncedAt ?? null,
+    };
+    const items = await this.listTasks(userId);
+    const next = upsertById(items, scoped);
+    await atomicWriteJson(this.userFilePath(userId, "tasks.json"), next);
+    return scoped;
+  }
+
+  async deleteTask(userId: string, id: string): Promise<boolean> {
+    const items = await this.listTasks(userId);
+    const next = items.filter((item) => item.id !== id);
+    if (next.length === items.length) return false;
+    await atomicWriteJson(this.userFilePath(userId, "tasks.json"), next);
+    return true;
   }
 
   async listDoNotContact(userId: string): Promise<DoNotContactEntry[]> {

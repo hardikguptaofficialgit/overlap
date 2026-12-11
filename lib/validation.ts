@@ -371,9 +371,58 @@ export const dncCreateSchema = z.object({
     .optional(),
 });
 
-export const settingsPatchSchema = z.object({
-  openTracking: z.boolean(),
+export const settingsPatchSchema = z
+  .object({
+    openTracking: z.boolean().optional(),
+    autoCalendar: z.boolean().optional(),
+  })
+  .refine(
+    (data) =>
+      data.openTracking !== undefined || data.autoCalendar !== undefined,
+    { message: "Provide openTracking or autoCalendar to update." }
+  );
+
+export const taskKindSchema = z.enum([
+  "followup_day3",
+  "followup_day7",
+  "custom",
+]);
+
+export const taskStatusSchema = z.enum(["open", "done"]);
+
+export const taskCreateSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Task title is required.")
+    .max(200, "Task title must be 200 characters or fewer."),
+  notes: z
+    .string()
+    .trim()
+    .max(1000, "Notes must be 1000 characters or fewer.")
+    .optional()
+    .default(""),
+  dueAt: z.string().trim().min(1, "Due date is required.").max(64),
+  kind: taskKindSchema.optional().default("custom"),
+  draftId: routeIdSchema.nullable().optional(),
+  personId: routeIdSchema.nullable().optional(),
 });
+
+export const taskPatchSchema = z
+  .object({
+    status: taskStatusSchema.optional(),
+    dueAt: z.string().trim().min(1).max(64).optional(),
+    title: z.string().trim().min(1).max(200).optional(),
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (data) =>
+      data.status !== undefined ||
+      data.dueAt !== undefined ||
+      data.title !== undefined ||
+      data.notes !== undefined,
+    { message: "Provide status, dueAt, title, or notes to update." }
+  );
 
 export const draftSubjectsSchema = z
   .object({

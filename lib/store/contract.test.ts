@@ -324,14 +324,18 @@ function runStoreContractSuite(
       // Settings defaults & updates
       const defaultSettingsB = await store.getUserSettings(userB);
       assert.equal(defaultSettingsB.openTracking, false);
+      assert.equal(defaultSettingsB.autoCalendar, false);
       assert.equal(defaultSettingsB.lastReplySyncAt, null);
       const updatedSettingsA = await store.saveUserSettings(userA, {
         openTracking: true,
+        autoCalendar: true,
         lastReplySyncAt: now,
       });
       assert.equal(updatedSettingsA.openTracking, true);
+      assert.equal(updatedSettingsA.autoCalendar, true);
       assert.equal(updatedSettingsA.lastReplySyncAt, now);
       assert.equal((await store.getUserSettings(userB)).openTracking, false);
+      assert.equal((await store.getUserSettings(userB)).autoCalendar, false);
 
       // Do-not-contact
       const dnc1 = await store.saveDoNotContact(userA, {
@@ -407,6 +411,40 @@ function runStoreContractSuite(
       });
       assert.equal((await store.listEmailOpens(userA, sentRec.id)).length, 1);
       assert.deepEqual(await store.listEmailOpens(userB), []);
+
+      // Tasks CRUD & isolation
+      const task1 = await store.saveTask(userA, {
+        id: `task-1-${userA}`,
+        userId: userA,
+        draftId: sentDraftId,
+        personId: "harshil-mathur",
+        title: "Day 3 follow-up: Harshil Mathur (Razorpay)",
+        notes: "Draft: Hello",
+        dueAt: new Date("2026-12-13T04:30:00.000Z").toISOString(),
+        kind: "followup_day3",
+        status: "open",
+        calendarEventId: null,
+        calendarSyncedAt: null,
+        createdAt: now,
+      });
+      assert.equal(task1.kind, "followup_day3");
+      assert.equal((await store.listTasks(userA)).length, 1);
+      assert.equal((await store.getTask(userA, task1.id))?.title, task1.title);
+      assert.equal(await store.getTask(userB, task1.id), null);
+      assert.deepEqual(await store.listTasks(userB), []);
+      assert.equal(await store.deleteTask(userB, task1.id), false);
+
+      const updatedTask1 = await store.saveTask(userA, {
+        ...task1,
+        status: "done",
+        calendarEventId: "cal-evt-1",
+        calendarSyncedAt: now,
+      });
+      assert.equal(updatedTask1.status, "done");
+      assert.equal(updatedTask1.calendarEventId, "cal-evt-1");
+      assert.equal(await store.deleteTask(userA, task1.id), true);
+      assert.equal(await store.deleteTask(userA, task1.id), false);
+      assert.deepEqual(await store.listTasks(userA), []);
 
       // Delete integration
       assert.equal(await store.deleteIntegration(userB, "google"), false);

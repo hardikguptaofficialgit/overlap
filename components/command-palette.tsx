@@ -2,6 +2,7 @@
 
 import {
   Buildings,
+  CalendarCheck,
   CheckSquareOffset,
   EnvelopeSimple,
   Intersect,
@@ -222,6 +223,14 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
         subtitle: "Follow-ups and reply tracking",
         keywords: "board track follow-up",
         action: { kind: "navigate", href: "/track" },
+      },
+      {
+        id: "action-tasks",
+        group: "Actions",
+        label: "Go to Tasks",
+        subtitle: "Follow-up reminders and Google Calendar",
+        keywords: "tasks calendar follow-up reminders",
+        action: { kind: "navigate", href: "/tasks" },
       },
       {
         id: "action-start",
@@ -465,6 +474,8 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
         return <EnvelopeSimple size={15} weight="duotone" aria-hidden="true" />;
       case "action-board":
         return <CheckSquareOffset size={15} weight="duotone" aria-hidden="true" />;
+      case "action-tasks":
+        return <CalendarCheck size={15} weight="duotone" aria-hidden="true" />;
       case "action-start":
         return <RocketLaunch size={15} weight="duotone" aria-hidden="true" />;
       case "action-edit-background":

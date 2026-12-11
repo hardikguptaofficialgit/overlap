@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarBlank,
   CheckCircle,
   EnvelopeSimple,
   LinkBreak,
@@ -21,6 +22,7 @@ export interface SanitizedIntegration {
   googleEmail: string | null;
   grantedScopes: string[];
   gmailConnected: boolean;
+  calendarConnected: boolean;
   updatedAt: string;
 }
 
@@ -42,6 +44,7 @@ interface SettingsClientProps {
 function formatScopeLabel(scope: string): string {
   if (scope.endsWith("/gmail.send")) return "gmail.send";
   if (scope.endsWith("/gmail.metadata")) return "gmail.metadata";
+  if (scope.endsWith("/calendar.events")) return "calendar.events";
   if (scope.endsWith("/userinfo.email")) return "email";
   return scope;
 }
@@ -78,6 +81,7 @@ export function SettingsClient({
 
   const [disconnecting, setDisconnecting] = useState(false);
   const [savingTracking, setSavingTracking] = useState(false);
+  const [savingAutoCalendar, setSavingAutoCalendar] = useState(false);
   const [dncInput, setDncInput] = useState("");
   const [dncReason, setDncReason] = useState("");
   const [addingDnc, setAddingDnc] = useState(false);
@@ -94,7 +98,7 @@ export function SettingsClient({
       integration.googleEmail.toLowerCase() !== userEmail.trim().toLowerCase()
   );
 
-  async function handleDisconnect() {
+  async function handleDisconnect(feature: "gmail" | "calendar" = "gmail") {
     if (disconnecting) return;
     setDisconnecting(true);
     setBanner(null);
@@ -102,28 +106,69 @@ export function SettingsClient({
       const res = await fetch("/api/integrations/google/disconnect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ feature: "gmail" }),
+        body: JSON.stringify({ feature }),
       });
       if (!res.ok) {
         const data = (await res.json()) as { error?: { message?: string } };
         setBanner({
           type: "error",
-          message: data.error?.message ?? "Could not disconnect Gmail.",
+          message:
+            data.error?.message ?? "Could not disconnect Google integration.",
         });
         return;
       }
       setIntegration(null);
       setBanner({
         type: "success",
-        message: "Gmail disconnected and stored tokens removed.",
+        message: "Google connection disconnected and stored tokens removed.",
       });
     } catch {
       setBanner({
         type: "error",
-        message: "Could not disconnect Gmail right now.",
+        message: "Could not disconnect Google integration right now.",
       });
     } finally {
       setDisconnecting(false);
+    }
+  }
+
+  async function handleToggleAutoCalendar() {
+    if (savingAutoCalendar) return;
+    const nextValue = !settings.autoCalendar;
+    setSavingAutoCalendar(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ autoCalendar: nextValue }),
+      });
+      const data = (await res.json()) as {
+        settings?: UserSettings;
+        error?: { message?: string };
+      };
+      if (!res.ok || !data.settings) {
+        setBanner({
+          type: "error",
+          message:
+            data.error?.message ?? "Could not update auto-calendar setting.",
+        });
+        return;
+      }
+      setSettings(data.settings);
+      setBanner({
+        type: "success",
+        message: data.settings.autoCalendar
+          ? "Auto-add follow-up tasks to Google Calendar enabled."
+          : "Auto-add follow-up tasks to Google Calendar turned off.",
+      });
+    } catch {
+      setBanner({
+        type: "error",
+        message: "Could not update auto-calendar setting right now.",
+      });
+    } finally {
+      setSavingAutoCalendar(false);
     }
   }
 
@@ -301,7 +346,7 @@ export function SettingsClient({
               <button
                 type="button"
                 disabled={disconnecting}
-                onClick={() => void handleDisconnect()}
+                onClick={() => void handleDisconnect("gmail")}
                 className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <LinkBreak size={14} weight="bold" aria-hidden="true" />
@@ -325,6 +370,105 @@ export function SettingsClient({
               </span>
             )}
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-start justify-between gap-4 border-t border-[var(--border-clay)] pt-5">
+          <div className="flex items-start gap-3">
+            <span className="clay-chip-sky inline-flex h-10 w-10 shrink-0 items-center justify-center">
+              <CalendarBlank size={20} weight="duotone" aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold tracking-tight">
+                  Google Calendar
+                </h2>
+                <span
+                  className={`${
+                    integration?.calendarConnected
+                      ? "clay-chip-sage"
+                      : integration?.status === "revoked"
+                        ? "clay-chip-peach"
+                        : "clay-pill text-[var(--text-secondary)]"
+                  } px-2.5 py-0.5 text-[11px] font-semibold`}
+                >
+                  {integration?.calendarConnected
+                    ? "Connected"
+                    : integration?.status === "revoked"
+                      ? "Reconnect needed"
+                      : "Not connected"}
+                </span>
+              </div>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Add 15-minute Day-3 and Day-7 follow-up reminders at 10:00 IST
+                and view your next 14 days on Tasks.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {integration?.calendarConnected ? (
+              <button
+                type="button"
+                disabled={disconnecting}
+                onClick={() => void handleDisconnect("calendar")}
+                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <LinkBreak size={14} weight="bold" aria-hidden="true" />
+                <span>{disconnecting ? "Disconnecting..." : "Disconnect"}</span>
+              </button>
+            ) : googleConfigured ? (
+              <a
+                href="/api/integrations/google/connect?feature=calendar"
+                className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold"
+              >
+                <PlugsConnected size={15} weight="bold" aria-hidden="true" />
+                <span>
+                  {integration?.status === "revoked"
+                    ? "Reconnect Calendar"
+                    : "Connect Calendar"}
+                </span>
+              </a>
+            ) : (
+              <span className="clay-pill px-3.5 py-2 text-xs text-[var(--text-muted)]">
+                Google OAuth not configured
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="clay-inset flex items-start justify-between gap-4 p-4">
+          <div className="space-y-1">
+            <label
+              htmlFor="auto-calendar-toggle"
+              className="block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Auto-add follow-up tasks to Calendar
+            </label>
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              Off by default. When on, moving a draft to Sent automatically adds
+              its Day-3 and Day-7 follow-up reminders to your primary Google
+              Calendar.
+            </p>
+          </div>
+          <button
+            id="auto-calendar-toggle"
+            type="button"
+            role="switch"
+            aria-checked={settings.autoCalendar}
+            disabled={savingAutoCalendar}
+            onClick={() => void handleToggleAutoCalendar()}
+            className={`${
+              settings.autoCalendar
+                ? "clay-chip-sage"
+                : "clay-pill text-[var(--text-secondary)]"
+            } clay-focus shrink-0 cursor-pointer px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            {savingAutoCalendar
+              ? "Saving..."
+              : settings.autoCalendar
+                ? "On"
+                : "Off"}
+          </button>
         </div>
 
         {integration ? (

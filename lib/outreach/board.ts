@@ -3,12 +3,19 @@ import {
   type FollowUpDay,
   generateFollowUpWithAi,
 } from "@/lib/ai/follow-up";
+import type { FetchLike } from "@/lib/integrations/google";
 import type { OverlapStore, PersonWithCompany } from "@/lib/store";
+import {
+  cancelOpenFollowUpTasksForDraft,
+  ensureFollowUpTasksForSentDraft,
+} from "@/lib/tasks/tasks";
 import type {
   Draft,
   EmailOpenRecord,
   OutreachEvent,
   SentEmailRecord,
+  Task,
+  TaskKind,
 } from "@/lib/types";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -37,6 +44,14 @@ export interface BoardNoteItem {
   occurredAt: string;
 }
 
+export interface BoardFollowUpTaskSummary {
+  id: string;
+  title: string;
+  dueAt: string;
+  kind: TaskKind;
+  calendarEventId: string | null;
+}
+
 export interface BoardCard {
   draftId: string;
   column: BoardColumnId;
@@ -58,6 +73,7 @@ export interface BoardCard {
   openCount: number;
   updatedAt: string;
   followUp: FollowUpSchedule | null;
+  nextFollowUpTask: BoardFollowUpTaskSummary | null;
   latestNote: string | null;
   notes: BoardNoteItem[];
 }
@@ -200,6 +216,7 @@ export function buildBoardState({
   peopleMap,
   sentEmails = [],
   emailOpens = [],
+  tasks = [],
   now,
 }: {
   drafts: Draft[];
@@ -207,6 +224,7 @@ export function buildBoardState({
   peopleMap: Map<string, PersonWithCompany>;
   sentEmails?: SentEmailRecord[];
   emailOpens?: EmailOpenRecord[];
+  tasks?: Task[];
   now?: Date | string | number;
 }): BoardState {
   const activeDrafts = filterActiveDrafts(drafts, peopleMap);
@@ -214,6 +232,17 @@ export function buildBoardState({
   const childFollowUpsByParent = new Map<string, string[]>();
   const sentEmailByDraft = new Map<string, SentEmailRecord>();
   const openCountByDraft = new Map<string, number>();
+  const openTasksByDraft = new Map<string, Task[]>();
+
+  for (const task of tasks) {
+    if (!task.draftId || task.status !== "open") continue;
+    const list = openTasksByDraft.get(task.draftId) ?? [];
+    list.push(task);
+    openTasksByDraft.set(task.draftId, list);
+  }
+  for (const list of openTasksByDraft.values()) {
+    list.sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  }
 
   for (const se of sentEmails) {
     sentEmailByDraft.set(se.draftId, se);
@@ -293,6 +322,8 @@ export function buildBoardState({
 
     const sentRecord = sentEmailByDraft.get(draft.id) ?? null;
     const openCount = openCountByDraft.get(draft.id) ?? 0;
+    const firstOpenTask =
+      column === "sent" ? (openTasksByDraft.get(draft.id)?.[0] ?? null) : null;
 
     const card: BoardCard = {
       draftId: draft.id,
@@ -315,6 +346,15 @@ export function buildBoardState({
       openCount,
       updatedAt: draft.updatedAt,
       followUp,
+      nextFollowUpTask: firstOpenTask
+        ? {
+            id: firstOpenTask.id,
+            title: firstOpenTask.title,
+            dueAt: firstOpenTask.dueAt,
+            kind: firstOpenTask.kind,
+            calendarEventId: firstOpenTask.calendarEventId,
+          }
+        : null,
       latestNote: notes[0]?.note ?? null,
       notes,
     };
@@ -364,13 +404,15 @@ export async function loadUserBoardState(
   userId: string,
   store: OverlapStore
 ): Promise<BoardState> {
-  const [drafts, events, people, sentEmails, emailOpens] = await Promise.all([
-    store.listDrafts(userId),
-    store.listOutreachEvents(userId),
-    store.listPeople(),
-    store.listSentEmails(userId),
-    store.listEmailOpens(userId),
-  ]);
+  const [drafts, events, people, sentEmails, emailOpens, tasks] =
+    await Promise.all([
+      store.listDrafts(userId),
+      store.listOutreachEvents(userId),
+      store.listPeople(),
+      store.listSentEmails(userId),
+      store.listEmailOpens(userId),
+      store.listTasks(userId),
+    ]);
   const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
   return buildBoardState({
     drafts,
@@ -378,6 +420,7 @@ export async function loadUserBoardState(
     peopleMap,
     sentEmails,
     emailOpens,
+    tasks,
   });
 }
 
@@ -391,6 +434,8 @@ export async function markDraftSent({
   draftId,
   note = "",
   providerMessageId,
+  origin,
+  fetchFn,
   now,
 }: {
   store: OverlapStore;
@@ -398,6 +443,8 @@ export async function markDraftSent({
   draftId: string;
   note?: string;
   providerMessageId?: string | null;
+  origin?: string | null;
+  fetchFn?: FetchLike;
   now?: Date | string | number;
 }): Promise<{ draft: Draft; event: OutreachEvent } | null> {
   const existing = await store.getDraft(userId, draftId);
@@ -429,6 +476,15 @@ export async function markDraftSent({
   };
   await store.saveOutreachEvent(userId, event);
 
+  await ensureFollowUpTasksForSentDraft({
+    store,
+    userId,
+    draft: updated,
+    sentAtIso: iso,
+    origin,
+    fetchFn,
+  });
+
   return { draft: updated, event };
 }
 
@@ -440,12 +496,14 @@ export async function markDraftReplied({
   userId,
   draftId,
   note = "",
+  fetchFn,
   now,
 }: {
   store: OverlapStore;
   userId: string;
   draftId: string;
   note?: string;
+  fetchFn?: FetchLike;
   now?: Date | string | number;
 }): Promise<{ draft: Draft; event: OutreachEvent } | null> {
   const existing = await store.getDraft(userId, draftId);
@@ -473,6 +531,13 @@ export async function markDraftReplied({
   };
   await store.saveOutreachEvent(userId, event);
 
+  await cancelOpenFollowUpTasksForDraft({
+    store,
+    userId,
+    draftId: updated.id,
+    fetchFn,
+  });
+
   return { draft: updated, event };
 }
 
@@ -484,12 +549,14 @@ export async function moveDraftBackToDrafted({
   userId,
   draftId,
   note = "",
+  fetchFn,
   now,
 }: {
   store: OverlapStore;
   userId: string;
   draftId: string;
   note?: string;
+  fetchFn?: FetchLike;
   now?: Date | string | number;
 }): Promise<{ draft: Draft; event: OutreachEvent } | null> {
   const existing = await store.getDraft(userId, draftId);
@@ -516,6 +583,13 @@ export async function moveDraftBackToDrafted({
     occurredAt: iso,
   };
   await store.saveOutreachEvent(userId, event);
+
+  await cancelOpenFollowUpTasksForDraft({
+    store,
+    userId,
+    draftId: updated.id,
+    fetchFn,
+  });
 
   return { draft: updated, event };
 }
