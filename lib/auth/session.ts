@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { apiError } from "@/lib/api-error";
+import { isProfileCompleted } from "@/lib/profile/completion";
 import { getStore } from "@/lib/store";
 import { sanitizeCallbackUrl } from "./callback";
 import {
@@ -56,7 +57,7 @@ export async function getSignedInHomePath(
   userId: string
 ): Promise<"/matches" | "/start"> {
   const profile = await getStore().getProfile(userId);
-  return profile ? "/matches" : "/start";
+  return isProfileCompleted(profile) ? "/matches" : "/start";
 }
 
 /**

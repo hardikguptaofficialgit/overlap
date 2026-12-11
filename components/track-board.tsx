@@ -13,6 +13,7 @@ import {
   CheckSquareOffset,
   Clock,
   Copy,
+  DownloadSimple,
   EnvelopeSimple,
   Eye,
   Intersect,
@@ -530,6 +531,15 @@ export function TrackBoard({
               </span>
             </Link>
           ) : null}
+
+          <a
+            href="/api/track/export"
+            download
+            className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold sm:py-1.5"
+          >
+            <DownloadSimple size={13} weight="bold" aria-hidden="true" />
+            <span>Export CSV</span>
+          </a>
 
           <button
             type="button"

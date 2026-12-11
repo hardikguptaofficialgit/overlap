@@ -1,4 +1,5 @@
 import { rankMatches } from "./match";
+import { isProfileCompleted } from "./profile/completion";
 import { getStore, type OverlapStore, type PersonWithCompany } from "./store";
 import type { Company, Fact, Match, MatchReason, Person, Profile } from "./types";
 
@@ -118,7 +119,7 @@ export async function listEnrichedMatchesForUser(
   const profileFacts = allFacts.filter(
     (fact) => fact.personId === null && fact.companyId === null
   );
-  const hasProfile = Boolean(profile) || profileFacts.length > 0;
+  const hasProfile = isProfileCompleted(profile) || profileFacts.length > 0;
 
   if (!hasProfile) {
     return {

@@ -113,6 +113,13 @@ export interface Fact {
   createdAt: string;
 }
 
+export interface Snippet {
+  id: string;
+  label: string;
+  text: string;
+  updatedAt: string;
+}
+
 export interface Profile {
   id: string;
   userId: string;
@@ -128,6 +135,7 @@ export interface Profile {
   cvText?: string;
   answers?: ProfileAnswers;
   preferences?: ProfilePreferences;
+  snippets?: Snippet[];
   updatedAt: string;
 }
 

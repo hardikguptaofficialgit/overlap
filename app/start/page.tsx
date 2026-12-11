@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { requireUser } from "@/lib/auth/session";
+import { isProfileCompleted } from "@/lib/profile/completion";
 import { getStore } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ async function StartContent() {
     store.listSectors(),
   ]);
 
-  if (existingProfile) {
+  if (isProfileCompleted(existingProfile)) {
     redirect("/matches");
   }
 

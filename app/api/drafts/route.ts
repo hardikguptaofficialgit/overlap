@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
+import { createGroundedDraftForPerson } from "@/lib/draft/batch";
 import { factCheckDraft } from "@/lib/draft/factcheck";
 import { buildAllowedFacts } from "@/lib/draft/facts";
-import { generateDraftWithOptionalLlm } from "@/lib/draft/llm";
 import { filterActiveDrafts } from "@/lib/outreach/board";
 import { getStore } from "@/lib/store";
 import type { Draft } from "@/lib/types";
@@ -99,35 +99,17 @@ export async function POST(request: Request) {
       store.getProfile(user.id),
       store.listFacts(user.id),
     ]);
-    const tone =
-      parsed.data.tone ?? profile?.preferences?.preferredTone ?? "short";
-    const generated = await generateDraftWithOptionalLlm({
-      profile,
+    draft = await createGroundedDraftForPerson({
+      userId: user.id,
       sessionUserName: user.name,
-      facts: allFacts,
       person: personRecord.person,
       company: personRecord.company,
-      tone,
-      seed: 0,
-    });
-    draft = {
-      id: randomUUID(),
-      userId: user.id,
-      personId: personRecord.person.id,
-      companyId: personRecord.company.id,
+      profile,
+      facts: allFacts,
+      tone: parsed.data.tone,
       toEmail: parsed.data.toEmail ?? personRecord.person.email ?? null,
-      subject: generated.subject,
-      body: generated.body,
-      status: "draft",
-      tone,
-      engine: generated.engine,
-      seed: 0,
-      generatedSubject: generated.subject,
-      generatedBody: generated.body,
-      generatedSentences: generated.sentences,
-      createdAt: now,
-      updatedAt: now,
-    };
+      nowIso: now,
+    });
   } else {
     draft = {
       id: randomUUID(),

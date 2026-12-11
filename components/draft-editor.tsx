@@ -37,6 +37,7 @@ import type {
   DraftEngine,
   DraftSentence,
   DraftTone,
+  Snippet,
 } from "@/lib/types";
 
 interface GmailStatusInfo {
@@ -59,6 +60,7 @@ interface DraftEditorProps {
   defaultTone?: DraftTone;
   initialGmailStatus?: GmailStatusInfo;
   initialDncEntries?: DoNotContactEntry[];
+  initialSnippets?: Snippet[];
 }
 
 type DrawerMode = "factcheck" | "changes" | null;
@@ -127,6 +129,7 @@ export function DraftEditor({
   defaultTone = "short",
   initialGmailStatus,
   initialDncEntries = [],
+  initialSnippets = [],
 }: DraftEditorProps) {
   const [toEmail, setToEmail] = useState(
     initialDraft.toEmail ?? recipientEmail ?? ""
@@ -201,6 +204,8 @@ export function DraftEditor({
     result: RewriteSentenceResult;
   } | null>(null);
   const didAutoGenerateRef = useRef(false);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const bodySelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   const factCheck = useMemo(
     () =>
@@ -739,6 +744,41 @@ export function DraftEditor({
     }
   }
 
+  function handleInsertSnippet(snippet: Snippet) {
+    const textarea = bodyTextareaRef.current;
+    const selection = bodySelectionRef.current;
+    let nextBody: string;
+    let nextCaret: number;
+
+    if (selection) {
+      const start = Math.max(0, Math.min(selection.start, body.length));
+      const end = Math.max(start, Math.min(selection.end, body.length));
+      const before = body.slice(0, start);
+      const after = body.slice(end);
+      const needsLeadingSpace =
+        before.length > 0 && !/[\s\n]$/.test(before);
+      const prefix = needsLeadingSpace ? " " : "";
+      const inserted = `${prefix}${snippet.text}`;
+      nextBody = `${before}${inserted}${after}`;
+      nextCaret = before.length + inserted.length;
+    } else {
+      const needsLeadingNewline = body.length > 0 && !/\s$/.test(body);
+      const prefix = needsLeadingNewline ? "\n\n" : "";
+      nextBody = `${body}${prefix}${snippet.text}`;
+      nextCaret = nextBody.length;
+    }
+
+    setBody(nextBody);
+    bodySelectionRef.current = { start: nextCaret, end: nextCaret };
+    setNotice(`Inserted snippet "${snippet.label}".`);
+
+    requestAnimationFrame(() => {
+      if (!textarea) return;
+      textarea.focus();
+      textarea.setSelectionRange(nextCaret, nextCaret);
+    });
+  }
+
   async function handleCopy() {
     const fullEmail = subject.trim()
       ? `Subject: ${subject}\n\n${body}`
@@ -1111,11 +1151,76 @@ export function DraftEditor({
               <span>{previewVisible ? "Hide check preview" : "Preview"}</span>
             </button>
           </div>
+          {initialSnippets.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                Snippets:
+              </span>
+              {initialSnippets.map((snippet) => (
+                <button
+                  key={snippet.id}
+                  type="button"
+                  onClick={() => handleInsertSnippet(snippet)}
+                  title={snippet.text}
+                  className="clay-chip-sky clay-focus inline-flex min-h-10 cursor-pointer items-center px-3 py-1.5 text-xs font-semibold sm:min-h-10"
+                >
+                  + {snippet.label}
+                </button>
+              ))}
+              <Link
+                href="/settings#snippets"
+                className="clay-focus inline-flex min-h-10 items-center px-2 text-[11px] font-medium text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+              >
+                Manage
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+              <span>
+                Need reusable sign-offs or links?{" "}
+                <Link
+                  href="/settings#snippets"
+                  className="clay-focus font-semibold text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+                >
+                  Add snippets in Settings
+                </Link>
+              </span>
+            </div>
+          )}
+
           <textarea
+            ref={bodyTextareaRef}
             id="draft-body"
             rows={9}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => {
+              setBody(e.target.value);
+              bodySelectionRef.current = {
+                start: e.target.selectionStart ?? e.target.value.length,
+                end: e.target.selectionEnd ?? e.target.value.length,
+              };
+            }}
+            onSelect={(e) => {
+              const target = e.currentTarget;
+              bodySelectionRef.current = {
+                start: target.selectionStart ?? body.length,
+                end: target.selectionEnd ?? body.length,
+              };
+            }}
+            onKeyUp={(e) => {
+              const target = e.currentTarget;
+              bodySelectionRef.current = {
+                start: target.selectionStart ?? body.length,
+                end: target.selectionEnd ?? body.length,
+              };
+            }}
+            onClick={(e) => {
+              const target = e.currentTarget;
+              bodySelectionRef.current = {
+                start: target.selectionStart ?? body.length,
+                end: target.selectionEnd ?? body.length,
+              };
+            }}
             placeholder="Write a concise cold note referencing your grounded overlap..."
             className="clay-inset clay-focus w-full resize-y px-4 py-3 text-base leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-sm"
           />

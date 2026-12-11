@@ -181,6 +181,7 @@ async function DraftDetailContent({
           sentTodayCount,
         }}
         initialDncEntries={dncEntries}
+        initialSnippets={profile?.snippets ?? []}
       />
     </div>
   );

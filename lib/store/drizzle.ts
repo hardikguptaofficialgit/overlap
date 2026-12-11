@@ -36,7 +36,9 @@ function toDateOrNow(iso: string | undefined | null): Date {
 }
 
 function serializeAnswersForDb(profile: Profile) {
-  if (!profile.answers && !profile.preferences) return null;
+  if (!profile.answers && !profile.preferences && !profile.snippets) {
+    return null;
+  }
   const base: ProfileAnswers = profile.answers ?? {
     hometown: "",
     collegeCity: "",
@@ -44,9 +46,11 @@ function serializeAnswersForDb(profile: Profile) {
     interests: "",
     targetSectors: profile.targetSectors ?? [],
   };
-  return profile.preferences
-    ? { ...base, preferences: profile.preferences }
-    : base;
+  return {
+    ...base,
+    ...(profile.preferences ? { preferences: profile.preferences } : {}),
+    ...(profile.snippets !== undefined ? { snippets: profile.snippets } : {}),
+  };
 }
 
 function mapProfileRow(row: typeof schema.profiles.$inferSelect): Profile {
@@ -68,10 +72,13 @@ function mapProfileRow(row: typeof schema.profiles.$inferSelect): Profile {
     profile.cvText = row.cvText;
   }
   if (row.answers !== null && row.answers !== undefined) {
-    const { preferences, ...answersRest } = row.answers;
+    const { preferences, snippets, ...answersRest } = row.answers;
     profile.answers = answersRest;
     if (preferences) {
       profile.preferences = preferences;
+    }
+    if (Array.isArray(snippets)) {
+      profile.snippets = snippets;
     }
   }
   return profile;

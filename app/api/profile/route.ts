@@ -110,9 +110,9 @@ export async function PUT(request: Request) {
   } = parsed.data;
   const savedFacts = normalizeFacts(user.id, parsed.data.facts);
   const store = getStore();
-  const existingProfile =
-    incomingPreferences === undefined ? await store.getProfile(user.id) : null;
+  const existingProfile = await store.getProfile(user.id);
   const preferences = incomingPreferences ?? existingProfile?.preferences;
+  const snippets = existingProfile?.snippets;
 
   const workModeCity =
     preferences?.workMode &&
@@ -158,6 +158,7 @@ export async function PUT(request: Request) {
     cvText,
     answers,
     ...(preferences ? { preferences } : {}),
+    ...(snippets !== undefined ? { snippets } : {}),
     updatedAt: new Date().toISOString(),
   };
 

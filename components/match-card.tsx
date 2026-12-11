@@ -21,6 +21,9 @@ interface MatchCardProps {
   score: number;
   chips: MatchReason[];
   whyNowItems: WhyNowItem[];
+  selected?: boolean;
+  selectionDisabled?: boolean;
+  onToggleSelect?: (personId: string) => void;
 }
 
 /**
@@ -33,14 +36,44 @@ export function MatchCard({
   score,
   chips,
   whyNowItems,
+  selected = false,
+  selectionDisabled = false,
+  onToggleSelect,
 }: MatchCardProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const checkboxId = useId();
 
   return (
-    <li className="clay-card space-y-4 p-5 sm:p-6">
+    <li
+      className={`clay-card space-y-4 p-5 sm:p-6 ${
+        selected ? "ring-2 ring-[var(--text-primary)]" : ""
+      }`}
+    >
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1 space-y-2.5">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          {onToggleSelect ? (
+            <label
+              htmlFor={checkboxId}
+              className={`clay-card-soft inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                selectionDisabled
+                  ? "cursor-not-allowed opacity-50"
+                  : "cursor-pointer"
+              }`}
+            >
+              <input
+                id={checkboxId}
+                type="checkbox"
+                checked={selected}
+                disabled={selectionDisabled}
+                onChange={() => onToggleSelect(person.id)}
+                aria-label={`Select ${person.name} for batch draft`}
+                className="clay-focus h-5 w-5 cursor-pointer rounded accent-[var(--text-primary)] disabled:cursor-not-allowed"
+              />
+            </label>
+          ) : null}
+
+          <div className="min-w-0 flex-1 space-y-2.5">
           <div className="space-y-1">
             <Link
               href={`/people/${person.id}`}
@@ -76,7 +109,8 @@ export function MatchCard({
             </div>
           ) : null}
 
-          <WhyFounderBox personId={person.id} />
+            <WhyFounderBox personId={person.id} />
+          </div>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:pl-4">

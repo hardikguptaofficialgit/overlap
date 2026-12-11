@@ -83,7 +83,20 @@ async function DraftsListContent() {
   }
 
   return (
-    <ul className="space-y-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[var(--text-muted)]">
+          {sorted.length} {sorted.length === 1 ? "draft" : "drafts"}
+        </p>
+        <Link
+          href="/emails/triage"
+          className="clay-btn-secondary clay-focus inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+        >
+          <span>Triage drafts</span>
+          <ArrowRight size={13} weight="bold" aria-hidden="true" />
+        </Link>
+      </div>
+      <ul className="space-y-3">
       {sorted.map((draft) => {
         const record = peopleMap.get(draft.personId);
         const toneLabel = TONE_LABELS[draft.tone ?? "short"];
@@ -172,7 +185,8 @@ async function DraftsListContent() {
           </li>
         );
       })}
-    </ul>
+      </ul>
+    </div>
   );
 }
 

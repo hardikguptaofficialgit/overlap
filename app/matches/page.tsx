@@ -1,13 +1,14 @@
 import {
   ArrowRight,
   Buildings,
+  DownloadSimple,
   Intersect,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { MatchCard } from "@/components/match-card";
+import { MatchesListClient } from "@/components/matches-list-client";
 import { ProfileEditorPopover } from "@/components/profile-editor-popover";
 import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { FiltersPopover } from "@/components/ui/filters-popover";
@@ -142,28 +143,34 @@ async function MatchesContent({
             Clear one or more active filters to see all {totalMatches}{" "}
             {totalMatches === 1 ? "founder" : "founders"}.
           </p>
-          <div className="pt-1">
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Link
               href="/matches"
               className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
             >
               Clear filters
             </Link>
+            <a
+              href={buildFilterUrl("/api/matches/export", filters)}
+              download
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:min-h-10 sm:py-2"
+            >
+              <DownloadSimple size={14} weight="bold" aria-hidden="true" />
+              <span>Export CSV</span>
+            </a>
           </div>
         </section>
       ) : (
-        <ol className="space-y-4">
-          {visibleMatches.map((match) => (
-            <MatchCard
-              key={match.person.id}
-              person={match.person}
-              company={match.company}
-              score={match.score}
-              chips={match.chips}
-              whyNowItems={buildWhyNowSignals(match.company)}
-            />
-          ))}
-        </ol>
+        <MatchesListClient
+          items={visibleMatches.map((match) => ({
+            person: match.person,
+            company: match.company,
+            score: match.score,
+            chips: match.chips,
+            whyNowItems: buildWhyNowSignals(match.company),
+          }))}
+          exportHref={buildFilterUrl("/api/matches/export", filters)}
+        />
       )}
     </div>
   );

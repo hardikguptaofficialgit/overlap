@@ -15,6 +15,7 @@ import {
 } from "@/lib/integrations/google";
 import { listEnrichedPendingSends } from "@/lib/mcp/agent-requests";
 import { sanitizeApiToken } from "@/lib/mcp/tokens";
+import { getUserSnippets } from "@/lib/snippets-store";
 import { getStore } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -50,15 +51,23 @@ async function SettingsContent({
   const params = await searchParams;
   const store = getStore();
 
-  const [settings, integration, sentEmails, dncEntries, apiTokens, pendingSends] =
-    await Promise.all([
-      store.getUserSettings(user.id),
-      store.getIntegration(user.id, "google"),
-      store.listSentEmails(user.id),
-      store.listDoNotContact(user.id),
-      store.listApiTokens(user.id),
-      listEnrichedPendingSends(user.id, store),
-    ]);
+  const [
+    settings,
+    integration,
+    sentEmails,
+    dncEntries,
+    apiTokens,
+    pendingSends,
+    snippets,
+  ] = await Promise.all([
+    store.getUserSettings(user.id),
+    store.getIntegration(user.id, "google"),
+    store.listSentEmails(user.id),
+    store.listDoNotContact(user.id),
+    store.listApiTokens(user.id),
+    listEnrichedPendingSends(user.id, store),
+    getUserSnippets(user.id, store),
+  ]);
 
   const sanitizedTokens = apiTokens.map((token) => sanitizeApiToken(token));
 
@@ -126,6 +135,7 @@ async function SettingsContent({
       initialDncEntries={dncEntries}
       initialApiTokens={sanitizedTokens}
       initialPendingSends={pendingSends}
+      initialSnippets={snippets}
       oauthBanner={oauthBanner}
     />
   );

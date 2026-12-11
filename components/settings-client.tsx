@@ -5,6 +5,8 @@ import {
   CheckCircle,
   EnvelopeSimple,
   LinkBreak,
+  NotePencil,
+  PencilSimple,
   PlugsConnected,
   Plus,
   Prohibit,
@@ -16,9 +18,15 @@ import {
 import { useState } from "react";
 import { McpSettingsCard } from "@/components/mcp-settings-card";
 import type { EnrichedPendingSend } from "@/lib/mcp/agent-requests";
+import {
+  MAX_SNIPPETS,
+  SNIPPET_LABEL_MAX,
+  SNIPPET_TEXT_MAX,
+} from "@/lib/snippets";
 import type {
   DoNotContactEntry,
   SanitizedApiToken,
+  Snippet,
   UserSettings,
 } from "@/lib/types";
 
@@ -43,6 +51,7 @@ interface SettingsClientProps {
   initialDncEntries: DoNotContactEntry[];
   initialApiTokens: SanitizedApiToken[];
   initialPendingSends: EnrichedPendingSend[];
+  initialSnippets?: Snippet[];
   oauthBanner: {
     type: "success" | "warning" | "error";
     message: string;
@@ -80,6 +89,7 @@ export function SettingsClient({
   initialDncEntries,
   initialApiTokens,
   initialPendingSends,
+  initialSnippets = [],
   oauthBanner,
 }: SettingsClientProps) {
   const [settings, setSettings] = useState<UserSettings>(initialSettings);
@@ -88,6 +98,16 @@ export function SettingsClient({
   );
   const [dncEntries, setDncEntries] =
     useState<DoNotContactEntry[]>(initialDncEntries);
+  const [snippets, setSnippets] = useState<Snippet[]>(initialSnippets);
+  const [snippetLabel, setSnippetLabel] = useState("");
+  const [snippetText, setSnippetText] = useState("");
+  const [savingSnippet, setSavingSnippet] = useState(false);
+  const [editingSnippetId, setEditingSnippetId] = useState<string | null>(null);
+  const [editLabel, setEditLabel] = useState("");
+  const [editText, setEditText] = useState("");
+  const [deletingSnippetId, setDeletingSnippetId] = useState<string | null>(
+    null
+  );
 
   const [disconnecting, setDisconnecting] = useState(false);
   const [savingTracking, setSavingTracking] = useState(false);
@@ -290,6 +310,128 @@ export function SettingsClient({
       });
     } finally {
       setRemovingDncId(null);
+    }
+  }
+
+  async function handleAddSnippet(e: React.FormEvent) {
+    e.preventDefault();
+    if (savingSnippet || !snippetLabel.trim() || !snippetText.trim()) return;
+    setSavingSnippet(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/snippets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: snippetLabel.trim(),
+          text: snippetText.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        snippets?: Snippet[];
+        snippet?: Snippet;
+        error?: { message?: string };
+      };
+      if (!res.ok || !data.snippets) {
+        setBanner({
+          type: "error",
+          message: data.error?.message ?? "Could not save snippet.",
+        });
+        return;
+      }
+      setSnippets(data.snippets);
+      setSnippetLabel("");
+      setSnippetText("");
+      setBanner({
+        type: "success",
+        message: `Saved snippet "${data.snippet?.label ?? snippetLabel.trim()}".`,
+      });
+    } catch {
+      setBanner({
+        type: "error",
+        message: "Could not save snippet right now.",
+      });
+    } finally {
+      setSavingSnippet(false);
+    }
+  }
+
+  function startEditSnippet(item: Snippet) {
+    setEditingSnippetId(item.id);
+    setEditLabel(item.label);
+    setEditText(item.text);
+  }
+
+  async function handleSaveEditSnippet(id: string) {
+    if (savingSnippet || !editLabel.trim() || !editText.trim()) return;
+    setSavingSnippet(true);
+    setBanner(null);
+    try {
+      const res = await fetch(`/api/snippets/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: editLabel.trim(),
+          text: editText.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        snippets?: Snippet[];
+        error?: { message?: string };
+      };
+      if (!res.ok || !data.snippets) {
+        setBanner({
+          type: "error",
+          message: data.error?.message ?? "Could not update snippet.",
+        });
+        return;
+      }
+      setSnippets(data.snippets);
+      setEditingSnippetId(null);
+      setBanner({
+        type: "success",
+        message: "Snippet updated.",
+      });
+    } catch {
+      setBanner({
+        type: "error",
+        message: "Could not update snippet right now.",
+      });
+    } finally {
+      setSavingSnippet(false);
+    }
+  }
+
+  async function handleDeleteSnippet(id: string) {
+    if (deletingSnippetId) return;
+    setDeletingSnippetId(id);
+    setBanner(null);
+    try {
+      const res = await fetch(`/api/snippets/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = (await res.json()) as {
+        snippets?: Snippet[];
+        error?: { message?: string };
+      };
+      if (!res.ok || !data.snippets) {
+        setBanner({
+          type: "error",
+          message: data.error?.message ?? "Could not delete snippet.",
+        });
+        return;
+      }
+      setSnippets(data.snippets);
+      if (editingSnippetId === id) {
+        setEditingSnippetId(null);
+      }
+    } catch {
+      setBanner({
+        type: "error",
+        message: "Could not delete snippet right now.",
+      });
+    } finally {
+      setDeletingSnippetId(null);
     }
   }
 
@@ -679,7 +821,169 @@ export function SettingsClient({
         )}
       </section>
 
-      {/* 4. AI agents (MCP) card */}
+      {/* 4. Reusable snippets card */}
+      <section id="snippets" className="clay-card space-y-4 p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="clay-chip-sky inline-flex h-10 w-10 shrink-0 items-center justify-center">
+              <NotePencil size={20} weight="duotone" aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Reusable snippets
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Save short sign-offs, links, or asks to insert in one click from
+                the draft editor.
+              </p>
+            </div>
+          </div>
+          <span className="clay-pill px-3 py-1 font-mono text-xs font-semibold text-[var(--text-secondary)]">
+            {snippets.length} / {MAX_SNIPPETS}
+          </span>
+        </div>
+
+        <form
+          onSubmit={(e) => void handleAddSnippet(e)}
+          className="space-y-2.5"
+        >
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              value={snippetLabel}
+              onChange={(e) => setSnippetLabel(e.target.value)}
+              maxLength={SNIPPET_LABEL_MAX}
+              placeholder={`Label (e.g. Portfolio link, max ${SNIPPET_LABEL_MAX} chars)`}
+              aria-label="Snippet label"
+              className="clay-inset clay-focus min-h-11 min-w-0 flex-1 px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:min-h-10 sm:max-w-xs sm:text-xs"
+            />
+            <button
+              type="submit"
+              disabled={
+                savingSnippet ||
+                snippets.length >= MAX_SNIPPETS ||
+                !snippetLabel.trim() ||
+                !snippetText.trim()
+              }
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
+            >
+              <Plus size={14} weight="bold" aria-hidden="true" />
+              <span>{savingSnippet ? "Saving..." : "Add snippet"}</span>
+            </button>
+          </div>
+          <textarea
+            rows={2}
+            value={snippetText}
+            onChange={(e) => setSnippetText(e.target.value)}
+            maxLength={SNIPPET_TEXT_MAX}
+            placeholder={`Snippet text (max ${SNIPPET_TEXT_MAX} chars)`}
+            aria-label="Snippet text"
+            className="clay-inset clay-focus w-full resize-y px-4 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] sm:text-xs"
+          />
+        </form>
+
+        {snippets.length === 0 ? (
+          <p className="clay-inset px-4 py-3 text-xs text-[var(--text-muted)]">
+            No snippets saved yet.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {snippets.map((item) => {
+              const isEditing = editingSnippetId === item.id;
+              return (
+                <li
+                  key={item.id}
+                  className="clay-card-soft space-y-2 px-4 py-3 text-xs"
+                >
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={editLabel}
+                        onChange={(e) => setEditLabel(e.target.value)}
+                        maxLength={SNIPPET_LABEL_MAX}
+                        aria-label="Edit snippet label"
+                        className="clay-inset clay-focus min-h-11 w-full px-3.5 py-2 text-base text-[var(--text-primary)] sm:min-h-10 sm:text-xs"
+                      />
+                      <textarea
+                        rows={2}
+                        value={editText}
+                        onChange={(e) => setEditText(e.target.value)}
+                        maxLength={SNIPPET_TEXT_MAX}
+                        aria-label="Edit snippet text"
+                        className="clay-inset clay-focus w-full resize-y px-3.5 py-2 text-base text-[var(--text-primary)] sm:text-xs"
+                      />
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSnippetId(null)}
+                          className="clay-btn-secondary clay-focus min-h-10 cursor-pointer px-3.5 py-2 text-xs font-semibold"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            savingSnippet ||
+                            !editLabel.trim() ||
+                            !editText.trim()
+                          }
+                          onClick={() => void handleSaveEditSnippet(item.id)}
+                          className="clay-btn-primary clay-focus min-h-10 cursor-pointer px-4 py-2 text-xs font-semibold disabled:opacity-50"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <span className="clay-chip-sky inline-block px-2.5 py-0.5 text-[11px] font-semibold">
+                          {item.label}
+                        </span>
+                        <p className="whitespace-pre-wrap text-[var(--text-secondary)] break-words">
+                          {item.text}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEditSnippet(item)}
+                          aria-label={`Edit snippet ${item.label}`}
+                          className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold"
+                        >
+                          <PencilSimple
+                            size={12}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingSnippetId === item.id}
+                          onClick={() => void handleDeleteSnippet(item.id)}
+                          aria-label={`Delete snippet ${item.label}`}
+                          className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1 px-3 py-2 text-[11px] font-semibold disabled:opacity-50"
+                        >
+                          <Trash size={12} weight="bold" aria-hidden="true" />
+                          <span>
+                            {deletingSnippetId === item.id
+                              ? "Deleting..."
+                              : "Delete"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* 5. AI agents (MCP) card */}
       <McpSettingsCard
         initialSettings={settings}
         initialTokens={initialApiTokens}

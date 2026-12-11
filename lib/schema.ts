@@ -30,6 +30,7 @@ import type {
   PendingSendStatus,
   ProfileAnswers,
   ProfilePreferences,
+  Snippet,
   TaskKind,
   TaskStatus,
 } from "./types";
@@ -176,7 +177,10 @@ export const profiles = pgTable(
     cvFileName: text("cv_file_name"),
     cvText: text("cv_text"),
     answers: jsonb("answers").$type<
-      ProfileAnswers & { preferences?: ProfilePreferences }
+      ProfileAnswers & {
+        preferences?: ProfilePreferences;
+        snippets?: Snippet[];
+      }
     >(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

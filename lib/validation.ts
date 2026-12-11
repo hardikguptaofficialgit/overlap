@@ -318,6 +318,19 @@ export const draftCreateSchema = z.object({
   toEmail: draftToEmailSchema,
 });
 
+export const MAX_BATCH_DRAFTS = 10;
+
+export const batchDraftCreateSchema = z.object({
+  personIds: z
+    .array(routeIdSchema)
+    .min(1, "Select at least 1 founder.")
+    .max(
+      MAX_BATCH_DRAFTS,
+      `You can batch draft up to ${MAX_BATCH_DRAFTS} founders at a time.`
+    ),
+  tone: draftToneSchema.optional(),
+});
+
 export const draftUpdateSchema = z
   .object({
     subject: z.string().trim().max(300).optional(),
