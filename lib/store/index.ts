@@ -2,13 +2,19 @@ import path from "node:path";
 import { getDatabaseUrl } from "@/lib/db";
 import type {
   Company,
+  DoNotContactEntry,
   Draft,
+  EmailOpenRecord,
   Fact,
+  IntegrationProvider,
   Match,
   OutreachEvent,
   Person,
   Profile,
+  SentEmailRecord,
   StartupDatasetMeta,
+  UserIntegration,
+  UserSettings,
 } from "@/lib/types";
 import {
   ReadOnlyDatasetStore,
@@ -59,6 +65,51 @@ export interface OverlapStore {
     userId: string,
     event: OutreachEvent
   ): Promise<OutreachEvent>;
+  getIntegration(
+    userId: string,
+    provider: IntegrationProvider
+  ): Promise<UserIntegration | null>;
+  saveIntegration(
+    userId: string,
+    integration: UserIntegration
+  ): Promise<UserIntegration>;
+  deleteIntegration(
+    userId: string,
+    provider: IntegrationProvider
+  ): Promise<boolean>;
+  getUserSettings(userId: string): Promise<UserSettings>;
+  saveUserSettings(
+    userId: string,
+    patch: Partial<Pick<UserSettings, "openTracking" | "lastReplySyncAt">>
+  ): Promise<UserSettings>;
+  listDoNotContact(userId: string): Promise<DoNotContactEntry[]>;
+  saveDoNotContact(
+    userId: string,
+    entry: DoNotContactEntry
+  ): Promise<DoNotContactEntry>;
+  deleteDoNotContact(userId: string, id: string): Promise<boolean>;
+  listSentEmails(userId: string): Promise<SentEmailRecord[]>;
+  getSentEmailByDraftId(
+    userId: string,
+    draftId: string
+  ): Promise<SentEmailRecord | null>;
+  getSentEmailByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string
+  ): Promise<SentEmailRecord | null>;
+  getSentEmailByOpenToken(token: string): Promise<SentEmailRecord | null>;
+  saveSentEmail(
+    userId: string,
+    record: SentEmailRecord
+  ): Promise<SentEmailRecord>;
+  listEmailOpens(
+    userId: string,
+    sentEmailId?: string
+  ): Promise<EmailOpenRecord[]>;
+  saveEmailOpen(
+    userId: string,
+    open: EmailOpenRecord
+  ): Promise<EmailOpenRecord>;
 }
 
 export const DEFAULT_RUNTIME_DATA_DIR = path.join(process.cwd(), ".data");
@@ -215,6 +266,243 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
       this.userFilePath(userId, "outreach-events.json"),
       next
     );
+    return scoped;
+  }
+
+  async getIntegration(
+    userId: string,
+    provider: IntegrationProvider
+  ): Promise<UserIntegration | null> {
+    const items = await readJsonOrDefault<UserIntegration[]>(
+      this.userFilePath(userId, "integrations.json"),
+      []
+    );
+    return (
+      items.find(
+        (item) => item.userId === userId && item.provider === provider
+      ) ?? null
+    );
+  }
+
+  async saveIntegration(
+    userId: string,
+    integration: UserIntegration
+  ): Promise<UserIntegration> {
+    const scoped: UserIntegration = { ...integration, userId };
+    const items = await readJsonOrDefault<UserIntegration[]>(
+      this.userFilePath(userId, "integrations.json"),
+      []
+    );
+    const owned = items.filter((item) => item.userId === userId);
+    const index = owned.findIndex(
+      (item) => item.provider === scoped.provider
+    );
+    const next =
+      index === -1
+        ? [...owned, scoped]
+        : owned.map((item, idx) => (idx === index ? scoped : item));
+    await atomicWriteJson(
+      this.userFilePath(userId, "integrations.json"),
+      next
+    );
+    return scoped;
+  }
+
+  async deleteIntegration(
+    userId: string,
+    provider: IntegrationProvider
+  ): Promise<boolean> {
+    const items = await readJsonOrDefault<UserIntegration[]>(
+      this.userFilePath(userId, "integrations.json"),
+      []
+    );
+    const owned = items.filter((item) => item.userId === userId);
+    const next = owned.filter((item) => item.provider !== provider);
+    if (next.length === owned.length) return false;
+    await atomicWriteJson(
+      this.userFilePath(userId, "integrations.json"),
+      next
+    );
+    return true;
+  }
+
+  async getUserSettings(userId: string): Promise<UserSettings> {
+    const filePath = this.userFilePath(userId, "settings.json");
+    const saved = await readJsonOrDefault<UserSettings | null>(filePath, null);
+    if (!saved || saved.userId !== userId) {
+      return {
+        userId,
+        openTracking: false,
+        lastReplySyncAt: null,
+        updatedAt: new Date(0).toISOString(),
+      };
+    }
+    return {
+      userId,
+      openTracking: Boolean(saved.openTracking),
+      lastReplySyncAt: saved.lastReplySyncAt ?? null,
+      updatedAt: saved.updatedAt ?? new Date(0).toISOString(),
+    };
+  }
+
+  async saveUserSettings(
+    userId: string,
+    patch: Partial<Pick<UserSettings, "openTracking" | "lastReplySyncAt">>
+  ): Promise<UserSettings> {
+    const current = await this.getUserSettings(userId);
+    const next: UserSettings = {
+      userId,
+      openTracking:
+        patch.openTracking !== undefined
+          ? patch.openTracking
+          : current.openTracking,
+      lastReplySyncAt:
+        patch.lastReplySyncAt !== undefined
+          ? patch.lastReplySyncAt
+          : current.lastReplySyncAt,
+      updatedAt: new Date().toISOString(),
+    };
+    await atomicWriteJson(this.userFilePath(userId, "settings.json"), next);
+    return next;
+  }
+
+  async listDoNotContact(userId: string): Promise<DoNotContactEntry[]> {
+    const items = await readJsonOrDefault<DoNotContactEntry[]>(
+      this.userFilePath(userId, "do-not-contact.json"),
+      []
+    );
+    return items
+      .filter((item) => item.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async saveDoNotContact(
+    userId: string,
+    entry: DoNotContactEntry
+  ): Promise<DoNotContactEntry> {
+    const normalized = entry.entry.trim().toLowerCase();
+    const scoped: DoNotContactEntry = {
+      ...entry,
+      userId,
+      entry: normalized,
+      reason: entry.reason ?? null,
+    };
+    const items = await this.listDoNotContact(userId);
+    const existingIdx = items.findIndex((item) => item.entry === normalized);
+    let next: DoNotContactEntry[];
+    let saved: DoNotContactEntry;
+    if (existingIdx !== -1) {
+      saved = {
+        ...items[existingIdx]!,
+        kind: scoped.kind,
+        reason: scoped.reason,
+      };
+      next = items.map((item, idx) => (idx === existingIdx ? saved : item));
+    } else {
+      saved = scoped;
+      next = [saved, ...items];
+    }
+    await atomicWriteJson(
+      this.userFilePath(userId, "do-not-contact.json"),
+      next
+    );
+    return saved;
+  }
+
+  async deleteDoNotContact(userId: string, id: string): Promise<boolean> {
+    const items = await this.listDoNotContact(userId);
+    const next = items.filter((item) => item.id !== id);
+    if (next.length === items.length) return false;
+    await atomicWriteJson(
+      this.userFilePath(userId, "do-not-contact.json"),
+      next
+    );
+    return true;
+  }
+
+  async listSentEmails(userId: string): Promise<SentEmailRecord[]> {
+    const items = await readJsonOrDefault<SentEmailRecord[]>(
+      this.userFilePath(userId, "sent-emails.json"),
+      []
+    );
+    return items.filter((item) => item.userId === userId);
+  }
+
+  async getSentEmailByDraftId(
+    userId: string,
+    draftId: string
+  ): Promise<SentEmailRecord | null> {
+    const items = await this.listSentEmails(userId);
+    return items.find((item) => item.draftId === draftId) ?? null;
+  }
+
+  async getSentEmailByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string
+  ): Promise<SentEmailRecord | null> {
+    const items = await this.listSentEmails(userId);
+    return items.find((item) => item.idempotencyKey === idempotencyKey) ?? null;
+  }
+
+  async getSentEmailByOpenToken(
+    token: string
+  ): Promise<SentEmailRecord | null> {
+    const trimmed = token.trim();
+    if (!trimmed) return null;
+    const indexPath = path.join(this.runtimeDataDir, "open-tokens.json");
+    const index = await readJsonOrDefault<Record<string, string>>(
+      indexPath,
+      {}
+    );
+    const userId = index[trimmed];
+    if (!userId) return null;
+    const items = await this.listSentEmails(userId);
+    return items.find((item) => item.openToken === trimmed) ?? null;
+  }
+
+  async saveSentEmail(
+    userId: string,
+    record: SentEmailRecord
+  ): Promise<SentEmailRecord> {
+    const scoped: SentEmailRecord = { ...record, userId };
+    const items = await this.listSentEmails(userId);
+    const next = upsertById(items, scoped);
+    await atomicWriteJson(this.userFilePath(userId, "sent-emails.json"), next);
+    if (scoped.openToken) {
+      const indexPath = path.join(this.runtimeDataDir, "open-tokens.json");
+      const index = await readJsonOrDefault<Record<string, string>>(
+        indexPath,
+        {}
+      );
+      if (index[scoped.openToken] !== userId) {
+        index[scoped.openToken] = userId;
+        await atomicWriteJson(indexPath, index);
+      }
+    }
+    return scoped;
+  }
+
+  async listEmailOpens(
+    userId: string,
+    sentEmailId?: string
+  ): Promise<EmailOpenRecord[]> {
+    const items = await readJsonOrDefault<EmailOpenRecord[]>(
+      this.userFilePath(userId, "email-opens.json"),
+      []
+    );
+    const owned = items.filter((item) => item.userId === userId);
+    if (!sentEmailId) return owned;
+    return owned.filter((item) => item.sentEmailId === sentEmailId);
+  }
+
+  async saveEmailOpen(
+    userId: string,
+    open: EmailOpenRecord
+  ): Promise<EmailOpenRecord> {
+    const scoped: EmailOpenRecord = { ...open, userId };
+    const items = await this.listEmailOpens(userId);
+    const next = upsertById(items, scoped);
+    await atomicWriteJson(this.userFilePath(userId, "email-opens.json"), next);
     return scoped;
   }
 }

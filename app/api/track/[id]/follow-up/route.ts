@@ -1,7 +1,7 @@
 import { checkAiRateLimit } from "@/lib/ai/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
-import { buildBoardState, createFollowUpDraft } from "@/lib/outreach/board";
+import { createFollowUpDraft, loadUserBoardState } from "@/lib/outreach/board";
 import { draftRegenerateRateLimiter } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 import { followUpCreateSchema, routeIdSchema } from "@/lib/validation";
@@ -70,13 +70,7 @@ export async function POST(
     return apiError(404, "NOT_FOUND", "Draft not found.");
   }
 
-  const [drafts, events, people] = await Promise.all([
-    store.listDrafts(user.id),
-    store.listOutreachEvents(user.id),
-    store.listPeople(),
-  ]);
-  const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
-  const board = buildBoardState({ drafts, events, peopleMap });
+  const board = await loadUserBoardState(user.id, store);
 
   return Response.json(
     {

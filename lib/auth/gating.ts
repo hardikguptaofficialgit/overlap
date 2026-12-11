@@ -46,6 +46,13 @@ export function isPublicPath(pathname: string): boolean {
     return true;
   }
 
+  if (
+    pathname.startsWith("/api/t/o/") &&
+    pathname.length > "/api/t/o/".length
+  ) {
+    return true;
+  }
+
   if (STATIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return true;
   }

@@ -8,6 +8,13 @@
       "when": 1796503967546,
       "tag": "0000_bouncy_genesis",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797000654443,
+      "tag": "0001_closed_wallflower",
+      "breakpoints": true
     }
   ]
 }

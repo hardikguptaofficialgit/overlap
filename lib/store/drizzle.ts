@@ -1,13 +1,19 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { getDb, type OverlapDb } from "@/lib/db";
 import * as schema from "@/lib/schema";
 import type {
+  DoNotContactEntry,
   Draft,
+  EmailOpenRecord,
   Fact,
+  IntegrationProvider,
   Match,
   OutreachEvent,
   Profile,
   ProfileAnswers,
+  SentEmailRecord,
+  UserIntegration,
+  UserSettings,
 } from "@/lib/types";
 import { ReadOnlyDatasetStore } from "./dataset";
 import type { OverlapStore } from "./index";
@@ -145,6 +151,83 @@ function mapOutreachEventRow(
     status: row.status,
     note: row.note,
     occurredAt: row.occurredAt.toISOString(),
+  };
+}
+
+function mapIntegrationRow(
+  row: typeof schema.integrations.$inferSelect
+): UserIntegration {
+  return {
+    id: row.id,
+    userId: row.userId,
+    provider: row.provider,
+    grantedScopes: row.grantedScopes ?? [],
+    accessTokenEncrypted: row.accessTokenEncrypted,
+    refreshTokenEncrypted: row.refreshTokenEncrypted ?? null,
+    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+    googleEmail: row.googleEmail ?? null,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function mapUserSettingsRow(
+  row: typeof schema.userSettings.$inferSelect
+): UserSettings {
+  return {
+    userId: row.userId,
+    openTracking: row.openTracking,
+    lastReplySyncAt: row.lastReplySyncAt
+      ? row.lastReplySyncAt.toISOString()
+      : null,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function mapDoNotContactRow(
+  row: typeof schema.doNotContact.$inferSelect
+): DoNotContactEntry {
+  return {
+    id: row.id,
+    userId: row.userId,
+    entry: row.entry,
+    kind: row.kind,
+    reason: row.reason ?? null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function mapSentEmailRow(
+  row: typeof schema.sentEmails.$inferSelect
+): SentEmailRecord {
+  return {
+    id: row.id,
+    userId: row.userId,
+    draftId: row.draftId,
+    gmailMessageId: row.gmailMessageId,
+    threadId: row.threadId,
+    toEmail: row.toEmail,
+    fromEmail: row.fromEmail,
+    subject: row.subject,
+    idempotencyKey: row.idempotencyKey,
+    openToken: row.openToken ?? null,
+    sentAt: row.sentAt.toISOString(),
+    repliedAt: row.repliedAt ? row.repliedAt.toISOString() : null,
+    replyFrom: row.replyFrom ?? null,
+  };
+}
+
+function mapEmailOpenRow(
+  row: typeof schema.emailOpens.$inferSelect
+): EmailOpenRecord {
+  return {
+    id: row.id,
+    userId: row.userId,
+    sentEmailId: row.sentEmailId,
+    draftId: row.draftId,
+    openedAt: row.openedAt.toISOString(),
+    userAgent: row.userAgent ?? null,
   };
 }
 
@@ -612,6 +695,327 @@ export class DrizzleOverlapStore
       throw new Error("Outreach event belongs to another user.");
     }
     return mapOutreachEventRow(rows[0]);
+  }
+
+  async getIntegration(
+    userId: string,
+    provider: IntegrationProvider
+  ): Promise<UserIntegration | null> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .select()
+      .from(schema.integrations)
+      .where(
+        and(
+          eq(schema.integrations.userId, uid),
+          eq(schema.integrations.provider, provider)
+        )
+      )
+      .limit(1);
+    return row ? mapIntegrationRow(row) : null;
+  }
+
+  async saveIntegration(
+    userId: string,
+    integration: UserIntegration
+  ): Promise<UserIntegration> {
+    const uid = assertValidUserId(userId);
+    const now = new Date();
+    const [row] = await this.db
+      .insert(schema.integrations)
+      .values({
+        id: integration.id,
+        userId: uid,
+        provider: integration.provider,
+        grantedScopes: integration.grantedScopes,
+        accessTokenEncrypted: integration.accessTokenEncrypted,
+        refreshTokenEncrypted: integration.refreshTokenEncrypted ?? null,
+        expiresAt: integration.expiresAt
+          ? toDateOrNow(integration.expiresAt)
+          : null,
+        googleEmail: integration.googleEmail ?? null,
+        status: integration.status,
+        createdAt: toDateOrNow(integration.createdAt),
+        updatedAt: integration.updatedAt ? toDateOrNow(integration.updatedAt) : now,
+      })
+      .onConflictDoUpdate({
+        target: [schema.integrations.userId, schema.integrations.provider],
+        set: {
+          grantedScopes: integration.grantedScopes,
+          accessTokenEncrypted: integration.accessTokenEncrypted,
+          refreshTokenEncrypted: integration.refreshTokenEncrypted ?? null,
+          expiresAt: integration.expiresAt
+            ? toDateOrNow(integration.expiresAt)
+            : null,
+          googleEmail: integration.googleEmail ?? null,
+          status: integration.status,
+          updatedAt: integration.updatedAt ? toDateOrNow(integration.updatedAt) : now,
+        },
+      })
+      .returning();
+    return mapIntegrationRow(row);
+  }
+
+  async deleteIntegration(
+    userId: string,
+    provider: IntegrationProvider
+  ): Promise<boolean> {
+    const uid = assertValidUserId(userId);
+    const deleted = await this.db
+      .delete(schema.integrations)
+      .where(
+        and(
+          eq(schema.integrations.userId, uid),
+          eq(schema.integrations.provider, provider)
+        )
+      )
+      .returning({ id: schema.integrations.id });
+    return deleted.length > 0;
+  }
+
+  async getUserSettings(userId: string): Promise<UserSettings> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .select()
+      .from(schema.userSettings)
+      .where(eq(schema.userSettings.userId, uid))
+      .limit(1);
+    if (!row) {
+      return {
+        userId: uid,
+        openTracking: false,
+        lastReplySyncAt: null,
+        updatedAt: new Date(0).toISOString(),
+      };
+    }
+    return mapUserSettingsRow(row);
+  }
+
+  async saveUserSettings(
+    userId: string,
+    patch: Partial<Pick<UserSettings, "openTracking" | "lastReplySyncAt">>
+  ): Promise<UserSettings> {
+    const uid = assertValidUserId(userId);
+    const current = await this.getUserSettings(uid);
+    const openTracking =
+      patch.openTracking !== undefined
+        ? patch.openTracking
+        : current.openTracking;
+    const lastReplySyncAt =
+      patch.lastReplySyncAt !== undefined
+        ? patch.lastReplySyncAt
+        : current.lastReplySyncAt;
+    const now = new Date();
+    const [row] = await this.db
+      .insert(schema.userSettings)
+      .values({
+        userId: uid,
+        openTracking,
+        lastReplySyncAt: lastReplySyncAt ? toDateOrNow(lastReplySyncAt) : null,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: schema.userSettings.userId,
+        set: {
+          openTracking,
+          lastReplySyncAt: lastReplySyncAt
+            ? toDateOrNow(lastReplySyncAt)
+            : null,
+          updatedAt: now,
+        },
+      })
+      .returning();
+    return mapUserSettingsRow(row);
+  }
+
+  async listDoNotContact(userId: string): Promise<DoNotContactEntry[]> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .select()
+      .from(schema.doNotContact)
+      .where(eq(schema.doNotContact.userId, uid))
+      .orderBy(desc(schema.doNotContact.createdAt));
+    return rows.map(mapDoNotContactRow);
+  }
+
+  async saveDoNotContact(
+    userId: string,
+    entry: DoNotContactEntry
+  ): Promise<DoNotContactEntry> {
+    const uid = assertValidUserId(userId);
+    const normalized = entry.entry.trim().toLowerCase();
+    const [row] = await this.db
+      .insert(schema.doNotContact)
+      .values({
+        id: entry.id,
+        userId: uid,
+        entry: normalized,
+        kind: entry.kind,
+        reason: entry.reason ?? null,
+        createdAt: toDateOrNow(entry.createdAt),
+      })
+      .onConflictDoUpdate({
+        target: [schema.doNotContact.userId, schema.doNotContact.entry],
+        set: {
+          kind: entry.kind,
+          reason: entry.reason ?? null,
+        },
+      })
+      .returning();
+    return mapDoNotContactRow(row);
+  }
+
+  async deleteDoNotContact(userId: string, id: string): Promise<boolean> {
+    const uid = assertValidUserId(userId);
+    const deleted = await this.db
+      .delete(schema.doNotContact)
+      .where(
+        and(eq(schema.doNotContact.id, id), eq(schema.doNotContact.userId, uid))
+      )
+      .returning({ id: schema.doNotContact.id });
+    return deleted.length > 0;
+  }
+
+  async listSentEmails(userId: string): Promise<SentEmailRecord[]> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .select()
+      .from(schema.sentEmails)
+      .where(eq(schema.sentEmails.userId, uid))
+      .orderBy(asc(schema.sentEmails.sentAt), asc(schema.sentEmails.id));
+    return rows.map(mapSentEmailRow);
+  }
+
+  async getSentEmailByDraftId(
+    userId: string,
+    draftId: string
+  ): Promise<SentEmailRecord | null> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .select()
+      .from(schema.sentEmails)
+      .where(
+        and(
+          eq(schema.sentEmails.userId, uid),
+          eq(schema.sentEmails.draftId, draftId)
+        )
+      )
+      .limit(1);
+    return row ? mapSentEmailRow(row) : null;
+  }
+
+  async getSentEmailByIdempotencyKey(
+    userId: string,
+    idempotencyKey: string
+  ): Promise<SentEmailRecord | null> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .select()
+      .from(schema.sentEmails)
+      .where(
+        and(
+          eq(schema.sentEmails.userId, uid),
+          eq(schema.sentEmails.idempotencyKey, idempotencyKey)
+        )
+      )
+      .limit(1);
+    return row ? mapSentEmailRow(row) : null;
+  }
+
+  async getSentEmailByOpenToken(
+    token: string
+  ): Promise<SentEmailRecord | null> {
+    const trimmed = token.trim();
+    if (!trimmed) return null;
+    const [row] = await this.db
+      .select()
+      .from(schema.sentEmails)
+      .where(eq(schema.sentEmails.openToken, trimmed))
+      .limit(1);
+    return row ? mapSentEmailRow(row) : null;
+  }
+
+  async saveSentEmail(
+    userId: string,
+    record: SentEmailRecord
+  ): Promise<SentEmailRecord> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .insert(schema.sentEmails)
+      .values({
+        id: record.id,
+        userId: uid,
+        draftId: record.draftId,
+        gmailMessageId: record.gmailMessageId,
+        threadId: record.threadId,
+        toEmail: record.toEmail,
+        fromEmail: record.fromEmail,
+        subject: record.subject,
+        idempotencyKey: record.idempotencyKey,
+        openToken: record.openToken ?? null,
+        sentAt: toDateOrNow(record.sentAt),
+        repliedAt: record.repliedAt ? toDateOrNow(record.repliedAt) : null,
+        replyFrom: record.replyFrom ?? null,
+      })
+      .onConflictDoUpdate({
+        target: schema.sentEmails.id,
+        set: {
+          gmailMessageId: record.gmailMessageId,
+          threadId: record.threadId,
+          toEmail: record.toEmail,
+          fromEmail: record.fromEmail,
+          subject: record.subject,
+          openToken: record.openToken ?? null,
+          sentAt: toDateOrNow(record.sentAt),
+          repliedAt: record.repliedAt ? toDateOrNow(record.repliedAt) : null,
+          replyFrom: record.replyFrom ?? null,
+        },
+        setWhere: eq(schema.sentEmails.userId, uid),
+      })
+      .returning();
+
+    if (rows.length === 0) {
+      throw new Error("Sent email record belongs to another user.");
+    }
+    return mapSentEmailRow(rows[0]);
+  }
+
+  async listEmailOpens(
+    userId: string,
+    sentEmailId?: string
+  ): Promise<EmailOpenRecord[]> {
+    const uid = assertValidUserId(userId);
+    const condition = sentEmailId
+      ? and(
+          eq(schema.emailOpens.userId, uid),
+          eq(schema.emailOpens.sentEmailId, sentEmailId)
+        )
+      : eq(schema.emailOpens.userId, uid);
+    const rows = await this.db
+      .select()
+      .from(schema.emailOpens)
+      .where(condition)
+      .orderBy(asc(schema.emailOpens.openedAt), asc(schema.emailOpens.id));
+    return rows.map(mapEmailOpenRow);
+  }
+
+  async saveEmailOpen(
+    userId: string,
+    open: EmailOpenRecord
+  ): Promise<EmailOpenRecord> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .insert(schema.emailOpens)
+      .values({
+        id: open.id,
+        userId: uid,
+        sentEmailId: open.sentEmailId,
+        draftId: open.draftId,
+        openedAt: toDateOrNow(open.openedAt),
+        userAgent: open.userAgent ?? null,
+      })
+      .returning();
+    return mapEmailOpenRow(row);
   }
 }
 

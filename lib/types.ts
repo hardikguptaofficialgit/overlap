@@ -229,3 +229,64 @@ export interface StartupDataset {
   meta: StartupDatasetMeta;
   startups: StartupDatasetCompany[];
 }
+
+export type IntegrationProvider = "google";
+
+export type IntegrationStatus = "connected" | "revoked";
+
+export interface UserIntegration {
+  id: string;
+  userId: string;
+  provider: IntegrationProvider;
+  grantedScopes: string[];
+  accessTokenEncrypted: string;
+  refreshTokenEncrypted: string | null;
+  expiresAt: string | null;
+  googleEmail: string | null;
+  status: IntegrationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserSettings {
+  userId: string;
+  openTracking: boolean;
+  lastReplySyncAt: string | null;
+  updatedAt: string;
+}
+
+export type DoNotContactKind = "email" | "domain";
+
+export interface DoNotContactEntry {
+  id: string;
+  userId: string;
+  entry: string;
+  kind: DoNotContactKind;
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface SentEmailRecord {
+  id: string;
+  userId: string;
+  draftId: string;
+  gmailMessageId: string;
+  threadId: string;
+  toEmail: string;
+  fromEmail: string;
+  subject: string;
+  idempotencyKey: string;
+  openToken: string | null;
+  sentAt: string;
+  repliedAt: string | null;
+  replyFrom: string | null;
+}
+
+export interface EmailOpenRecord {
+  id: string;
+  userId: string;
+  sentEmailId: string;
+  draftId: string;
+  openedAt: string;
+  userAgent: string | null;
+}

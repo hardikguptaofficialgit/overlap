@@ -2,7 +2,7 @@ import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
 import {
   addDraftNote,
-  buildBoardState,
+  loadUserBoardState,
   markDraftReplied,
   markDraftSent,
   moveDraftBackToDrafted,
@@ -92,13 +92,7 @@ export async function PATCH(
       break;
   }
 
-  const [drafts, events, people] = await Promise.all([
-    store.listDrafts(user.id),
-    store.listOutreachEvents(user.id),
-    store.listPeople(),
-  ]);
-  const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
-  const board = buildBoardState({ drafts, events, peopleMap });
+  const board = await loadUserBoardState(user.id, store);
 
   return Response.json({
     draft: result?.draft ?? null,

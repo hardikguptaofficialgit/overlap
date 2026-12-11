@@ -14,7 +14,15 @@ import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { OverlapChip } from "@/components/ui/overlap-chip";
 import { requireUser } from "@/lib/auth/session";
 import { buildAllowedFacts } from "@/lib/draft/facts";
+import {
+  countSentTodayKolkata,
+  getGmailDailyCap,
+} from "@/lib/email/send-policy";
 import { isResendConfigured } from "@/lib/email/send-test";
+import {
+  GMAIL_SEND_SCOPE,
+  isGoogleIntegrationConfigured,
+} from "@/lib/integrations/google";
 import { matchPerson } from "@/lib/match";
 import { getStore } from "@/lib/store";
 import { routeIdSchema } from "@/lib/validation";
@@ -44,15 +52,36 @@ async function DraftDetailContent({
     notFound();
   }
 
-  const [personRecord, profile, allFacts] = await Promise.all([
+  const [
+    personRecord,
+    profile,
+    allFacts,
+    integration,
+    userSettings,
+    sentEmails,
+    dncEntries,
+  ] = await Promise.all([
     store.getPerson(draft.personId),
     store.getProfile(user.id),
     store.listFacts(user.id),
+    store.getIntegration(user.id, "google"),
+    store.getUserSettings(user.id),
+    store.listSentEmails(user.id),
+    store.listDoNotContact(user.id),
   ]);
 
   if (!personRecord || personRecord.company.id !== draft.companyId) {
     notFound();
   }
+
+  const gmailConnected = Boolean(
+    integration &&
+      integration.status === "connected" &&
+      integration.grantedScopes.includes(GMAIL_SEND_SCOPE) &&
+      integration.googleEmail
+  );
+  const dailyCap = getGmailDailyCap();
+  const sentTodayCount = countSentTodayKolkata(sentEmails);
 
   const { person, company } = personRecord;
   const profileFacts = allFacts.filter(
@@ -141,6 +170,16 @@ async function DraftDetailContent({
         sessionEmail={user.email}
         emailConfigured={isResendConfigured()}
         defaultTone={profile?.preferences?.preferredTone ?? "short"}
+        initialGmailStatus={{
+          connected: gmailConnected,
+          revoked: integration?.status === "revoked",
+          googleEmail: integration?.googleEmail ?? null,
+          googleConfigured: isGoogleIntegrationConfigured(),
+          openTracking: userSettings.openTracking,
+          dailyCap,
+          sentTodayCount,
+        }}
+        initialDncEntries={dncEntries}
       />
     </div>
   );

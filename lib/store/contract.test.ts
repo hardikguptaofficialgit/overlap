@@ -298,6 +298,122 @@ function runStoreContractSuite(
       assert.deepEqual(await store.listMatches(userB), []);
     });
 
+    it("persists and isolates integrations, settings, do_not_contact, sent_emails, and email_opens", async () => {
+      const now = new Date("2026-12-10T10:00:00.000Z").toISOString();
+
+      // Integration
+      assert.equal(await store.getIntegration(userA, "google"), null);
+      await store.saveIntegration(userA, {
+        id: `int-${userA}`,
+        userId: userA,
+        provider: "google",
+        grantedScopes: ["openid", "email", "https://www.googleapis.com/auth/gmail.send"],
+        accessTokenEncrypted: "enc-access",
+        refreshTokenEncrypted: "enc-refresh",
+        expiresAt: now,
+        googleEmail: "alice@gmail.com",
+        status: "connected",
+        createdAt: now,
+        updatedAt: now,
+      });
+      const intA = await store.getIntegration(userA, "google");
+      assert.equal(intA?.googleEmail, "alice@gmail.com");
+      assert.equal(intA?.status, "connected");
+      assert.equal(await store.getIntegration(userB, "google"), null);
+
+      // Settings defaults & updates
+      const defaultSettingsB = await store.getUserSettings(userB);
+      assert.equal(defaultSettingsB.openTracking, false);
+      assert.equal(defaultSettingsB.lastReplySyncAt, null);
+      const updatedSettingsA = await store.saveUserSettings(userA, {
+        openTracking: true,
+        lastReplySyncAt: now,
+      });
+      assert.equal(updatedSettingsA.openTracking, true);
+      assert.equal(updatedSettingsA.lastReplySyncAt, now);
+      assert.equal((await store.getUserSettings(userB)).openTracking, false);
+
+      // Do-not-contact
+      const dnc1 = await store.saveDoNotContact(userA, {
+        id: `dnc-1-${userA}`,
+        userId: userA,
+        entry: "No@Example.com",
+        kind: "email",
+        reason: "Bounced",
+        createdAt: now,
+      });
+      assert.equal(dnc1.entry, "no@example.com");
+      const dnc2 = await store.saveDoNotContact(userA, {
+        id: `dnc-2-${userA}`,
+        userId: userA,
+        entry: "@Blocked.org",
+        kind: "domain",
+        createdAt: now,
+      });
+      assert.equal((await store.listDoNotContact(userA)).length, 2);
+      assert.deepEqual(await store.listDoNotContact(userB), []);
+      assert.equal(await store.deleteDoNotContact(userB, dnc2.id), false);
+      assert.equal(await store.deleteDoNotContact(userA, dnc2.id), true);
+      assert.equal((await store.listDoNotContact(userA)).length, 1);
+
+      // Sent emails + open tracking token lookup
+      const sentDraftId = `sent-draft-${userA}`;
+      await store.saveDraft(userA, {
+        id: sentDraftId,
+        userId: userA,
+        personId: "harshil-mathur",
+        companyId: "razorpay",
+        toEmail: "harshil@razorpay.com",
+        subject: "Hello",
+        body: "Hi Harshil",
+        status: "sent",
+        sentAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+      const token = `tok-${randomUUID()}`;
+      const sentRec = await store.saveSentEmail(userA, {
+        id: `se-${userA}`,
+        userId: userA,
+        draftId: sentDraftId,
+        gmailMessageId: "gm-1",
+        threadId: "th-1",
+        toEmail: "harshil@razorpay.com",
+        fromEmail: "alice@gmail.com",
+        subject: "Hello",
+        idempotencyKey: `idem-${userA}`,
+        openToken: token,
+        sentAt: now,
+        repliedAt: null,
+        replyFrom: null,
+      });
+      assert.equal((await store.getSentEmailByDraftId(userA, sentDraftId))?.threadId, "th-1");
+      assert.equal(
+        (await store.getSentEmailByIdempotencyKey(userA, `idem-${userA}`))?.id,
+        sentRec.id
+      );
+      assert.equal(await store.getSentEmailByIdempotencyKey(userB, `idem-${userA}`), null);
+      assert.equal((await store.getSentEmailByOpenToken(token))?.id, sentRec.id);
+      assert.equal(await store.getSentEmailByOpenToken("nonexistent"), null);
+
+      // Email opens
+      await store.saveEmailOpen(userA, {
+        id: `open-${userA}`,
+        userId: userA,
+        sentEmailId: sentRec.id,
+        draftId: sentDraftId,
+        openedAt: new Date("2026-12-10T10:01:00.000Z").toISOString(),
+        userAgent: "Mozilla/5.0",
+      });
+      assert.equal((await store.listEmailOpens(userA, sentRec.id)).length, 1);
+      assert.deepEqual(await store.listEmailOpens(userB), []);
+
+      // Delete integration
+      assert.equal(await store.deleteIntegration(userB, "google"), false);
+      assert.equal(await store.deleteIntegration(userA, "google"), true);
+      assert.equal(await store.getIntegration(userA, "google"), null);
+    });
+
     it("rejects empty userId", async () => {
       await assert.rejects(() => store.getProfile(""));
       await assert.rejects(() => store.listFacts("   "));

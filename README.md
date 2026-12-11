@@ -37,6 +37,7 @@ Copy `.env.example` to `.env.local` (`.env*` is gitignored except `.env.example`
 - `META_MODEL`: Optional Meta model override (defaults to `muse-ember-1.0`).
 - `RESEND_API_KEY`: Optional Resend API key for self-only test sending (see **Test Send** below).
 - `RESEND_FROM`: Optional sender address (defaults to `Overlap <onboarding@resend.dev>`).
+- `GMAIL_DAILY_CAP`: Optional per-user daily Gmail send cap per `Asia/Kolkata` calendar day (defaults to `20`).
 
 ## AI engines
 
@@ -48,6 +49,27 @@ Draft generation (`lib/draft/llm.ts`) runs a three-step fallback chain: Gemini 2
 - **Server-enforced self-only**: `lib/email/send-test.ts` always passes the signed-in `session.user.email` as `testEmail` to `assertCanSend({ userId, to, testEmail })` (`lib/guards/send-guard.ts`) before any Resend call. Any differing `to` address returns `403 SEND_RESTRICTED_TO_SELF` and never calls Resend.
 - **Board updates automatically**: On a successful send, `POST /api/drafts/[id]/send` marks the draft `sent`, saves `sentAt` and `providerMessageId`, and logs a `sent` `OutreachEvent` so the card moves to **Sent** on `/track`.
 - **Unit tests**: Run `npm test` (uses `node:test` with a mocked Resend client; requires zero environment variables).
+
+## Gmail Send & Reply Tracking
+
+Overlap supports sending personalized cold emails from the user's own Gmail account (`lib/integrations/google.ts`, `lib/email/gmail.ts`, `lib/email/send-policy.ts`) and checking threads for replies (`lib/email/reply-sync.ts`) using incremental OAuth consent separate from sign-in.
+
+- **Incremental consent & encrypted tokens**: Connecting Gmail at `/settings` requests `openid`, `email`, `https://www.googleapis.com/auth/gmail.send`, and `https://www.googleapis.com/auth/gmail.metadata` with `access_type=offline` and `prompt=consent`. Access and refresh tokens are encrypted at rest with AES-256-GCM using a key derived from `AUTH_SECRET` via HKDF, and refresh automatically when fewer than 60 seconds remain (`invalid_grant` / `401` marks the connection `revoked`).
+- **Send guards & limits**: `POST /api/drafts/[id]/gmail-send` requires explicit `confirm: true` and an `idempotencyKey`, blocks exact emails and `@domain` entries on the per-user do-not-contact list (`/api/dnc`), enforces `GMAIL_DAILY_CAP` (default `20` per `Asia/Kolkata` day), rate limits to `5/min`, and rejects drafts with unsupported fact-check sentences (`422`).
+- **Reply sync & opt-in opens**: `/track` syncs thread metadata (`From`, `Date`) via `POST /api/track/sync` (`1/30s` rate limit) and moves threads with external replies after send to **Replied**. Open tracking (`/api/t/o/[token]`) is opt-in and off by default in `/settings`; Gmail image proxies and privacy protections make open counts approximate.
+
+### Required Google Cloud Setup
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), select your project and enable the **Gmail API** (`APIs & Services` → `Library` → `Gmail API` → `Enable`).
+2. Under **Google Auth Platform / OAuth consent screen** → **Data Access (Scopes)**, add:
+   - `openid`
+   - `email`
+   - `https://www.googleapis.com/auth/gmail.send`
+   - `https://www.googleapis.com/auth/gmail.metadata`
+3. Under **Clients** (OAuth 2.0 Web Client `AUTH_GOOGLE_ID`), add the **Authorized redirect URIs** for both local development and production:
+   - `http://localhost:3000/api/integrations/google/callback`
+   - `https://<your-production-domain>/api/integrations/google/callback`
+4. Set `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET`, and optionally `GMAIL_DAILY_CAP=20` in `.env.local` (and production environment settings).
 
 ## Authentication & Per-User Scoping
 

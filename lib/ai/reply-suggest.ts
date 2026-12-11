@@ -138,6 +138,10 @@ export function buildRulesReplySuggestion({
     /\b(?:resume|cv|portfolio|github|project|work|repo|link|links|sample)\b/i.test(
       replyText
     );
+  const asksQuestion =
+    /\?|\b(?:what|how|why|when|where|which|who|could you|can you|would you|do you|are you|did you|tell me)\b/i.test(
+      replyText
+    );
 
   const middleLines: string[] = [
     `Thanks for getting back to me on ${company.name}.`,
@@ -150,6 +154,10 @@ export function buildRulesReplySuggestion({
   } else if (asksForWorkOrLink) {
     middleLines.push(
       "Glad to share my details right away and follow up on the next step you mentioned."
+    );
+  } else if (asksQuestion) {
+    middleLines.push(
+      "Happy to share more about that and answer any questions you have."
     );
   } else {
     middleLines.push(

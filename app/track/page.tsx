@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { TrackBoard } from "@/components/track-board";
 import { ClayRouteSkeleton } from "@/components/ui/clay-skeleton";
 import { requireUser } from "@/lib/auth/session";
-import { buildBoardState } from "@/lib/outreach/board";
+import { GMAIL_METADATA_SCOPE } from "@/lib/integrations/google";
+import { loadUserBoardState } from "@/lib/outreach/board";
 import { getStore } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -16,16 +17,30 @@ async function TrackContent() {
   await connection();
   const user = await requireUser("/track");
   const store = getStore();
-  const [drafts, events, people] = await Promise.all([
-    store.listDrafts(user.id),
-    store.listOutreachEvents(user.id),
-    store.listPeople(),
+  const [board, integration, settings, dncEntries] = await Promise.all([
+    loadUserBoardState(user.id, store),
+    store.getIntegration(user.id, "google"),
+    store.getUserSettings(user.id),
+    store.listDoNotContact(user.id),
   ]);
 
-  const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
-  const board = buildBoardState({ drafts, events, peopleMap });
+  const gmailConnected = Boolean(
+    integration &&
+      integration.status === "connected" &&
+      integration.grantedScopes.includes(GMAIL_METADATA_SCOPE)
+  );
+  const gmailRevoked = integration?.status === "revoked";
 
-  return <TrackBoard initialBoard={board} />;
+  return (
+    <TrackBoard
+      initialBoard={board}
+      gmailConnected={gmailConnected}
+      gmailRevoked={gmailRevoked}
+      initialLastSyncedAt={settings.lastReplySyncAt}
+      dncEntries={dncEntries}
+      openTrackingEnabled={settings.openTracking}
+    />
+  );
 }
 
 export default function TrackPage() {

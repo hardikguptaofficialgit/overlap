@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowsClockwise,
   ArrowUUpLeft,
   CalendarBlank,
   Check,
@@ -11,21 +12,30 @@ import {
   Clock,
   Copy,
   EnvelopeSimple,
+  Eye,
   Intersect,
   NotePencil,
   PaperPlaneTilt,
+  Prohibit,
   Sparkle,
   WarningCircle,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EngineBadge } from "@/components/ui/engine-badge";
 import type { AiEngine } from "@/lib/ai/provider";
 import type { FactCheckResult } from "@/lib/draft/factcheck";
+import { isRecipientBlockedByDnc } from "@/lib/email/dnc";
 import type { BoardCard, BoardColumnId, BoardState } from "@/lib/outreach/board";
+import type { DoNotContactEntry } from "@/lib/types";
 
 interface TrackBoardProps {
   initialBoard: BoardState;
+  gmailConnected?: boolean;
+  gmailRevoked?: boolean;
+  initialLastSyncedAt?: string | null;
+  dncEntries?: DoNotContactEntry[];
+  openTrackingEnabled?: boolean;
 }
 
 const COLUMNS: Array<{
@@ -64,6 +74,18 @@ function formatShortDate(iso: string | null): string {
   }).format(date);
 }
 
+function formatSyncTime(iso: string | null): string {
+  if (!iso) return "Never";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
 function followUpChipClass(card: BoardCard): string {
   if (!card.followUp) return "clay-pill";
   if (card.followUp.isDue) return "clay-chip-peach";
@@ -75,8 +97,20 @@ function followUpChipClass(card: BoardCard): string {
  * Interactive 3-column Clay Kanban outreach board (Drafted, Sent, Replied)
  * with keyboard-accessible move buttons, drag-and-drop, and Day-3/7 follow-ups.
  */
-export function TrackBoard({ initialBoard }: TrackBoardProps) {
+export function TrackBoard({
+  initialBoard,
+  gmailConnected = false,
+  gmailRevoked = false,
+  initialLastSyncedAt = null,
+  dncEntries = [],
+  openTrackingEnabled = false,
+}: TrackBoardProps) {
   const [board, setBoard] = useState<BoardState>(initialBoard);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(
+    initialLastSyncedAt
+  );
+  const [syncing, setSyncing] = useState(false);
+  const autoSyncedRef = useRef(false);
   const [notesByDraft, setNotesByDraft] = useState<Record<string, string>>({});
   const [replyTextsByDraft, setReplyTextsByDraft] = useState<
     Record<string, string>
@@ -111,6 +145,70 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
     engine?: AiEngine;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function runReplySync(isAuto: boolean) {
+    if (syncing) return;
+    setSyncing(true);
+    if (!isAuto) {
+      setError(null);
+      setNotice(null);
+    }
+    try {
+      const res = await fetch("/api/track/sync", { method: "POST" });
+      if (res.status === 429) {
+        if (!isAuto) {
+          const data = (await res.json()) as { error?: { message?: string } };
+          setNotice({
+            text:
+              data.error?.message ??
+              "Synced recently. Wait a moment before syncing again.",
+          });
+        }
+        return;
+      }
+      const data = (await res.json()) as {
+        synced?: boolean;
+        repliesFound?: number;
+        checked?: number;
+        lastReplySyncAt?: string | null;
+        board?: BoardState;
+        error?: { code?: string; message?: string };
+      };
+      if (!res.ok || !data.board) {
+        if (!isAuto) {
+          setError(data.error?.message ?? "Could not sync Gmail replies.");
+        }
+        return;
+      }
+      setBoard(data.board);
+      if (data.lastReplySyncAt) {
+        setLastSyncedAt(data.lastReplySyncAt);
+      }
+      if (!isAuto || (data.repliesFound ?? 0) > 0) {
+        const found = data.repliesFound ?? 0;
+        const checked = data.checked ?? 0;
+        setNotice({
+          text:
+            found > 0
+              ? `Detected ${found} new ${found === 1 ? "reply" : "replies"} from Gmail.`
+              : `Synced ${checked} sent ${checked === 1 ? "thread" : "threads"} — no new replies yet.`,
+        });
+      }
+    } catch {
+      if (!isAuto) {
+        setError("Could not sync Gmail replies right now.");
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  useEffect(() => {
+    if (autoSyncedRef.current || !gmailConnected) return;
+    autoSyncedRef.current = true;
+    void runReplySync(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gmailConnected]);
 
   if (board.counts.total === 0) {
     return (
@@ -318,8 +416,55 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
     }
   }
 
+  const anyOpens =
+    openTrackingEnabled ||
+    board.columns.sent.some((c) => c.openCount > 0) ||
+    board.columns.replied.some((c) => c.openCount > 0);
+
   return (
     <div className="space-y-4">
+      <div className="clay-card-soft flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
+          {gmailConnected ? (
+            <span>
+              Last synced:{" "}
+              <strong className="font-semibold text-[var(--text-primary)]">
+                {formatSyncTime(lastSyncedAt)}
+              </strong>
+            </span>
+          ) : (
+            <span>
+              {gmailRevoked
+                ? "Gmail access needs reconnecting for reply sync."
+                : "Connect Gmail in Settings for automatic reply sync."}
+            </span>
+          )}
+          {!gmailConnected ? (
+            <Link
+              href="/settings"
+              className="clay-focus font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline"
+            >
+              Open Settings
+            </Link>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          disabled={syncing || !gmailConnected}
+          onClick={() => void runReplySync(false)}
+          className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <ArrowsClockwise
+            size={13}
+            weight="bold"
+            aria-hidden="true"
+            className={syncing ? "animate-spin" : ""}
+          />
+          <span>{syncing ? "Syncing..." : "Sync replies"}</span>
+        </button>
+      </div>
+
       {error ? (
         <div
           role="alert"
@@ -512,6 +657,40 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
                             </span>
                           ) : null}
 
+                          {card.threadId ? (
+                            <span
+                              title={`Gmail thread ${card.threadId}`}
+                              className="clay-pill inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[10px] text-[var(--text-muted)]"
+                            >
+                              Gmail
+                            </span>
+                          ) : null}
+
+                          {card.openCount > 0 ? (
+                            <span
+                              title="Approximate count; Gmail image proxy and privacy features can affect opens."
+                              className="clay-chip-lilac inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold"
+                            >
+                              <Eye size={11} weight="bold" aria-hidden="true" />
+                              <span>
+                                Opened {card.openCount}{" "}
+                                {card.openCount === 1 ? "time" : "times"}
+                              </span>
+                            </span>
+                          ) : null}
+
+                          {card.toEmail &&
+                          isRecipientBlockedByDnc(card.toEmail, dncEntries) ? (
+                            <span className="clay-chip-peach inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold">
+                              <Prohibit
+                                size={11}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>Blocked (DNC)</span>
+                            </span>
+                          ) : null}
+
                           {latestFollowUpId ? (
                             <Link
                               href={`/emails/${latestFollowUpId}`}
@@ -522,6 +701,12 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
                             </Link>
                           ) : null}
                         </div>
+
+                        {column.id === "replied" && card.replyFrom ? (
+                          <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
+                            Reply from: {card.replyFrom}
+                          </p>
+                        ) : null}
 
                         {card.latestNote ? (
                           <p className="clay-inset px-3 py-2 text-[11px] text-[var(--text-secondary)]">
@@ -810,6 +995,13 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
           );
         })}
       </div>
+
+      {anyOpens ? (
+        <p className="text-xs text-[var(--text-muted)]">
+          Note: Gmail image proxies and email privacy protections make open
+          counts approximate.
+        </p>
+      ) : null}
     </div>
   );
 }

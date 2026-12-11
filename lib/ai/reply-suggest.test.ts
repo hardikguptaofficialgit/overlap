@@ -246,4 +246,17 @@ describe("lib/ai/reply-suggest", () => {
       }).body
     );
   });
+
+  it("rules fallback acknowledges a generic question in the founder reply", () => {
+    const res = buildRulesReplySuggestion({
+      replyText: "Interesting background — what stack did you use for the retry queues?",
+      originalSubject: "Razorpay note",
+      profile,
+      facts,
+      person,
+      company,
+    });
+    assert.equal(res.factCheck.allBacked, true);
+    assert.ok(res.body.toLowerCase().includes("happy to share more about that"));
+  });
 });

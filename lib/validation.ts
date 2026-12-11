@@ -346,6 +346,35 @@ export const draftSendSchema = z
   })
   .strict();
 
+export const gmailSendSchema = z.object({
+  to: z.string().trim().max(200),
+  confirm: z.unknown().optional(),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .min(1, "idempotencyKey is required.")
+    .max(128, "idempotencyKey must be 128 characters or fewer.")
+    .optional()
+    .default(""),
+});
+
+export const dncCreateSchema = z.object({
+  entry: z
+    .string()
+    .trim()
+    .min(3, "Enter an email or @domain.")
+    .max(200, "Entry must be 200 characters or fewer."),
+  reason: z
+    .string()
+    .trim()
+    .max(200, "Reason must be 200 characters or fewer.")
+    .optional(),
+});
+
+export const settingsPatchSchema = z.object({
+  openTracking: z.boolean(),
+});
+
 export const draftSubjectsSchema = z
   .object({
     subject: z.string().trim().max(300).optional(),

@@ -2,16 +2,20 @@
 
 import {
   ArrowsClockwise,
+  ArrowRight,
   Check,
   CheckCircle,
   Copy,
   EnvelopeOpen,
+  EnvelopeSimple,
   Eye,
   FloppyDisk,
   GitDiff,
   MinusCircle,
   PaperPlaneTilt,
   PencilSimple,
+  PlugsConnected,
+  Prohibit,
   Sparkle,
   Warning,
   WarningCircle,
@@ -26,12 +30,24 @@ import type { RewriteMode, RewriteSentenceResult } from "@/lib/ai/rewrite";
 import { diffWords } from "@/lib/draft/diff";
 import { factCheckDraft } from "@/lib/draft/factcheck";
 import type { AllowedFact } from "@/lib/draft/facts";
+import { isRecipientBlockedByDnc } from "@/lib/email/dnc";
 import type {
+  DoNotContactEntry,
   Draft,
   DraftEngine,
   DraftSentence,
   DraftTone,
 } from "@/lib/types";
+
+interface GmailStatusInfo {
+  connected: boolean;
+  revoked: boolean;
+  googleEmail: string | null;
+  googleConfigured: boolean;
+  openTracking: boolean;
+  dailyCap: number;
+  sentTodayCount: number;
+}
 
 interface DraftEditorProps {
   initialDraft: Draft;
@@ -41,6 +57,8 @@ interface DraftEditorProps {
   sessionEmail: string | null;
   emailConfigured: boolean;
   defaultTone?: DraftTone;
+  initialGmailStatus?: GmailStatusInfo;
+  initialDncEntries?: DoNotContactEntry[];
 }
 
 type DrawerMode = "factcheck" | "changes" | null;
@@ -107,6 +125,8 @@ export function DraftEditor({
   sessionEmail,
   emailConfigured,
   defaultTone = "short",
+  initialGmailStatus,
+  initialDncEntries = [],
 }: DraftEditorProps) {
   const [toEmail, setToEmail] = useState(
     initialDraft.toEmail ?? recipientEmail ?? ""
@@ -136,8 +156,28 @@ export function DraftEditor({
 
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
+  const [sendingGmail, setSendingGmail] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [isEmailConfigured, setIsEmailConfigured] = useState(emailConfigured);
+  const [gmailStatus, setGmailStatus] = useState<GmailStatusInfo>(
+    initialGmailStatus ?? {
+      connected: false,
+      revoked: false,
+      googleEmail: null,
+      googleConfigured: false,
+      openTracking: false,
+      dailyCap: 20,
+      sentTodayCount: 0,
+    }
+  );
+  const [dncEntries, setDncEntries] =
+    useState<DoNotContactEntry[]>(initialDncEntries);
+  const [gmailDialogOpen, setGmailDialogOpen] = useState(false);
+  const [gmailDialogError, setGmailDialogError] = useState<string | null>(null);
+  const [sentNoticeBoardLink, setSentNoticeBoardLink] = useState(false);
+  const gmailTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const gmailDialogRef = useRef<HTMLDivElement | null>(null);
+  const idempotencyKeyRef = useRef<string>("");
   const [savedSnapshot, setSavedSnapshot] = useState({
     toEmail: initialDraft.toEmail ?? recipientEmail ?? "",
     subject: initialDraft.subject,
@@ -224,6 +264,67 @@ export function DraftEditor({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [activeDrawer]);
+
+  useEffect(() => {
+    if (!gmailDialogOpen) return;
+    const triggerEl = gmailTriggerRef.current;
+
+    const frame = requestAnimationFrame(() => {
+      const dialogEl = gmailDialogRef.current;
+      if (!dialogEl) return;
+      const focusable = dialogEl.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      focusable[0]?.focus();
+    });
+
+    function onDialogKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        if (!sendingGmail) {
+          event.preventDefault();
+          setGmailDialogOpen(false);
+        }
+        return;
+      }
+
+      if (event.key === "Tab" && gmailDialogRef.current) {
+        const focusable = Array.from(
+          gmailDialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        if (event.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !gmailDialogRef.current.contains(document.activeElement)
+          ) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !gmailDialogRef.current.contains(document.activeElement)
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    document.addEventListener("keydown", onDialogKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onDialogKeyDown);
+      triggerEl?.focus();
+    };
+  }, [gmailDialogOpen, sendingGmail]);
+
+  useEffect(() => {
+    idempotencyKeyRef.current = `gmail-${initialDraft.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }, [initialDraft.id, toEmail, subject, body]);
 
   async function runGenerate(nextTone: DraftTone, nextSeed: number) {
     setGenerating(true);
@@ -339,11 +440,208 @@ export function DraftEditor({
   const alreadySent = status === "sent" || status === "replied";
   const sendDisabled =
     sending ||
+    sendingGmail ||
     saving ||
     generating ||
     alreadySent ||
     !isEmailConfigured ||
     !hasSessionEmail;
+
+  const trimmedTo = toEmail.trim();
+  const isToEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedTo);
+  const dncMatch = useMemo(
+    () => (trimmedTo ? isRecipientBlockedByDnc(trimmedTo, dncEntries) : null),
+    [trimmedTo, dncEntries]
+  );
+  const sendsLeftToday = Math.max(
+    0,
+    gmailStatus.dailyCap - gmailStatus.sentTodayCount
+  );
+  const unsupportedSentences = useMemo(
+    () => factCheck.sentences.filter((s) => s.status === "unsupported"),
+    [factCheck]
+  );
+
+  const gmailBlockReason = useMemo(() => {
+    if (alreadySent) return "This draft has already been sent.";
+    if (!gmailStatus.connected) {
+      return gmailStatus.revoked
+        ? "Your Gmail connection expired or was revoked. Reconnect Gmail to send."
+        : "Gmail is not connected yet. Connect your Gmail account first.";
+    }
+    if (dncMatch) {
+      return `Blocked by your do-not-contact rule (${dncMatch.entry}).`;
+    }
+    if (sendsLeftToday <= 0) {
+      return `Daily Gmail cap of ${gmailStatus.dailyCap} sends reached for today.`;
+    }
+    if (!isToEmailValid) {
+      return "Enter a valid recipient email address in the To field.";
+    }
+    if (!subject.trim() || !body.trim()) {
+      return "Add a subject and body before sending.";
+    }
+    if (unsupportedSentences.length > 0) {
+      return `Resolve ${unsupportedSentences.length} unsupported sentence${
+        unsupportedSentences.length === 1 ? "" : "s"
+      } in the editor before sending.`;
+    }
+    return null;
+  }, [
+    alreadySent,
+    gmailStatus.connected,
+    gmailStatus.revoked,
+    gmailStatus.dailyCap,
+    dncMatch,
+    sendsLeftToday,
+    isToEmailValid,
+    subject,
+    body,
+    unsupportedSentences.length,
+  ]);
+
+  async function refreshGmailContext() {
+    try {
+      const res = await fetch("/api/settings");
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        settings?: { openTracking?: boolean };
+        integration?: {
+          status?: "connected" | "revoked";
+          googleEmail?: string | null;
+          gmailConnected?: boolean;
+        } | null;
+        googleConfigured?: boolean;
+        gmailDailyCap?: number;
+        sentTodayCount?: number;
+        dncEntries?: DoNotContactEntry[];
+      };
+      setGmailStatus((prev) => ({
+        connected: Boolean(data.integration?.gmailConnected),
+        revoked: data.integration?.status === "revoked",
+        googleEmail: data.integration?.googleEmail ?? null,
+        googleConfigured:
+          data.googleConfigured ?? prev.googleConfigured,
+        openTracking: data.settings?.openTracking ?? prev.openTracking,
+        dailyCap: data.gmailDailyCap ?? prev.dailyCap,
+        sentTodayCount: data.sentTodayCount ?? prev.sentTodayCount,
+      }));
+      if (Array.isArray(data.dncEntries)) {
+        setDncEntries(data.dncEntries);
+      }
+    } catch {
+      // Keep server-provided Gmail status
+    }
+  }
+
+  function handleOpenGmailConfirm() {
+    if (alreadySent || generating || saving) return;
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = `gmail-${initialDraft.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    setGmailDialogError(null);
+    setGmailDialogOpen(true);
+    void refreshGmailContext();
+  }
+
+  async function handleConfirmGmailSend() {
+    if (sendingGmail || gmailBlockReason) return;
+
+    setSendingGmail(true);
+    setGmailDialogError(null);
+    setError(null);
+    setNotice(null);
+    setSentNoticeBoardLink(false);
+
+    try {
+      const hasUnsavedChanges =
+        trimmedTo !== savedSnapshot.toEmail.trim() ||
+        subject !== savedSnapshot.subject ||
+        body !== savedSnapshot.body;
+
+      if (hasUnsavedChanges) {
+        const patchRes = await fetch(`/api/drafts/${initialDraft.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            toEmail: trimmedTo || null,
+            subject,
+            body,
+            tone,
+          }),
+        });
+        const patchData = (await patchRes.json()) as {
+          draft?: Draft;
+          error?: { message?: string };
+        };
+        if (!patchRes.ok || !patchData.draft) {
+          setGmailDialogError(
+            patchData.error?.message ??
+              "Could not save your latest edits before sending."
+          );
+          return;
+        }
+        setSavedSnapshot({
+          toEmail: patchData.draft.toEmail ?? "",
+          subject: patchData.draft.subject,
+          body: patchData.draft.body,
+        });
+      }
+
+      const res = await fetch(`/api/drafts/${initialDraft.id}/gmail-send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: trimmedTo,
+          confirm: true,
+          idempotencyKey: idempotencyKeyRef.current,
+        }),
+      });
+      const data = (await res.json()) as {
+        duplicate?: boolean;
+        sentAt?: string | null;
+        threadId?: string;
+        error?: { code?: string; message?: string };
+      };
+
+      if (!res.ok) {
+        if (
+          res.status === 412 &&
+          data.error?.code === "reconnect_required"
+        ) {
+          setGmailStatus((prev) => ({
+            ...prev,
+            connected: false,
+            revoked: true,
+          }));
+        }
+        setGmailDialogError(
+          data.error?.message ?? "Could not send from Gmail right now."
+        );
+        return;
+      }
+
+      setStatus("sent");
+      setSentAt(data.sentAt ?? new Date().toISOString());
+      if (!data.duplicate) {
+        setGmailStatus((prev) => ({
+          ...prev,
+          sentTodayCount: prev.sentTodayCount + 1,
+        }));
+      }
+      setGmailDialogOpen(false);
+      setSentNoticeBoardLink(true);
+      setNotice(
+        data.duplicate
+          ? "This email was already sent and is on your Board."
+          : `Sent from ${gmailStatus.googleEmail ?? "Gmail"} to ${trimmedTo}.`
+      );
+    } catch {
+      setGmailDialogError("Could not reach Gmail right now. Please try again.");
+    } finally {
+      setSendingGmail(false);
+    }
+  }
 
   async function handleSendTest() {
     if (sendDisabled) return;
@@ -669,10 +967,21 @@ export function DraftEditor({
           <div
             role="status"
             aria-live="polite"
-            className="clay-chip-sage flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
+            className="clay-chip-sage flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
           >
-            <CheckCircle size={15} weight="bold" aria-hidden="true" />
-            <span>{notice}</span>
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle size={15} weight="bold" aria-hidden="true" />
+              <span>{notice}</span>
+            </span>
+            {sentNoticeBoardLink ? (
+              <Link
+                href="/track"
+                className="clay-btn-secondary clay-focus inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold"
+              >
+                <span>View on Board</span>
+                <ArrowRight size={12} weight="bold" aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
         ) : null}
 
@@ -706,6 +1015,14 @@ export function DraftEditor({
             placeholder="Pick a pattern guess above or paste recipient email..."
             className="clay-inset clay-focus w-full px-4 py-2.5 font-mono text-sm text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)]"
           />
+          {dncMatch ? (
+            <p className="clay-chip-peach inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold">
+              <Prohibit size={13} weight="bold" aria-hidden="true" />
+              <span>
+                Blocked by your do-not-contact rule ({dncMatch.entry}).
+              </span>
+            </p>
+          ) : null}
         </div>
 
         {/* Subject */}
@@ -882,13 +1199,22 @@ export function DraftEditor({
 
             <div className="flex flex-wrap items-center gap-2">
               <button
+                type="submit"
+                disabled={saving || generating || sending || sendingGmail}
+                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FloppyDisk size={14} weight="bold" aria-hidden="true" />
+                <span>{saving ? "Saving..." : "Save"}</span>
+              </button>
+
+              <button
                 type="button"
                 disabled={sendDisabled}
                 aria-describedby="send-test-reason"
                 onClick={() => void handleSendTest()}
                 className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-4 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" />
+                <EnvelopeSimple size={14} weight="bold" aria-hidden="true" />
                 <span>
                   {sending
                     ? "Sending..."
@@ -899,18 +1225,29 @@ export function DraftEditor({
               </button>
 
               <button
-                type="submit"
-                disabled={saving || generating || sending}
+                ref={gmailTriggerRef}
+                type="button"
+                disabled={
+                  alreadySent || saving || generating || sending || sendingGmail
+                }
+                aria-describedby="send-gmail-reason"
+                onClick={handleOpenGmailConfirm}
                 className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <FloppyDisk size={16} weight="bold" aria-hidden="true" />
-                <span>{saving ? "Saving..." : "Save"}</span>
+                <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
+                <span>
+                  {sendingGmail
+                    ? "Sending..."
+                    : alreadySent
+                      ? "Sent"
+                      : "Send from Gmail"}
+                </span>
               </button>
             </div>
           </div>
 
           <div
-            id="send-test-reason"
+            id="send-gmail-reason"
             className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]"
           >
             {alreadySent ? (
@@ -927,17 +1264,31 @@ export function DraftEditor({
                   View on Board
                 </Link>
               </span>
-            ) : !isEmailConfigured ? (
-              <span>Sending is not set up on this server.</span>
-            ) : !hasSessionEmail ? (
-              <span>
-                Add an email to your signed-in account to send a test email.
+            ) : gmailBlockReason ? (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <span>{gmailBlockReason}</span>
+                {!gmailStatus.connected && gmailStatus.googleConfigured ? (
+                  <a
+                    href="/api/integrations/google/connect?feature=gmail"
+                    className="clay-focus font-semibold text-[var(--text-primary)] underline-offset-2 hover:underline"
+                  >
+                    Connect Gmail
+                  </a>
+                ) : null}
               </span>
             ) : (
               <span>
-                Sends only to {sessionEmail} and moves this draft to Sent.
+                Sends from {gmailStatus.googleEmail} · {sendsLeftToday} of{" "}
+                {gmailStatus.dailyCap} sends left today
               </span>
             )}
+            <span id="send-test-reason">
+              {!isEmailConfigured
+                ? "Resend test-send not set up."
+                : !hasSessionEmail
+                  ? "No sign-in email for test send."
+                  : `Test send goes only to ${sessionEmail}.`}
+            </span>
           </div>
         </div>
       </form>
@@ -1255,6 +1606,177 @@ export function DraftEditor({
             </div>
           )}
         </aside>
+      ) : null}
+
+      {gmailDialogOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !sendingGmail) {
+              setGmailDialogOpen(false);
+            }
+          }}
+        >
+          <div
+            ref={gmailDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gmail-confirm-title"
+            className="clay-card max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h2
+                  id="gmail-confirm-title"
+                  className="text-lg font-semibold tracking-tight"
+                >
+                  Confirm Gmail send
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Review recipient, message body, and limits before sending.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={sendingGmail}
+                aria-label="Close send dialog"
+                onClick={() => setGmailDialogOpen(false)}
+                className="clay-btn-secondary clay-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center disabled:opacity-50"
+              >
+                <X size={14} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
+
+            {gmailDialogError ? (
+              <div
+                role="alert"
+                className="clay-chip-peach flex items-center gap-2 rounded-2xl px-4 py-3 text-xs font-medium"
+              >
+                <WarningCircle size={16} weight="bold" aria-hidden="true" />
+                <span>{gmailDialogError}</span>
+              </div>
+            ) : null}
+
+            <div className="clay-inset space-y-2.5 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--text-muted)]">From</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {gmailStatus.googleEmail ?? "Not connected"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--text-muted)]">To</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {trimmedTo || "(missing email)"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--text-muted)]">Subject</span>
+                <span className="font-medium text-[var(--text-primary)]">
+                  {subject.trim() || "(empty)"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--text-muted)]">Fact-check</span>
+                <span
+                  className={`${
+                    factCheck.allBacked ? "clay-chip-sage" : "clay-chip-peach"
+                  } px-2.5 py-0.5 text-[11px] font-semibold`}
+                >
+                  {factCheck.pillLabel}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--text-muted)]">
+                  Sends left today
+                </span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {sendsLeftToday} / {gmailStatus.dailyCap}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[var(--text-muted)]">Open tracking</span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {gmailStatus.openTracking ? "On (approximate)" : "Off"}
+                </span>
+              </div>
+            </div>
+
+            <div className="clay-card-soft max-h-48 overflow-y-auto p-4 text-xs leading-relaxed">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                Message preview
+              </p>
+              <p className="whitespace-pre-wrap text-[var(--text-primary)]">
+                {body}
+              </p>
+            </div>
+
+            {unsupportedSentences.length > 0 ? (
+              <div className="clay-chip-peach space-y-1.5 rounded-2xl p-3.5 text-xs">
+                <p className="font-semibold">
+                  Unsupported sentences must be edited before sending:
+                </p>
+                <ul className="list-disc space-y-1 pl-4">
+                  {unsupportedSentences.map((item, idx) => (
+                    <li key={`${idx}-${item.text.slice(0, 16)}`}>
+                      {item.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {gmailBlockReason ? (
+              <div className="clay-card-soft flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {gmailBlockReason}
+                </span>
+                {!gmailStatus.connected && gmailStatus.googleConfigured ? (
+                  <a
+                    href="/api/integrations/google/connect?feature=gmail"
+                    className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    <PlugsConnected
+                      size={13}
+                      weight="bold"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {gmailStatus.revoked ? "Reconnect Gmail" : "Connect Gmail"}
+                    </span>
+                  </a>
+                ) : !gmailStatus.connected ? (
+                  <Link
+                    href="/settings"
+                    className="clay-btn-secondary clay-focus inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    <span>Open Settings</span>
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-clay)] pt-3">
+              <button
+                type="button"
+                disabled={sendingGmail}
+                onClick={() => setGmailDialogOpen(false)}
+                className="clay-btn-secondary clay-focus cursor-pointer px-4 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={sendingGmail || Boolean(gmailBlockReason)}
+                onClick={() => void handleConfirmGmailSend()}
+                className="clay-btn-primary clay-focus inline-flex cursor-pointer items-center gap-2 px-5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" />
+                <span>{sendingGmail ? "Sending..." : "Send now"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

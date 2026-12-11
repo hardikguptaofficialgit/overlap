@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type {
   CompanySignals,
+  DoNotContactKind,
   DraftEngine,
   DraftSentence,
   DraftStatus,
@@ -20,6 +21,8 @@ import type {
   EducationEntry,
   EmailConfidence,
   ExperienceEntry,
+  IntegrationProvider,
+  IntegrationStatus,
   MatchReason,
   OutreachEventStatus,
   ProfileAnswers,
@@ -261,3 +264,123 @@ export const rateLimits = pgTable("rate_limits", {
     .notNull()
     .defaultNow(),
 });
+
+/** External OAuth integrations (e.g., Google Gmail/Calendar) with encrypted tokens at rest. */
+export const integrations = pgTable(
+  "integrations",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<IntegrationProvider>().notNull(),
+    grantedScopes: jsonb("granted_scopes").$type<string[]>().notNull().default([]),
+    accessTokenEncrypted: text("access_token_encrypted").notNull(),
+    refreshTokenEncrypted: text("refresh_token_encrypted"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    googleEmail: text("google_email"),
+    status: text("status").$type<IntegrationStatus>().notNull().default("connected"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (integration) => [
+    uniqueIndex("integrations_user_provider_uidx").on(
+      integration.userId,
+      integration.provider
+    ),
+    index("integrations_user_id_idx").on(integration.userId),
+  ]
+);
+
+/** Per-user preferences for outbound sending and tracking. */
+export const userSettings = pgTable("user_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  openTracking: boolean("open_tracking").notNull().default(false),
+  lastReplySyncAt: timestamp("last_reply_sync_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** Per-user do-not-contact emails and @domains. */
+export const doNotContact = pgTable(
+  "do_not_contact",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    entry: text("entry").notNull(),
+    kind: text("kind").$type<DoNotContactKind>().notNull(),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (row) => [
+    uniqueIndex("do_not_contact_user_entry_uidx").on(row.userId, row.entry),
+    index("do_not_contact_user_id_idx").on(row.userId),
+  ]
+);
+
+/** Sent Gmail outreach records with idempotency keys, thread IDs, and open tracking tokens. */
+export const sentEmails = pgTable(
+  "sent_emails",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    draftId: text("draft_id")
+      .notNull()
+      .references(() => drafts.id, { onDelete: "cascade" }),
+    gmailMessageId: text("gmail_message_id").notNull(),
+    threadId: text("thread_id").notNull(),
+    toEmail: text("to_email").notNull(),
+    fromEmail: text("from_email").notNull(),
+    subject: text("subject").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    openToken: text("open_token"),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    replyFrom: text("reply_from"),
+  },
+  (row) => [
+    index("sent_emails_user_id_idx").on(row.userId),
+    index("sent_emails_draft_id_idx").on(row.draftId),
+    uniqueIndex("sent_emails_user_idempotency_uidx").on(
+      row.userId,
+      row.idempotencyKey
+    ),
+    uniqueIndex("sent_emails_open_token_uidx").on(row.openToken),
+  ]
+);
+
+/** Recorded open-tracking pixel hits for sent emails (opt-in only). */
+export const emailOpens = pgTable(
+  "email_opens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sentEmailId: text("sent_email_id")
+      .notNull()
+      .references(() => sentEmails.id, { onDelete: "cascade" }),
+    draftId: text("draft_id").notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    userAgent: text("user_agent"),
+  },
+  (row) => [
+    index("email_opens_user_id_idx").on(row.userId),
+    index("email_opens_sent_email_id_idx").on(row.sentEmailId),
+  ]
+);

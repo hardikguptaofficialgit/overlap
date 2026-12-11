@@ -20,6 +20,7 @@ describe("auth gating rules", () => {
       "/terms",
       "/api/auth/providers",
       "/api/auth/callback/google",
+      "/api/t/o/random-32-byte-token",
       "/_next/static/chunks/main.js",
       "/favicon.ico",
       "/icon.png",
@@ -83,6 +84,9 @@ describe("auth gating rules", () => {
       "/api/profile",
       "/api/drafts",
       "/api/track",
+      "/api/settings",
+      "/api/dnc",
+      "/api/t/o/",
       "/api/any-new-endpoint",
     ]) {
       assert.deepEqual(

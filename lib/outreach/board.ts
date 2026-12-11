@@ -4,7 +4,12 @@ import {
   generateFollowUpWithAi,
 } from "@/lib/ai/follow-up";
 import type { OverlapStore, PersonWithCompany } from "@/lib/store";
-import type { Draft, OutreachEvent } from "@/lib/types";
+import type {
+  Draft,
+  EmailOpenRecord,
+  OutreachEvent,
+  SentEmailRecord,
+} from "@/lib/types";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const FOLLOW_UP_DAY_1 = 3;
@@ -48,6 +53,9 @@ export interface BoardCard {
   followUpDraftIds: string[];
   sentAt: string | null;
   repliedAt: string | null;
+  threadId: string | null;
+  replyFrom: string | null;
+  openCount: number;
   updatedAt: string;
   followUp: FollowUpSchedule | null;
   latestNote: string | null;
@@ -190,16 +198,32 @@ export function buildBoardState({
   drafts,
   events,
   peopleMap,
+  sentEmails = [],
+  emailOpens = [],
   now,
 }: {
   drafts: Draft[];
   events: OutreachEvent[];
   peopleMap: Map<string, PersonWithCompany>;
+  sentEmails?: SentEmailRecord[];
+  emailOpens?: EmailOpenRecord[];
   now?: Date | string | number;
 }): BoardState {
   const activeDrafts = filterActiveDrafts(drafts, peopleMap);
   const eventsByDraft = new Map<string, OutreachEvent[]>();
   const childFollowUpsByParent = new Map<string, string[]>();
+  const sentEmailByDraft = new Map<string, SentEmailRecord>();
+  const openCountByDraft = new Map<string, number>();
+
+  for (const se of sentEmails) {
+    sentEmailByDraft.set(se.draftId, se);
+  }
+  for (const open of emailOpens) {
+    openCountByDraft.set(
+      open.draftId,
+      (openCountByDraft.get(open.draftId) ?? 0) + 1
+    );
+  }
 
   for (const draft of activeDrafts) {
     if (draft.followUpOfDraftId) {
@@ -267,6 +291,9 @@ export function buildBoardState({
       }))
       .reverse();
 
+    const sentRecord = sentEmailByDraft.get(draft.id) ?? null;
+    const openCount = openCountByDraft.get(draft.id) ?? 0;
+
     const card: BoardCard = {
       draftId: draft.id,
       column,
@@ -275,14 +302,17 @@ export function buildBoardState({
       personName: personRecord?.person.name ?? draft.personId,
       personRole: personRecord?.person.role ?? "",
       companyName: personRecord?.company.name ?? draft.companyId,
-      toEmail: draft.toEmail ?? personRecord?.person.email ?? null,
+      toEmail: sentRecord?.toEmail ?? draft.toEmail ?? personRecord?.person.email ?? null,
       subject: draft.subject.trim() || "Untitled draft",
       tone: draft.tone ?? null,
       engine: draft.engine ?? null,
       followUpOfDraftId: draft.followUpOfDraftId ?? null,
       followUpDraftIds,
-      sentAt,
-      repliedAt,
+      sentAt: sentRecord?.sentAt ?? sentAt,
+      repliedAt: sentRecord?.repliedAt ?? repliedAt,
+      threadId: sentRecord?.threadId ?? null,
+      replyFrom: sentRecord?.replyFrom ?? null,
+      openCount,
       updatedAt: draft.updatedAt,
       followUp,
       latestNote: notes[0]?.note ?? null,
@@ -327,6 +357,28 @@ export function buildBoardState({
       total: drafted.length + sent.length + replied.length,
     },
   };
+}
+
+/** Loads drafts, outreach events, sent Gmail records, and open events to build the board state. */
+export async function loadUserBoardState(
+  userId: string,
+  store: OverlapStore
+): Promise<BoardState> {
+  const [drafts, events, people, sentEmails, emailOpens] = await Promise.all([
+    store.listDrafts(userId),
+    store.listOutreachEvents(userId),
+    store.listPeople(),
+    store.listSentEmails(userId),
+    store.listEmailOpens(userId),
+  ]);
+  const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
+  return buildBoardState({
+    drafts,
+    events,
+    peopleMap,
+    sentEmails,
+    emailOpens,
+  });
 }
 
 /**

@@ -3,6 +3,7 @@
 import {
   Buildings,
   CaretDown,
+  GearSix,
   Moon,
   SignIn,
   SignOut,
@@ -248,6 +249,16 @@ export function UserMenu({ user }: { user: SessionUser | null }) {
               <SlidersHorizontal size={15} weight="bold" aria-hidden="true" />
               <span>Background &amp; profile</span>
             </button>
+
+            <Link
+              href="/settings"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="clay-focus flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-soft)]"
+            >
+              <GearSix size={15} weight="duotone" aria-hidden="true" />
+              <span>Settings</span>
+            </Link>
 
             <button
               type="button"

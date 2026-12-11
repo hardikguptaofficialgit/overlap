@@ -217,3 +217,17 @@ export const matchesPreviewRateLimiter = createPersistentRateLimiter({
   windowMs: 60_000,
   maxRequests: 60,
 });
+
+/** Shared rate limiter for POST /api/drafts/[id]/gmail-send (5 requests per 60s per user). */
+export const gmailSendRateLimiter = createPersistentRateLimiter({
+  namespace: "gmail-send",
+  windowMs: 60_000,
+  maxRequests: 5,
+});
+
+/** Shared rate limiter for POST /api/track/sync (1 request per 30s per user). */
+export const replySyncRateLimiter = createPersistentRateLimiter({
+  namespace: "reply-sync",
+  windowMs: 30_000,
+  maxRequests: 1,
+});
