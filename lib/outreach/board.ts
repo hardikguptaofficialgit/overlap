@@ -85,6 +85,7 @@ export interface BoardCard {
   followUpDraftIds: string[];
   sentAt: string | null;
   repliedAt: string | null;
+  meetingBookedAt: string | null;
   threadId: string | null;
   replyFrom: string | null;
   openCount: number;
@@ -313,6 +314,9 @@ export function buildBoardState({
     const followUpEvents = draftEvents.filter(
       (e) => e.status === "followup_drafted"
     );
+    const meetingEvents = draftEvents.filter(
+      (e) => e.status === "meeting_booked"
+    );
 
     const sentRecord = sentEmailByDraft.get(draft.id) ?? null;
 
@@ -333,6 +337,16 @@ export function buildBoardState({
             (repliedEvents.length > 0
               ? repliedEvents[repliedEvents.length - 1]!.occurredAt
               : null));
+
+    const latestMeetingEvent =
+      column === "replied" && meetingEvents.length > 0
+        ? meetingEvents[meetingEvents.length - 1]!
+        : null;
+    const meetingBookedAt =
+      latestMeetingEvent &&
+      (!repliedAt || latestMeetingEvent.occurredAt >= repliedAt)
+        ? latestMeetingEvent.occurredAt
+        : null;
 
     const followUpDraftIds = childFollowUpsByParent.get(draft.id) ?? [];
     const followUpCount = Math.max(
@@ -377,6 +391,7 @@ export function buildBoardState({
       followUpDraftIds,
       sentAt,
       repliedAt,
+      meetingBookedAt,
       threadId: column === "drafted" ? null : (sentRecord?.threadId ?? null),
       replyFrom: column === "replied" ? (sentRecord?.replyFrom ?? null) : null,
       openCount,
@@ -662,6 +677,60 @@ export async function addDraftNote({
   };
   await store.saveOutreachEvent(userId, event);
   return event;
+}
+
+/**
+ * Records a `meeting_booked` OutreachEvent on a replied draft without altering
+ * its column or DB schema (idempotent after the latest reply).
+ */
+export async function markDraftMeetingBooked({
+  store,
+  userId,
+  draftId,
+  note = "",
+  now,
+}: {
+  store: OverlapStore;
+  userId: string;
+  draftId: string;
+  note?: string;
+  now?: Date | string | number;
+}): Promise<{ draft: Draft; event: OutreachEvent } | null> {
+  const existing = await store.getDraft(userId, draftId);
+  if (!existing) return null;
+
+  const events = await store.listOutreachEvents(userId);
+  const existingMeeting = events
+    .filter((e) => e.draftId === existing.id && e.status === "meeting_booked")
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+    .pop();
+
+  if (
+    existingMeeting &&
+    (!existing.repliedAt || existingMeeting.occurredAt >= existing.repliedAt)
+  ) {
+    return { draft: existing, event: existingMeeting };
+  }
+
+  const iso = toIso(now);
+  const event: OutreachEvent = {
+    id: randomUUID(),
+    userId,
+    draftId: existing.id,
+    personId: existing.personId,
+    companyId: existing.companyId,
+    status: "meeting_booked",
+    note: note.trim() || "Meeting booked",
+    occurredAt: iso,
+  };
+  await store.saveOutreachEvent(userId, event);
+
+  const updated: Draft = {
+    ...existing,
+    updatedAt: iso,
+  };
+  await store.saveDraft(userId, updated);
+  return { draft: updated, event };
 }
 
 /**

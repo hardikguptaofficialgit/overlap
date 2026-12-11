@@ -13,6 +13,7 @@ import {
   SignOut,
   SlidersHorizontal,
   Sun,
+  SunHorizon,
   User,
   X,
 } from "@phosphor-icons/react";
@@ -192,6 +193,14 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
     const isDark = resolvedTheme === "dark";
 
     const actionItems: PaletteItem[] = [
+      {
+        id: "action-today",
+        group: "Actions",
+        label: "Go to Today",
+        subtitle: "Action queue, approvals, and outreach funnel",
+        keywords: "today action funnel analytics follow-ups approvals",
+        action: { kind: "navigate", href: "/today" },
+      },
       {
         id: "action-matches",
         group: "Actions",
@@ -466,6 +475,8 @@ export function CommandPalette({ isAuthenticated }: CommandPaletteProps) {
       return <EnvelopeSimple size={15} weight="bold" aria-hidden="true" />;
     }
     switch (item.id) {
+      case "action-today":
+        return <SunHorizon size={15} weight="duotone" aria-hidden="true" />;
       case "action-matches":
         return <Intersect size={15} weight="bold" aria-hidden="true" />;
       case "action-companies":

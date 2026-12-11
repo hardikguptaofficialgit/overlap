@@ -4,6 +4,7 @@ import { getRequestOrigin } from "@/lib/integrations/google";
 import {
   addDraftNote,
   loadUserBoardState,
+  markDraftMeetingBooked,
   markDraftReplied,
   markDraftSent,
   moveDraftBackToDrafted,
@@ -73,6 +74,17 @@ export async function PATCH(
       break;
     case "back_to_drafted":
       result = await moveDraftBackToDrafted({
+        store,
+        userId: user.id,
+        draftId,
+        note: parsed.data.note,
+      });
+      if (!result) {
+        return apiError(404, "NOT_FOUND", "Draft not found.");
+      }
+      break;
+    case "meeting_booked":
+      result = await markDraftMeetingBooked({
         store,
         userId: user.id,
         draftId,

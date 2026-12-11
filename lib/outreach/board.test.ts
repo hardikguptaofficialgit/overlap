@@ -12,6 +12,7 @@ import {
   computeFollowUpStatus,
   createFollowUpDraft,
   loadUserBoardState,
+  markDraftMeetingBooked,
   markDraftReplied,
   markDraftSent,
   moveDraftBackToDrafted,
@@ -474,5 +475,50 @@ describe("lib/outreach/board", () => {
     const directCard = board.columns.sent.find((c) => c.draftId === directDraftId);
     assert.equal(directCard?.followUp?.step, 7);
     assert.equal(directCard?.nextFollowUpTask?.kind, "followup_day7");
+  });
+
+  it("records meeting_booked outreach event idempotently on replied card", async () => {
+    const store = createFileStore(tmpDir);
+    const userId = "board-meeting-user";
+    const draftId = "d-meeting";
+
+    await store.saveDraft(userId, {
+      id: draftId,
+      userId,
+      personId: "harshil-mathur",
+      companyId: "razorpay",
+      subject: "Coffee chat?",
+      body: "Hi Harshil",
+      status: "draft",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    });
+
+    await markDraftReplied({
+      store,
+      userId,
+      draftId,
+      now: "2026-12-02T10:00:00.000Z",
+    });
+
+    const first = await markDraftMeetingBooked({
+      store,
+      userId,
+      draftId,
+      now: "2026-12-03T10:00:00.000Z",
+    });
+    assert.equal(first?.event.status, "meeting_booked");
+
+    const second = await markDraftMeetingBooked({
+      store,
+      userId,
+      draftId,
+      now: "2026-12-04T10:00:00.000Z",
+    });
+    assert.equal(second?.event.id, first?.event.id);
+
+    const board = await loadUserBoardState(userId, store);
+    const card = board.columns.replied.find((c) => c.draftId === draftId);
+    assert.equal(card?.meetingBookedAt, "2026-12-03T10:00:00.000Z");
   });
 });

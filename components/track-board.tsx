@@ -254,7 +254,12 @@ export function TrackBoard({
 
   async function runCardAction(
     draftId: string,
-    action: "mark_sent" | "mark_replied" | "back_to_drafted" | "add_note",
+    action:
+      | "mark_sent"
+      | "mark_replied"
+      | "back_to_drafted"
+      | "meeting_booked"
+      | "add_note",
     overrideNote?: string
   ) {
     if (busyDraftId) return;
@@ -293,7 +298,9 @@ export function TrackBoard({
             ? "Marked as replied."
             : action === "back_to_drafted"
               ? "Moved back to Drafted."
-              : "Note saved.";
+              : action === "meeting_booked"
+                ? "Marked as meeting booked."
+                : "Note saved.";
       setNotice({ text: message });
     } catch {
       setError("Could not update outreach card.");
@@ -642,6 +649,7 @@ export function TrackBoard({
                     return (
                       <li
                         key={card.draftId}
+                        id={`card-${card.draftId}`}
                         draggable={!isBusy}
                         onDragStart={() =>
                           setDraggedCard({
@@ -754,6 +762,17 @@ export function TrackBoard({
                               <span>
                                 Replied {formatShortDate(card.repliedAt)}
                               </span>
+                            </span>
+                          ) : null}
+
+                          {column.id === "replied" && card.meetingBookedAt ? (
+                            <span className="clay-chip-lilac inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold">
+                              <CalendarCheck
+                                size={11}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>Meeting booked</span>
                             </span>
                           ) : null}
 
@@ -1096,25 +1115,48 @@ export function TrackBoard({
                           ) : null}
 
                           {column.id === "replied" ? (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              aria-label={`Move ${card.personName} back to drafted`}
-                              onClick={() =>
-                                void runCardAction(
-                                  card.draftId,
-                                  "back_to_drafted"
-                                )
-                              }
-                              className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
-                            >
-                              <ArrowUUpLeft
-                                size={13}
-                                weight="bold"
-                                aria-hidden="true"
-                              />
-                              <span>Back to drafted</span>
-                            </button>
+                            <>
+                              {!card.meetingBookedAt ? (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  aria-label={`Mark meeting booked for ${card.personName}`}
+                                  onClick={() =>
+                                    void runCardAction(
+                                      card.draftId,
+                                      "meeting_booked"
+                                    )
+                                  }
+                                  className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
+                                >
+                                  <CalendarCheck
+                                    size={13}
+                                    weight="bold"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Meeting booked</span>
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                aria-label={`Move ${card.personName} back to drafted`}
+                                onClick={() =>
+                                  void runCardAction(
+                                    card.draftId,
+                                    "back_to_drafted"
+                                  )
+                                }
+                                className="clay-btn-secondary clay-focus inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:py-1.5"
+                              >
+                                <ArrowUUpLeft
+                                  size={13}
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                                <span>Back to drafted</span>
+                              </button>
+                            </>
                           ) : null}
                         </div>
                       </li>

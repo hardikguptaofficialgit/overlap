@@ -514,6 +514,10 @@ export const trackCardPatchSchema = z.discriminatedUnion("action", [
     note: trackNoteSchema,
   }),
   z.object({
+    action: z.literal("meeting_booked"),
+    note: trackNoteSchema,
+  }),
+  z.object({
     action: z.literal("add_note"),
     note: z
       .string()

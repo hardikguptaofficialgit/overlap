@@ -54,6 +54,7 @@ describe("auth gating rules", () => {
 
   it("enforces default-deny on app pages and APIs when signed out", () => {
     for (const page of [
+      "/today",
       "/start",
       "/matches",
       "/companies",

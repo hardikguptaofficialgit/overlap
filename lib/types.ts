@@ -201,7 +201,8 @@ export type OutreachEventStatus =
   | "replied"
   | "bounced"
   | "note"
-  | "followup_drafted";
+  | "followup_drafted"
+  | "meeting_booked";
 
 export interface OutreachEvent {
   id: string;
