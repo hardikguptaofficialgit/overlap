@@ -5,14 +5,13 @@ import {
   Check,
   CheckCircle,
   Copy,
-  Cpu,
   EnvelopeOpen,
   Eye,
-  Feather,
   FloppyDisk,
   GitDiff,
   MinusCircle,
   PaperPlaneTilt,
+  PencilSimple,
   Sparkle,
   Warning,
   WarningCircle,
@@ -21,6 +20,9 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
+import { EngineBadge } from "@/components/ui/engine-badge";
+import type { AiEngine } from "@/lib/ai/provider";
+import type { RewriteMode, RewriteSentenceResult } from "@/lib/ai/rewrite";
 import { diffWords } from "@/lib/draft/diff";
 import { factCheckDraft } from "@/lib/draft/factcheck";
 import type { AllowedFact } from "@/lib/draft/facts";
@@ -60,6 +62,38 @@ const TONE_OPTIONS: Array<{ id: DraftTone; label: string; hint: string }> = [
   { id: "warm", label: "Warm", hint: "5-6 sentences, curiosity" },
   { id: "bold", label: "Bold", hint: "Confident, one clear claim" },
 ];
+
+const REWRITE_MODES: Array<{ id: RewriteMode; label: string }> = [
+  { id: "shorter", label: "Shorter" },
+  { id: "warmer", label: "Warmer" },
+  { id: "more specific", label: "More specific" },
+];
+
+function replaceSentenceInBody(
+  body: string,
+  original: string,
+  replacement: string
+): string {
+  const exactIndex = body.indexOf(original);
+  if (exactIndex !== -1) {
+    return (
+      body.slice(0, exactIndex) +
+      replacement +
+      body.slice(exactIndex + original.length)
+    );
+  }
+  const tokens = original
+    .trim()
+    .split(/\s+/)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (tokens.length > 0) {
+    const flexibleRe = new RegExp(tokens.join("\\s+"));
+    if (flexibleRe.test(body)) {
+      return body.replace(flexibleRe, replacement);
+    }
+  }
+  return body;
+}
 
 /**
  * Claymorphic cold-email editor with tone switching, deterministic/LLM
@@ -114,6 +148,18 @@ export function DraftEditor({
   const [activeDrawer, setActiveDrawer] = useState<DrawerMode>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [suggestingSubjects, setSuggestingSubjects] = useState(false);
+  const [subjectSuggestions, setSubjectSuggestions] = useState<string[]>([]);
+  const [subjectsEngine, setSubjectsEngine] = useState<AiEngine | null>(null);
+  const [selectedSentenceIdx, setSelectedSentenceIdx] = useState<number | null>(
+    null
+  );
+  const [rewritingMode, setRewritingMode] = useState<RewriteMode | null>(null);
+  const [rewritePreview, setRewritePreview] = useState<{
+    index: number;
+    original: string;
+    result: RewriteSentenceResult;
+  } | null>(null);
   const didAutoGenerateRef = useRef(false);
 
   const factCheck = useMemo(
@@ -214,6 +260,8 @@ export function DraftEditor({
       setGeneratedSubject(data.subject);
       setGeneratedBody(data.body);
       setGeneratedSentences(data.sentences);
+      setSelectedSentenceIdx(null);
+      setRewritePreview(null);
       setSavedSnapshot({
         toEmail: toEmail.trim(),
         subject: data.subject,
@@ -407,6 +455,91 @@ export function DraftEditor({
     }
   }
 
+  async function handleSuggestSubjects() {
+    if (suggestingSubjects || generating) return;
+    setSuggestingSubjects(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/drafts/${initialDraft.id}/subjects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject, body }),
+      });
+      const data = (await res.json()) as {
+        subjects?: string[];
+        engine?: AiEngine;
+        error?: { message?: string };
+      };
+      if (!res.ok || !Array.isArray(data.subjects)) {
+        setError(
+          data.error?.message ?? "Could not suggest subject lines right now."
+        );
+        return;
+      }
+      setSubjectSuggestions(data.subjects);
+      setSubjectsEngine(data.engine ?? "rules");
+    } catch {
+      setError("Could not suggest subject lines right now.");
+    } finally {
+      setSuggestingSubjects(false);
+    }
+  }
+
+  async function handleRewriteSentence(
+    index: number,
+    sentenceText: string,
+    mode: RewriteMode
+  ) {
+    if (rewritingMode) return;
+    setRewritingMode(mode);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/drafts/${initialDraft.id}/rewrite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sentence: sentenceText, mode }),
+      });
+      const data = (await res.json()) as Partial<RewriteSentenceResult> & {
+        error?: { message?: string };
+      };
+      if (!res.ok || !data.rewritten || !data.factCheck) {
+        setError(
+          data.error?.message ?? "Could not rewrite that sentence right now."
+        );
+        return;
+      }
+      setRewritePreview({
+        index,
+        original: sentenceText,
+        result: data as RewriteSentenceResult,
+      });
+    } catch {
+      setError("Could not rewrite that sentence right now.");
+    } finally {
+      setRewritingMode(null);
+    }
+  }
+
+  function handleApplyRewrite() {
+    if (!rewritePreview) return;
+    const nextBody = replaceSentenceInBody(
+      body,
+      rewritePreview.original,
+      rewritePreview.result.rewritten
+    );
+    setBody(nextBody);
+    setGeneratedSentences((prev) =>
+      prev?.filter(
+        (s) => s.text.trim() !== rewritePreview.original.trim()
+      )
+    );
+    setRewritePreview(null);
+    setSelectedSentenceIdx(null);
+    setNotice("Sentence updated and re-checked.");
+  }
+
   const previewVisible = showPreview || factCheck.unsupportedCount > 0;
 
   return (
@@ -465,25 +598,7 @@ export function DraftEditor({
               <span>{generating ? "Generating..." : "Regenerate"}</span>
             </button>
 
-            <span
-              className="clay-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]"
-              title="Draft generation engine"
-            >
-              {engine === "gemini" ? (
-                <Sparkle size={13} weight="bold" aria-hidden="true" />
-              ) : engine === "meta" ? (
-                <Feather size={13} weight="bold" aria-hidden="true" />
-              ) : (
-                <Cpu size={13} weight="bold" aria-hidden="true" />
-              )}
-              <span>
-                {engine === "gemini"
-                  ? "Gemini"
-                  : engine === "meta"
-                    ? "Meta Muse"
-                    : "Template"}
-              </span>
-            </span>
+            <EngineBadge engine={engine} title="Draft generation engine" />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -595,12 +710,25 @@ export function DraftEditor({
 
         {/* Subject */}
         <div className="space-y-2">
-          <label
-            htmlFor="draft-subject"
-            className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
-          >
-            Subject
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="draft-subject"
+              className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]"
+            >
+              Subject
+            </label>
+            <button
+              type="button"
+              disabled={suggestingSubjects || generating}
+              onClick={() => void handleSuggestSubjects()}
+              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Sparkle size={12} weight="bold" aria-hidden="true" />
+              <span>
+                {suggestingSubjects ? "Suggesting..." : "Suggest subjects"}
+              </span>
+            </button>
+          </div>
           <input
             id="draft-subject"
             type="text"
@@ -609,6 +737,42 @@ export function DraftEditor({
             placeholder="Short, specific subject line..."
             className="clay-inset clay-focus w-full px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
+          {subjectSuggestions.length > 0 ? (
+            <div className="clay-card-soft space-y-2 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  Click a grounded subject to apply (60 chars max)
+                </span>
+                {subjectsEngine ? (
+                  <EngineBadge
+                    engine={subjectsEngine}
+                    compact
+                    title="Subject suggestion engine"
+                  />
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {subjectSuggestions.map((option) => {
+                  const isActive = subject === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => {
+                        setSubject(option);
+                        setNotice("Subject updated.");
+                      }}
+                      className={`${
+                        isActive ? "clay-chip-lilac" : "clay-pill"
+                      } clay-focus cursor-pointer px-3 py-1.5 text-left text-xs font-medium text-[var(--text-primary)]`}
+                    >
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Body */}
@@ -809,81 +973,201 @@ export function DraftEditor({
             </p>
           ) : (
             <ul className="space-y-3">
-              {factCheck.sentences.map((item, idx) => (
-                <li
-                  key={`${idx}-${item.text.slice(0, 18)}`}
-                  className="clay-card-soft space-y-2 p-3.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`${
-                        item.status === "supported"
-                          ? "clay-chip-sage"
-                          : item.status === "unsupported"
-                            ? "clay-chip-peach"
-                            : "clay-pill text-[var(--text-secondary)]"
-                      } inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold`}
-                    >
-                      {item.status === "supported" ? (
-                        <CheckCircle
-                          size={12}
-                          weight="bold"
-                          aria-hidden="true"
-                        />
-                      ) : item.status === "unsupported" ? (
-                        <Warning size={12} weight="bold" aria-hidden="true" />
-                      ) : (
-                        <MinusCircle
-                          size={12}
-                          weight="bold"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>
-                        {item.status === "supported"
-                          ? "Supported"
-                          : item.status === "unsupported"
-                            ? "Unsupported"
-                            : "Neutral"}
-                      </span>
-                    </span>
-                  </div>
+              {factCheck.sentences.map((item, idx) => {
+                const isSelected = selectedSentenceIdx === idx;
+                const activePreview =
+                  rewritePreview && rewritePreview.index === idx
+                    ? rewritePreview.result
+                    : null;
 
-                  <p
-                    className={`leading-relaxed text-[var(--text-primary)] ${
-                      item.status === "unsupported"
-                        ? "underline decoration-2 underline-offset-4"
-                        : ""
+                return (
+                  <li
+                    key={`${idx}-${item.text.slice(0, 18)}`}
+                    className={`clay-card-soft space-y-2 p-3.5 text-xs ${
+                      isSelected ? "ring-2 ring-[var(--text-primary)]" : ""
                     }`}
                   >
-                    {item.text}
-                  </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`${
+                          item.status === "supported"
+                            ? "clay-chip-sage"
+                            : item.status === "unsupported"
+                              ? "clay-chip-peach"
+                              : "clay-pill text-[var(--text-secondary)]"
+                        } inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold`}
+                      >
+                        {item.status === "supported" ? (
+                          <CheckCircle
+                            size={12}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        ) : item.status === "unsupported" ? (
+                          <Warning size={12} weight="bold" aria-hidden="true" />
+                        ) : (
+                          <MinusCircle
+                            size={12}
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>
+                          {item.status === "supported"
+                            ? "Supported"
+                            : item.status === "unsupported"
+                              ? "Unsupported"
+                              : "Neutral"}
+                        </span>
+                      </span>
 
-                  {item.status === "unsupported" ? (
-                    <p className="font-medium text-[var(--pastel-peach-ink)]">
-                      {item.reason}
-                    </p>
-                  ) : item.facts.length > 0 ? (
-                    <ul className="space-y-1 border-t border-[var(--border-clay)] pt-2">
-                      {item.facts.map((fact) => (
-                        <li
-                          key={fact.id}
-                          className="text-[11px] text-[var(--text-secondary)]"
-                        >
-                          <span className="font-semibold text-[var(--text-primary)]">
-                            {fact.source}:
-                          </span>{" "}
-                          {fact.text}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      {item.reason}
-                    </p>
-                  )}
-                </li>
-              ))}
+                      <button
+                        type="button"
+                        aria-expanded={isSelected}
+                        onClick={() => {
+                          setSelectedSentenceIdx((prev) =>
+                            prev === idx ? null : idx
+                          );
+                          setRewritePreview(null);
+                        }}
+                        className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold"
+                      >
+                        <PencilSimple
+                          size={11}
+                          weight="bold"
+                          aria-hidden="true"
+                        />
+                        <span>{isSelected ? "Close" : "Rewrite"}</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSentenceIdx((prev) =>
+                          prev === idx ? null : idx
+                        );
+                        setRewritePreview(null);
+                      }}
+                      className={`clay-focus block w-full rounded-md text-left leading-relaxed text-[var(--text-primary)] ${
+                        item.status === "unsupported"
+                          ? "underline decoration-2 underline-offset-4"
+                          : ""
+                      }`}
+                    >
+                      {item.text}
+                    </button>
+
+                    {isSelected ? (
+                      <div className="space-y-2 border-t border-[var(--border-clay)] pt-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {REWRITE_MODES.map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              disabled={Boolean(rewritingMode)}
+                              onClick={() =>
+                                void handleRewriteSentence(idx, item.text, m.id)
+                              }
+                              className={`${
+                                activePreview?.mode === m.id
+                                  ? "clay-chip-lilac"
+                                  : "clay-btn-secondary"
+                              } clay-focus cursor-pointer px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+                            >
+                              {rewritingMode === m.id
+                                ? "Rewriting..."
+                                : m.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {activePreview ? (
+                          <div className="clay-inset space-y-2 p-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                                Preview ({activePreview.mode})
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <EngineBadge
+                                  engine={activePreview.engine}
+                                  compact
+                                  title="Rewrite engine"
+                                />
+                                <span
+                                  className={`${
+                                    activePreview.factCheck.allBacked
+                                      ? "clay-chip-sage"
+                                      : "clay-chip-peach"
+                                  } px-2 py-0.5 text-[10px] font-semibold`}
+                                >
+                                  {activePreview.factCheck.pillLabel}
+                                </span>
+                              </div>
+                            </div>
+
+                            <p className="leading-relaxed text-[var(--text-primary)]">
+                              {activePreview.rewritten}
+                            </p>
+
+                            {activePreview.note ? (
+                              <p className="text-[11px] text-[var(--text-muted)]">
+                                {activePreview.note}
+                              </p>
+                            ) : null}
+
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={handleApplyRewrite}
+                                className="clay-chip-sage clay-focus inline-flex cursor-pointer items-center gap-1 px-3 py-1 text-[11px] font-semibold"
+                              >
+                                <Check
+                                  size={11}
+                                  weight="bold"
+                                  aria-hidden="true"
+                                />
+                                <span>Apply</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRewritePreview(null)}
+                                className="clay-btn-secondary clay-focus cursor-pointer px-2.5 py-1 text-[11px] font-medium"
+                              >
+                                Discard
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {item.status === "unsupported" ? (
+                      <p className="font-medium text-[var(--pastel-peach-ink)]">
+                        {item.reason}
+                      </p>
+                    ) : item.facts.length > 0 ? (
+                      <ul className="space-y-1 border-t border-[var(--border-clay)] pt-2">
+                        {item.facts.map((fact) => (
+                          <li
+                            key={fact.id}
+                            className="text-[11px] text-[var(--text-secondary)]"
+                          >
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {fact.source}:
+                            </span>{" "}
+                            {fact.text}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {item.reason}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </aside>

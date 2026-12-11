@@ -20,6 +20,7 @@ import { DraftEmailButton } from "@/components/ui/draft-email-button";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { OverlapChip } from "@/components/ui/overlap-chip";
 import { UnverifiedNotice } from "@/components/ui/unverified-notice";
+import { WhyFounderBox } from "@/components/why-founder-box";
 import { requireUser } from "@/lib/auth/session";
 import { matchPerson } from "@/lib/match";
 import { getStore } from "@/lib/store";
@@ -171,29 +172,34 @@ async function PersonProfileContent({
               <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
             </Link>
           </div>
-        ) : matchResult && matchResult.reasons.length > 0 ? (
-          <ul className="space-y-2.5">
-            {matchResult.reasons.map((reason, idx) => (
-              <li
-                key={`${reason.kind}-${reason.personFact}-${idx}`}
-                className="clay-card-soft flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center"
-              >
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <OverlapChip reason={reason} />
-                  <span className="font-mono text-xs text-[var(--text-muted)]">
-                    +{reason.weight} pts
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  {reason.source}
-                </p>
-              </li>
-            ))}
-          </ul>
         ) : (
-          <p className="clay-inset px-4 py-3 text-sm text-[var(--text-muted)]">
-            No direct overlap found with your current background.
-          </p>
+          <div className="space-y-3">
+            <WhyFounderBox personId={person.id} eager />
+            {matchResult && matchResult.reasons.length > 0 ? (
+              <ul className="space-y-2.5">
+                {matchResult.reasons.map((reason, idx) => (
+                  <li
+                    key={`${reason.kind}-${reason.personFact}-${idx}`}
+                    className="clay-card-soft flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <OverlapChip reason={reason} />
+                      <span className="font-mono text-xs text-[var(--text-muted)]">
+                        +{reason.weight} pts
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {reason.source}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="clay-inset px-4 py-3 text-sm text-[var(--text-muted)]">
+                No direct overlap found with your current background.
+              </p>
+            )}
+          </div>
         )}
       </section>
 

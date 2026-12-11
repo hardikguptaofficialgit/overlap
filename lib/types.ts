@@ -163,7 +163,7 @@ export type DraftStatus = "draft" | "approved" | "sent" | "replied";
 
 export type DraftTone = "short" | "warm" | "bold";
 
-export type DraftEngine = "template" | "gemini" | "meta";
+export type DraftEngine = "template" | "gemini" | "meta" | "rules";
 
 export interface DraftSentence {
   text: string;

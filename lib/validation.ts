@@ -346,6 +346,44 @@ export const draftSendSchema = z
   })
   .strict();
 
+export const draftSubjectsSchema = z
+  .object({
+    subject: z.string().trim().max(300).optional(),
+    body: z.string().max(10_000).optional(),
+  })
+  .optional()
+  .default({});
+
+export const draftRewriteModeSchema = z.enum([
+  "shorter",
+  "warmer",
+  "more specific",
+]);
+
+export const draftRewriteSchema = z.object({
+  sentence: z
+    .string()
+    .trim()
+    .min(1, "Select a sentence to rewrite.")
+    .max(1000, "Sentence must be 1000 characters or fewer."),
+  mode: draftRewriteModeSchema,
+});
+
+export const followUpCreateSchema = z
+  .object({
+    day: z.union([z.literal(3), z.literal(7)]).optional(),
+  })
+  .optional()
+  .default({});
+
+export const replySuggestSchema = z.object({
+  replyText: z
+    .string()
+    .trim()
+    .min(1, "Paste their reply first.")
+    .max(4000, "Reply text must be 4000 characters or fewer."),
+});
+
 export const emailConfidenceQuerySchema = z.object({
   recheck: z
     .enum(["true", "false", "1", "0"])

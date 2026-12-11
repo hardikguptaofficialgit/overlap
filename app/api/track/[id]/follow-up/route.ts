@@ -1,12 +1,13 @@
+import { checkAiRateLimit } from "@/lib/ai/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
 import { buildBoardState, createFollowUpDraft } from "@/lib/outreach/board";
 import { draftRegenerateRateLimiter } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
-import { routeIdSchema } from "@/lib/validation";
+import { followUpCreateSchema, routeIdSchema } from "@/lib/validation";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { user, errorResponse } = await requireApiUser();
@@ -22,10 +23,38 @@ export async function POST(
     );
   }
 
+  const aiRateLimited = await checkAiRateLimit(
+    user.id,
+    "follow-up draft requests"
+  );
+  if (aiRateLimited) return aiRateLimited;
+
   const { id } = await params;
   const validId = routeIdSchema.safeParse(id);
   if (!validId.success) {
     return apiError(400, "INVALID_ID", "Invalid draft id.");
+  }
+
+  let rawBody: unknown = {};
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== "0") {
+    try {
+      const text = await request.text();
+      if (text.trim()) {
+        rawBody = JSON.parse(text);
+      }
+    } catch {
+      return apiError(400, "INVALID_JSON", "Invalid JSON body.");
+    }
+  }
+
+  const parsed = followUpCreateSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return apiError(
+      400,
+      "VALIDATION_ERROR",
+      parsed.error.issues[0]?.message ?? "Invalid follow-up payload."
+    );
   }
 
   const store = getStore();
@@ -33,6 +62,8 @@ export async function POST(
     store,
     userId: user.id,
     draftId: validId.data,
+    day: parsed.data.day,
+    signal: request.signal,
   });
 
   if (!created) {
@@ -52,6 +83,8 @@ export async function POST(
       followUpDraft: created.followUpDraft,
       event: created.event,
       board,
+      day: created.day,
+      engine: created.followUpDraft.engine ?? "rules",
     },
     { status: 201 }
   );

@@ -11,6 +11,7 @@ import { useId, useState } from "react";
 import { DraftEmailButton } from "@/components/ui/draft-email-button";
 import { EmailConfidenceBadge } from "@/components/ui/email-confidence-badge";
 import { OverlapChip } from "@/components/ui/overlap-chip";
+import { WhyFounderBox } from "@/components/why-founder-box";
 import type { Company, MatchReason, Person } from "@/lib/types";
 import type { WhyNowItem } from "@/lib/whynow";
 
@@ -74,6 +75,8 @@ export function MatchCard({
               ))}
             </div>
           ) : null}
+
+          <WhyFounderBox personId={person.id} />
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:pl-4">

@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { generateDraftWithOptionalLlm } from "@/lib/draft/llm";
+import {
+  type FollowUpDay,
+  generateFollowUpWithAi,
+} from "@/lib/ai/follow-up";
 import type { OverlapStore, PersonWithCompany } from "@/lib/store";
 import type { Draft, OutreachEvent } from "@/lib/types";
 
@@ -40,6 +43,7 @@ export interface BoardCard {
   toEmail: string | null;
   subject: string;
   tone: Draft["tone"] | null;
+  engine: Draft["engine"] | null;
   followUpOfDraftId: string | null;
   followUpDraftIds: string[];
   sentAt: string | null;
@@ -274,6 +278,7 @@ export function buildBoardState({
       toEmail: draft.toEmail ?? personRecord?.person.email ?? null,
       subject: draft.subject.trim() || "Untitled draft",
       tone: draft.tone ?? null,
+      engine: draft.engine ?? null,
       followUpOfDraftId: draft.followUpOfDraftId ?? null,
       followUpDraftIds,
       sentAt,
@@ -498,43 +503,55 @@ export async function addDraftNote({
 }
 
 /**
- * Generates and saves a follow-up draft linked to `draftId` and logs a
- * `followup_drafted` OutreachEvent on the parent draft.
+ * Generates and saves a follow-up draft (Day 3 or Day 7) linked to `draftId`
+ * and logs a `followup_drafted` OutreachEvent on the parent draft.
  */
 export async function createFollowUpDraft({
   store,
   userId,
   draftId,
+  day,
   now,
+  signal,
 }: {
   store: OverlapStore;
   userId: string;
   draftId: string;
+  day?: FollowUpDay;
   now?: Date | string | number;
-}): Promise<{ followUpDraft: Draft; event: OutreachEvent } | null> {
+  signal?: AbortSignal;
+}): Promise<{ followUpDraft: Draft; event: OutreachEvent; day: FollowUpDay } | null> {
   const parentDraft = await store.getDraft(userId, draftId);
   if (!parentDraft) return null;
 
   const personRecord = await store.getPerson(parentDraft.personId);
   if (!personRecord) return null;
 
-  const [profile, allFacts] = await Promise.all([
+  const [profile, allFacts, allDrafts, allEvents] = await Promise.all([
     store.getProfile(userId),
     store.listFacts(userId),
+    store.listDrafts(userId),
+    store.listOutreachEvents(userId),
   ]);
 
-  const generated = await generateDraftWithOptionalLlm({
+  const childFollowUps = allDrafts.filter(
+    (d) => d.followUpOfDraftId === parentDraft.id
+  );
+  const followUpEvents = allEvents.filter(
+    (e) => e.draftId === parentDraft.id && e.status === "followup_drafted"
+  );
+  const resolvedDay: FollowUpDay =
+    day ?? (Math.max(childFollowUps.length, followUpEvents.length) >= 1 ? 7 : 3);
+
+  const generated = await generateFollowUpWithAi({
+    day: resolvedDay,
+    originalSubject: parentDraft.subject,
+    originalBody: parentDraft.body,
     profile,
     facts: allFacts,
     person: personRecord.person,
     company: personRecord.company,
-    tone: parentDraft.tone ?? "short",
-    seed: 0,
-    isFollowUp: true,
-    previousDraft: {
-      subject: parentDraft.subject,
-      sentAt: parentDraft.sentAt ?? null,
-    },
+    signal,
   });
 
   const iso = toIso(now);
@@ -567,10 +584,10 @@ export async function createFollowUpDraft({
     personId: parentDraft.personId,
     companyId: parentDraft.companyId,
     status: "followup_drafted",
-    note: `Follow-up draft created (${followUpDraft.subject})`,
+    note: `Day ${resolvedDay} follow-up draft created (${followUpDraft.subject})`,
     occurredAt: iso,
   };
   await store.saveOutreachEvent(userId, event);
 
-  return { followUpDraft, event };
+  return { followUpDraft, event, day: resolvedDay };
 }

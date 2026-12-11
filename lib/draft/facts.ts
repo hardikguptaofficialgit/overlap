@@ -3,7 +3,8 @@ import type { Company, Fact, FactKind, Person, Profile } from "@/lib/types";
 export type AllowedFactSource =
   | "Your CV"
   | "Your answers"
-  | "Company site / public info";
+  | "Company site / public info"
+  | "Founder reply";
 
 export type AllowedFactRole =
   | "user_name"
@@ -22,7 +23,8 @@ export type AllowedFactRole =
   | "company_sector"
   | "company_city"
   | "company_stage"
-  | "company_founded";
+  | "company_founded"
+  | "founder_reply";
 
 export interface AllowedFact {
   id: string;

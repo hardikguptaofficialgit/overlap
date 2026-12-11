@@ -1,3 +1,4 @@
+import { checkAiRateLimit } from "@/lib/ai/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
 import { diffWords } from "@/lib/draft/diff";
@@ -24,6 +25,12 @@ export async function POST(
       { "Retry-After": String(limit.retryAfterSeconds) }
     );
   }
+
+  const aiRateLimited = await checkAiRateLimit(
+    user.id,
+    "AI draft generation requests"
+  );
+  if (aiRateLimited) return aiRateLimited;
 
   const { id } = await params;
   const validId = routeIdSchema.safeParse(id);

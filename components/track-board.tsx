@@ -5,9 +5,11 @@ import {
   ArrowRight,
   ArrowUUpLeft,
   CalendarBlank,
+  Check,
   CheckCircle,
   CheckSquareOffset,
   Clock,
+  Copy,
   EnvelopeSimple,
   Intersect,
   NotePencil,
@@ -17,6 +19,9 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
+import { EngineBadge } from "@/components/ui/engine-badge";
+import type { AiEngine } from "@/lib/ai/provider";
+import type { FactCheckResult } from "@/lib/draft/factcheck";
 import type { BoardCard, BoardColumnId, BoardState } from "@/lib/outreach/board";
 
 interface TrackBoardProps {
@@ -73,6 +78,24 @@ function followUpChipClass(card: BoardCard): string {
 export function TrackBoard({ initialBoard }: TrackBoardProps) {
   const [board, setBoard] = useState<BoardState>(initialBoard);
   const [notesByDraft, setNotesByDraft] = useState<Record<string, string>>({});
+  const [replyTextsByDraft, setReplyTextsByDraft] = useState<
+    Record<string, string>
+  >({});
+  const [replySuggestionsByDraft, setReplySuggestionsByDraft] = useState<
+    Record<
+      string,
+      {
+        subject: string;
+        body: string;
+        engine: AiEngine;
+        factCheck: FactCheckResult;
+      }
+    >
+  >({});
+  const [replyBusyDraftId, setReplyBusyDraftId] = useState<string | null>(null);
+  const [copiedReplyDraftId, setCopiedReplyDraftId] = useState<string | null>(
+    null
+  );
   const [busyDraftId, setBusyDraftId] = useState<string | null>(null);
   const [draggedCard, setDraggedCard] = useState<{
     draftId: string;
@@ -85,6 +108,7 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
     text: string;
     href?: string;
     linkLabel?: string;
+    engine?: AiEngine;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -178,16 +202,22 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
     setError(null);
     setNotice(null);
 
+    const day = card.followUp?.step ?? 3;
+
     try {
       const res = await fetch(
         `/api/track/${encodeURIComponent(card.draftId)}/follow-up`,
         {
           method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ day }),
         }
       );
       const json = (await res.json()) as {
         followUpDraft?: { id: string };
         board?: BoardState;
+        day?: 3 | 7;
+        engine?: AiEngine;
         error?: { message?: string };
       };
       if (!res.ok || !json.board || !json.followUpDraft) {
@@ -197,14 +227,75 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
 
       setBoard(json.board);
       setNotice({
-        text: `Follow-up draft created for ${card.personName} and added to Drafted.`,
+        text: `Day ${json.day ?? day} follow-up draft created for ${card.personName} and added to Drafted.`,
         href: `/emails/${json.followUpDraft.id}`,
         linkLabel: "Open follow-up draft",
+        engine: json.engine ?? "rules",
       });
     } catch {
       setError("Could not create follow-up draft.");
     } finally {
       setBusyDraftId(null);
+    }
+  }
+
+  async function handleSuggestReply(card: BoardCard) {
+    const replyText = (replyTextsByDraft[card.draftId] ?? "").trim();
+    if (!replyText || replyBusyDraftId) return;
+    setReplyBusyDraftId(card.draftId);
+    setError(null);
+
+    try {
+      const res = await fetch(
+        `/api/track/${encodeURIComponent(card.draftId)}/reply-suggest`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ replyText }),
+        }
+      );
+      const json = (await res.json()) as {
+        subject?: string;
+        body?: string;
+        engine?: AiEngine;
+        factCheck?: FactCheckResult;
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.body || !json.factCheck) {
+        setError(
+          json.error?.message ?? "Could not suggest a response right now."
+        );
+        return;
+      }
+
+      setReplySuggestionsByDraft((prev) => ({
+        ...prev,
+        [card.draftId]: {
+          subject: json.subject ?? `Re: ${card.subject}`,
+          body: json.body!,
+          engine: json.engine ?? "rules",
+          factCheck: json.factCheck!,
+        },
+      }));
+    } catch {
+      setError("Could not suggest a response right now.");
+    } finally {
+      setReplyBusyDraftId(null);
+    }
+  }
+
+  async function handleCopySuggestedReply(
+    draftId: string,
+    suggestion: { subject: string; body: string }
+  ) {
+    try {
+      await navigator.clipboard.writeText(
+        `Subject: ${suggestion.subject}\n\n${suggestion.body}`
+      );
+      setCopiedReplyDraftId(draftId);
+      setTimeout(() => setCopiedReplyDraftId(null), 2000);
+    } catch {
+      setError("Clipboard permission denied. Select and copy the text manually.");
     }
   }
 
@@ -245,9 +336,16 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
           aria-live="polite"
           className="clay-chip-sage flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs font-medium"
         >
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex flex-wrap items-center gap-2">
             <CheckCircle size={15} weight="bold" aria-hidden="true" />
             <span>{notice.text}</span>
+            {notice.engine ? (
+              <EngineBadge
+                engine={notice.engine}
+                compact
+                title="Follow-up engine"
+              />
+            ) : null}
           </span>
           {notice.href && notice.linkLabel ? (
             <Link
@@ -345,9 +443,18 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
                               {card.personName}
                             </Link>
                             {card.followUpOfDraftId ? (
-                              <span className="clay-chip-lilac px-2 py-0.5 text-[10px] font-semibold">
-                                Follow-up
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1">
+                                <span className="clay-chip-lilac px-2 py-0.5 text-[10px] font-semibold">
+                                  Follow-up
+                                </span>
+                                {card.engine ? (
+                                  <EngineBadge
+                                    engine={card.engine}
+                                    compact
+                                    title="Follow-up engine"
+                                  />
+                                ) : null}
+                              </div>
                             ) : null}
                           </div>
 
@@ -462,7 +569,125 @@ export function TrackBoard({ initialBoard }: TrackBoardProps) {
                               </button>
                             ) : null}
                           </div>
-                        ) : null}
+                        ) : (
+                          <div className="space-y-2 border-t border-[var(--border-clay)] pt-2">
+                            <label
+                              htmlFor={`reply-paste-${card.draftId}`}
+                              className="block text-[11px] font-semibold text-[var(--text-secondary)]"
+                            >
+                              Paste their reply
+                            </label>
+                            <textarea
+                              id={`reply-paste-${card.draftId}`}
+                              rows={3}
+                              value={replyTextsByDraft[card.draftId] ?? ""}
+                              disabled={replyBusyDraftId === card.draftId}
+                              onChange={(e) =>
+                                setReplyTextsByDraft((prev) => ({
+                                  ...prev,
+                                  [card.draftId]: e.target.value,
+                                }))
+                              }
+                              placeholder="Paste the founder's reply to get a grounded response..."
+                              className="clay-inset clay-focus w-full resize-y px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                            />
+                            <button
+                              type="button"
+                              disabled={
+                                replyBusyDraftId === card.draftId ||
+                                !(replyTextsByDraft[card.draftId] ?? "").trim()
+                              }
+                              onClick={() => void handleSuggestReply(card)}
+                              className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Sparkle
+                                size={12}
+                                weight="bold"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {replyBusyDraftId === card.draftId
+                                  ? "Drafting..."
+                                  : "Suggest response"}
+                              </span>
+                            </button>
+
+                            {replySuggestionsByDraft[card.draftId] ? (
+                              <div className="clay-inset space-y-2 p-3 text-xs">
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                  <span className="font-semibold text-[var(--text-primary)]">
+                                    Suggested response
+                                  </span>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <EngineBadge
+                                      engine={
+                                        replySuggestionsByDraft[card.draftId]!
+                                          .engine
+                                      }
+                                      compact
+                                      title="Reply engine"
+                                    />
+                                    <span
+                                      className={`${
+                                        replySuggestionsByDraft[card.draftId]!
+                                          .factCheck.allBacked
+                                          ? "clay-chip-sage"
+                                          : "clay-chip-peach"
+                                      } px-2 py-0.5 text-[10px] font-semibold`}
+                                    >
+                                      {
+                                        replySuggestionsByDraft[card.draftId]!
+                                          .factCheck.pillLabel
+                                      }
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <p className="font-medium text-[var(--text-secondary)]">
+                                  Subject:{" "}
+                                  {
+                                    replySuggestionsByDraft[card.draftId]!
+                                      .subject
+                                  }
+                                </p>
+
+                                <p className="whitespace-pre-wrap leading-relaxed text-[var(--text-primary)]">
+                                  {replySuggestionsByDraft[card.draftId]!.body}
+                                </p>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleCopySuggestedReply(
+                                      card.draftId,
+                                      replySuggestionsByDraft[card.draftId]!
+                                    )
+                                  }
+                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-semibold"
+                                >
+                                  {copiedReplyDraftId === card.draftId ? (
+                                    <Check
+                                      size={11}
+                                      weight="bold"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Copy
+                                      size={11}
+                                      weight="bold"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span>
+                                    {copiedReplyDraftId === card.draftId
+                                      ? "Copied"
+                                      : "Copy response"}
+                                  </span>
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        )}
 
                         {/* Keyboard-accessible move & follow-up buttons */}
                         <div className="flex flex-wrap items-center gap-2 pt-1">

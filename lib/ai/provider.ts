@@ -9,6 +9,40 @@ export const META_TIMEOUT_MS = 8_000;
 export const DEFAULT_META_MODEL = "muse-ember-1.0";
 
 export type LlmEngine = "gemini" | "meta";
+export type AiEngine = LlmEngine | "rules";
+
+export interface AiCallOptions {
+  signal?: AbortSignal;
+  /** Optional dependency overrides for deterministic unit tests. */
+  fetchFn?: typeof fetch;
+  apiKey?: string | null;
+  metaApiKey?: string | null;
+  timeoutMs?: number;
+  metaTimeoutMs?: number;
+}
+
+const CLICHE_PATTERNS = [
+  /hope this email finds you well/i,
+  /hope you are doing well/i,
+  /touching base/i,
+  /pick your brain/i,
+  /circle back/i,
+  /kindly revert/i,
+];
+
+/** Normalizes whitespace and replaces em/en dashes with plain commas. */
+export function sanitizeAiPlainText(text: string): string {
+  return text
+    .replace(/[—–]/g, ", ")
+    .replace(/\s+,/g, ",")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Checks whether generated copy contains banned outreach cliches. */
+export function hasDraftCliche(text: string): boolean {
+  return CLICHE_PATTERNS.some((re) => re.test(text));
+}
 
 export interface CallLlmJsonInput<T> {
   system: string;
