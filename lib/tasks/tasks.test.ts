@@ -9,7 +9,7 @@ import {
 } from "@/lib/integrations/google";
 import { markDraftReplied, markDraftSent } from "@/lib/outreach/board";
 import { createFileStore } from "@/lib/store";
-import { ensureFollowUpTasksForSentDraft } from "./tasks";
+import { completeTask, ensureFollowUpTasksForSentDraft } from "./tasks";
 
 const TEST_SECRET = "tasks-test-auth-secret-1234567890";
 
@@ -216,6 +216,73 @@ describe("lib/tasks/tasks", () => {
 
       assert.equal(deleteCount, 2);
       assert.equal((await store.listTasks(userId)).length, 0);
+    } finally {
+      if (prevSecret === undefined) {
+        delete process.env.AUTH_SECRET;
+      } else {
+        process.env.AUTH_SECRET = prevSecret;
+      }
+    }
+  });
+
+  it("completeTask deletes linked Google Calendar event and clears calendarEventId", async () => {
+    const prevSecret = process.env.AUTH_SECRET;
+    process.env.AUTH_SECRET = TEST_SECRET;
+    try {
+      const store = createFileStore(tmpDir);
+      const userId = "tasks-user-complete";
+      const nowIso = new Date().toISOString();
+
+      await store.saveIntegration(userId, {
+        id: "int-complete",
+        userId,
+        provider: "google",
+        grantedScopes: ["openid", "email", CALENDAR_EVENTS_SCOPE],
+        accessTokenEncrypted: encryptToken("acc-complete", TEST_SECRET),
+        refreshTokenEncrypted: encryptToken("ref-complete", TEST_SECRET),
+        expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
+        googleEmail: "user@example.com",
+        status: "connected",
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+
+      await store.saveTask(userId, {
+        id: "task-cal-done",
+        userId,
+        draftId: null,
+        personId: "harshil-mathur",
+        title: "Follow up Harshil",
+        notes: "",
+        dueAt: "2026-12-20T04:30:00.000Z",
+        kind: "custom",
+        status: "open",
+        calendarEventId: "evt-to-delete-1",
+        calendarSyncedAt: nowIso,
+        createdAt: nowIso,
+      });
+
+      const deletedUrls: string[] = [];
+      const mockFetch: typeof fetch = async (input, init) => {
+        if ((init?.method ?? "GET").toUpperCase() === "DELETE") {
+          deletedUrls.push(String(input));
+          return new Response(null, { status: 204 });
+        }
+        return new Response("{}", { status: 200 });
+      };
+
+      const completed = await completeTask({
+        store,
+        userId,
+        taskId: "task-cal-done",
+        fetchFn: mockFetch,
+      });
+      assert.ok(completed);
+      assert.equal(completed.status, "done");
+      assert.equal(completed.calendarEventId, null);
+      assert.equal(completed.calendarSyncedAt, null);
+      assert.equal(deletedUrls.length, 1);
+      assert.ok(deletedUrls[0]!.endsWith("/evt-to-delete-1"));
     } finally {
       if (prevSecret === undefined) {
         delete process.env.AUTH_SECRET;

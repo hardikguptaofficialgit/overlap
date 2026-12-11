@@ -99,6 +99,7 @@ async function DraftDetailContent({
     facts: profileFacts,
     person,
     company,
+    sessionUserName: user.name,
   });
 
   return (

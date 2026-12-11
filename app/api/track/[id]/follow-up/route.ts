@@ -1,7 +1,11 @@
 import { checkAiRateLimit } from "@/lib/ai/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
-import { createFollowUpDraft, loadUserBoardState } from "@/lib/outreach/board";
+import {
+  createFollowUpDraft,
+  FollowUpError,
+  loadUserBoardState,
+} from "@/lib/outreach/board";
 import { draftRegenerateRateLimiter } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 import { followUpCreateSchema, routeIdSchema } from "@/lib/validation";
@@ -58,13 +62,22 @@ export async function POST(
   }
 
   const store = getStore();
-  const created = await createFollowUpDraft({
-    store,
-    userId: user.id,
-    draftId: validId.data,
-    day: parsed.data.day,
-    signal: request.signal,
-  });
+  let created: Awaited<ReturnType<typeof createFollowUpDraft>>;
+  try {
+    created = await createFollowUpDraft({
+      store,
+      userId: user.id,
+      draftId: validId.data,
+      day: parsed.data.day,
+      sessionUserName: user.name,
+      signal: request.signal,
+    });
+  } catch (err) {
+    if (err instanceof FollowUpError) {
+      return apiError(err.status, err.code, err.message);
+    }
+    throw err;
+  }
 
   if (!created) {
     return apiError(404, "NOT_FOUND", "Draft not found.");
@@ -76,6 +89,7 @@ export async function POST(
     {
       followUpDraft: created.followUpDraft,
       event: created.event,
+      factCheck: created.factCheck,
       board,
       day: created.day,
       engine: created.followUpDraft.engine ?? "rules",

@@ -3,6 +3,7 @@ import {
   type FollowUpDay,
   generateFollowUpWithAi,
 } from "@/lib/ai/follow-up";
+import type { FactCheckResult } from "@/lib/draft/factcheck";
 import type { FetchLike } from "@/lib/integrations/google";
 import type { OverlapStore, PersonWithCompany } from "@/lib/store";
 import {
@@ -21,6 +22,18 @@ import type {
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const FOLLOW_UP_DAY_1 = 3;
 export const FOLLOW_UP_DAY_2 = 7;
+
+export class FollowUpError extends Error {
+  readonly code: "NOT_SENT";
+  readonly status: number;
+
+  constructor(code: "NOT_SENT", status: number, message: string) {
+    super(message);
+    this.name = "FollowUpError";
+    this.code = code;
+    this.status = status;
+  }
+}
 
 export type BoardColumnId = "drafted" | "sent" | "replied";
 
@@ -176,22 +189,9 @@ export function computeFollowUpStatus({
   };
 }
 
-function resolveColumnForDraft(
-  draft: Draft,
-  draftEvents: OutreachEvent[]
-): BoardColumnId {
+function resolveColumnForDraft(draft: Draft): BoardColumnId {
   if (draft.status === "replied") return "replied";
   if (draft.status === "sent") return "sent";
-
-  // Fallback if an event recorded sent/replied without updating draft.status
-  const stateEvents = draftEvents.filter(
-    (e) => e.status === "drafted" || e.status === "sent" || e.status === "replied"
-  );
-  const latest = stateEvents[stateEvents.length - 1];
-  if (latest && latest.occurredAt > draft.updatedAt) {
-    if (latest.status === "replied") return "replied";
-    if (latest.status === "sent") return "sent";
-  }
   return "drafted";
 }
 
@@ -279,7 +279,7 @@ export function buildBoardState({
 
   for (const draft of activeDrafts) {
     const draftEvents = eventsByDraft.get(draft.id) ?? [];
-    const column = resolveColumnForDraft(draft, draftEvents);
+    const column = resolveColumnForDraft(draft);
     const personRecord = peopleMap.get(draft.personId)!;
 
     const sentEvents = draftEvents.filter((e) => e.status === "sent");
@@ -288,16 +288,25 @@ export function buildBoardState({
       (e) => e.status === "followup_drafted"
     );
 
+    const sentRecord = sentEmailByDraft.get(draft.id) ?? null;
+
+    // Derive sentAt / repliedAt from the draft as single source of truth after any move
     const sentAt =
-      draft.sentAt ??
-      (sentEvents.length > 0
-        ? sentEvents[sentEvents.length - 1]!.occurredAt
-        : null);
+      column === "drafted"
+        ? null
+        : (draft.sentAt ??
+            sentRecord?.sentAt ??
+            (sentEvents.length > 0
+              ? sentEvents[sentEvents.length - 1]!.occurredAt
+              : null));
     const repliedAt =
-      draft.repliedAt ??
-      (repliedEvents.length > 0
-        ? repliedEvents[repliedEvents.length - 1]!.occurredAt
-        : null);
+      column !== "replied"
+        ? null
+        : (draft.repliedAt ??
+            sentRecord?.repliedAt ??
+            (repliedEvents.length > 0
+              ? repliedEvents[repliedEvents.length - 1]!.occurredAt
+              : null));
 
     const followUpDraftIds = childFollowUpsByParent.get(draft.id) ?? [];
     const followUpCount = Math.max(
@@ -320,7 +329,6 @@ export function buildBoardState({
       }))
       .reverse();
 
-    const sentRecord = sentEmailByDraft.get(draft.id) ?? null;
     const openCount = openCountByDraft.get(draft.id) ?? 0;
     const firstOpenTask =
       column === "sent" ? (openTasksByDraft.get(draft.id)?.[0] ?? null) : null;
@@ -339,10 +347,10 @@ export function buildBoardState({
       engine: draft.engine ?? null,
       followUpOfDraftId: draft.followUpOfDraftId ?? null,
       followUpDraftIds,
-      sentAt: sentRecord?.sentAt ?? sentAt,
-      repliedAt: sentRecord?.repliedAt ?? repliedAt,
-      threadId: sentRecord?.threadId ?? null,
-      replyFrom: sentRecord?.replyFrom ?? null,
+      sentAt,
+      repliedAt,
+      threadId: column === "drafted" ? null : (sentRecord?.threadId ?? null),
+      replyFrom: column === "replied" ? (sentRecord?.replyFrom ?? null) : null,
       openCount,
       updatedAt: draft.updatedAt,
       followUp,
@@ -637,6 +645,7 @@ export async function createFollowUpDraft({
   userId,
   draftId,
   day,
+  sessionUserName,
   now,
   signal,
 }: {
@@ -644,11 +653,25 @@ export async function createFollowUpDraft({
   userId: string;
   draftId: string;
   day?: FollowUpDay;
+  sessionUserName?: string | null;
   now?: Date | string | number;
   signal?: AbortSignal;
-}): Promise<{ followUpDraft: Draft; event: OutreachEvent; day: FollowUpDay } | null> {
+}): Promise<{
+  followUpDraft: Draft;
+  event: OutreachEvent;
+  day: FollowUpDay;
+  factCheck: FactCheckResult;
+} | null> {
   const parentDraft = await store.getDraft(userId, draftId);
   if (!parentDraft) return null;
+
+  if (parentDraft.status !== "sent" && parentDraft.status !== "replied") {
+    throw new FollowUpError(
+      "NOT_SENT",
+      409,
+      "Send the first email before writing a follow-up."
+    );
+  }
 
   const personRecord = await store.getPerson(parentDraft.personId);
   if (!personRecord) return null;
@@ -674,6 +697,7 @@ export async function createFollowUpDraft({
     originalSubject: parentDraft.subject,
     originalBody: parentDraft.body,
     profile,
+    sessionUserName,
     facts: allFacts,
     person: personRecord.person,
     company: personRecord.company,
@@ -715,5 +739,10 @@ export async function createFollowUpDraft({
   };
   await store.saveOutreachEvent(userId, event);
 
-  return { followUpDraft, event, day: resolvedDay };
+  return {
+    followUpDraft,
+    event,
+    day: resolvedDay,
+    factCheck: generated.factCheck,
+  };
 }

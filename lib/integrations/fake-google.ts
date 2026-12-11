@@ -391,7 +391,10 @@ export function createFakeGoogleFetch(
     }
 
     // Calendar single event
-    if (url.origin + url.pathname.startsWith(`${calBase}/`) || urlStr.startsWith(`${calBase}/`)) {
+    if (
+      (url.origin + url.pathname).startsWith(`${calBase}/`) ||
+      urlStr.startsWith(`${calBase}/`)
+    ) {
       const eventId = decodeURIComponent(url.pathname.split("/").pop() ?? "");
       if (method === "PATCH" || method === "PUT") {
         const body = await readJsonBody();

@@ -86,6 +86,7 @@ export async function POST(
 
   const generated = await generateDraftWithOptionalLlm({
     profile,
+    sessionUserName: user.name,
     facts: allFacts,
     person: personRecord.person,
     company: personRecord.company,

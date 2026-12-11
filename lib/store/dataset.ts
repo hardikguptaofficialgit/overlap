@@ -1,5 +1,5 @@
 import startupsDataset from "@/data/startups.json";
-import { filterCompanies } from "@/lib/filters";
+import { cityMatches, filterCompanies } from "@/lib/filters";
 import type {
   Company,
   Person,
@@ -137,8 +137,8 @@ export class ReadOnlyDatasetStore {
       }
       if (
         city &&
-        company.city.toLowerCase() !== city.toLowerCase() &&
-        person.location.toLowerCase() !== city.toLowerCase()
+        !cityMatches(company.city, city) &&
+        !cityMatches(person.location, city)
       ) {
         return false;
       }

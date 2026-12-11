@@ -192,4 +192,69 @@ describe("lib/ai/why-founder", () => {
     assert.ok(result.summary.includes("Shashank Kumar"));
     assert.ok(result.summary.includes("Razorpay"));
   });
+
+  it("rejects LLM summary omitting overlap reasons and ensures rules fallback names user overlap (Next.js vs Vercel)", async () => {
+    const vercelCompany: Company = {
+      id: "vercel",
+      name: "Vercel",
+      website: "https://vercel.com",
+      city: "San Francisco",
+      sector: "Developer Tools",
+      stage: "Late Stage",
+      foundedYear: 2015,
+      oneLiner: "Frontend cloud platform and the company behind Next.js.",
+      whyWanted: "Edge infrastructure.",
+      source: "https://vercel.com",
+      sources: ["https://vercel.com"],
+      verifiedAt: "2026-12-07",
+    };
+    const vercelFounder: Person = {
+      id: "guillermo-rauch",
+      companyId: "vercel",
+      name: "Guillermo Rauch",
+      role: "Founder & CEO",
+      location: "San Francisco",
+      education: [],
+      experience: [{ company: "Cloudup", title: "Founder" }],
+      interests: [],
+      publicLinks: ["https://vercel.com"],
+      email: null,
+      emailConfidence: "unknown",
+      emailSource: null,
+      verified: true,
+    };
+    const skillReasons: MatchReason[] = [
+      {
+        kind: "skill",
+        userFact: "Next.js",
+        personFact: "Vercel (Developer Tools)",
+        label: "Skill fit: Next.js",
+        weight: 15,
+        source: "Your CV + company site",
+      },
+    ];
+
+    const missingOverlap = validateWhyFounderSummary(
+      "Guillermo Rauch is Founder & CEO at Vercel, building a frontend cloud platform in San Francisco.",
+      { person: vercelFounder, company: vercelCompany, reasons: skillReasons }
+    );
+    assert.equal(missingOverlap.ok, false);
+
+    const result = await generateWhyFounderSummary({
+      person: vercelFounder,
+      company: vercelCompany,
+      reasons: skillReasons,
+      apiKey: "gemini-key",
+      metaApiKey: null,
+      fetchFn: async () =>
+        geminiOkResponse({
+          summary:
+            "Guillermo Rauch is Founder & CEO at Vercel, building a frontend cloud platform in San Francisco.",
+        }),
+    });
+
+    assert.equal(result.engine, "rules");
+    assert.ok(result.summary.includes("Next.js"));
+    assert.ok(result.summary.includes("Vercel"));
+  });
 });

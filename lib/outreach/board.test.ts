@@ -6,6 +6,7 @@ import { after, before, describe, it } from "node:test";
 import { createFileStore } from "@/lib/store";
 import {
   DAY_MS,
+  FollowUpError,
   addDraftNote,
   buildBoardState,
   computeFollowUpStatus,
@@ -173,5 +174,86 @@ describe("lib/outreach/board", () => {
     assert.equal(board.counts.replied, 1);
     assert.equal(board.columns.replied[0]?.draftId, "d-overdue");
     assert.equal(board.columns.replied[0]?.latestNote, "Asked for intro call");
+    assert.equal(
+      board.columns.drafted.find((c) => c.draftId === "d-recent")?.sentAt,
+      null
+    );
+  });
+
+  it("clears stale sentAt on board card when Gmail-sent draft moves back to drafted and guards follow-up on drafted", async () => {
+    const store = createFileStore(tmpDir);
+    const userId = "board-single-source-user";
+    const now = new Date("2026-12-10T12:00:00.000Z");
+
+    await store.saveDraft(userId, {
+      id: "d-ssot",
+      userId,
+      personId: "harshil-mathur",
+      companyId: "razorpay",
+      subject: "SSOT note",
+      body: "Hi Harshil,\n\nQuick note.\n\nBest,",
+      status: "draft",
+      createdAt: "2026-12-09T00:00:00.000Z",
+      updatedAt: "2026-12-09T00:00:00.000Z",
+    });
+
+    // Follow-up on unsent draft must fail cleanly with NOT_SENT
+    await assert.rejects(
+      () => createFollowUpDraft({ store, userId, draftId: "d-ssot" }),
+      (err: unknown) =>
+        err instanceof FollowUpError &&
+        err.code === "NOT_SENT" &&
+        err.message === "Send the first email before writing a follow-up."
+    );
+
+    // Simulate Gmail send record + markDraftSent
+    await store.saveSentEmail(userId, {
+      id: "se-ssot",
+      userId,
+      draftId: "d-ssot",
+      gmailMessageId: "gm-ssot",
+      threadId: "thr-ssot",
+      toEmail: "harshil@razorpay.com",
+      fromEmail: "me@example.com",
+      subject: "SSOT note",
+      idempotencyKey: "k-ssot",
+      openToken: null,
+      sentAt: "2026-12-09T10:00:00.000Z",
+      repliedAt: null,
+      replyFrom: null,
+    });
+    await markDraftSent({
+      store,
+      userId,
+      draftId: "d-ssot",
+      now: "2026-12-09T10:00:00.000Z",
+    });
+
+    // Move back to drafted -> draft.sentAt and board card sentAt must both be null
+    await moveDraftBackToDrafted({
+      store,
+      userId,
+      draftId: "d-ssot",
+      now: "2026-12-10T10:00:00.000Z",
+    });
+
+    const people = await store.listPeople();
+    const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
+    const [drafts, events, sentEmails] = await Promise.all([
+      store.listDrafts(userId),
+      store.listOutreachEvents(userId),
+      store.listSentEmails(userId),
+    ]);
+    const board = buildBoardState({ drafts, events, peopleMap, sentEmails, now });
+    const card = board.columns.drafted.find((c) => c.draftId === "d-ssot");
+    assert.ok(card);
+    assert.equal(card.sentAt, null);
+    assert.equal(card.repliedAt, null);
+
+    // Follow-up after moving back to drafted must also fail with NOT_SENT
+    await assert.rejects(
+      () => createFollowUpDraft({ store, userId, draftId: "d-ssot" }),
+      (err: unknown) => err instanceof FollowUpError && err.code === "NOT_SENT"
+    );
   });
 });

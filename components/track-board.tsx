@@ -1027,20 +1027,22 @@ export function TrackBoard({
                                 <span>Mark replied</span>
                               </button>
 
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                aria-label={`Draft follow-up for ${card.personName}`}
-                                onClick={() => void handleDraftFollowUp(card)}
-                                className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                <Sparkle
-                                  size={13}
-                                  weight="bold"
-                                  aria-hidden="true"
-                                />
-                                <span>Draft follow-up</span>
-                              </button>
+                              {card.sentAt ? (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  aria-label={`Draft follow-up for ${card.personName}`}
+                                  onClick={() => void handleDraftFollowUp(card)}
+                                  className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <Sparkle
+                                    size={13}
+                                    weight="bold"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Draft follow-up</span>
+                                </button>
+                              ) : null}
 
                               {card.nextFollowUpTask &&
                               !card.nextFollowUpTask.calendarEventId ? (

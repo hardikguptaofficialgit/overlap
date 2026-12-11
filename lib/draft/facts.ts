@@ -1,3 +1,4 @@
+import { resolveSenderName } from "@/lib/ai/provider";
 import type { Company, Fact, FactKind, Person, Profile } from "@/lib/types";
 
 export type AllowedFactSource =
@@ -40,6 +41,7 @@ export interface BuildAllowedFactsInput {
   facts: Fact[];
   person: Person;
   company: Company;
+  sessionUserName?: string | null;
 }
 
 function mapUserFactSource(source: string): AllowedFactSource {
@@ -96,6 +98,7 @@ export function buildAllowedFacts({
   facts,
   person,
   company,
+  sessionUserName,
 }: BuildAllowedFactsInput): AllowedFact[] {
   const allowed: AllowedFact[] = [];
   const seenIds = new Set<string>();
@@ -136,14 +139,14 @@ export function buildAllowedFacts({
   });
 
   // 2. Structured user profile fields not already captured as facts
-  if (profile?.name?.trim()) {
-    const name = profile.name.trim();
+  const senderName = resolveSenderName(profile?.name, sessionUserName);
+  if (senderName) {
     pushFact({
       id: "user-name",
-      text: `Candidate name: ${name}`,
+      text: `Sender name: ${senderName}`,
       source: "Your answers",
       role: "user_name",
-      value: name,
+      value: senderName,
     });
   }
 

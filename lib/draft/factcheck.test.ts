@@ -169,4 +169,39 @@ describe("factCheckDraft", () => {
     assert.ok(offending.includes("2019"));
     assert.ok(offending.includes("900k"));
   });
+
+  it("retains interest factIds on user-edited sentences and flags placeholder Candidate sign-off", () => {
+    const withInterest = buildAllowedFacts({
+      profile: sampleProfile,
+      facts: [
+        ...sampleFacts,
+        {
+          id: "f-interest-ai",
+          userId: "u1",
+          personId: null,
+          companyId: null,
+          label: "interest",
+          value: "AI agents",
+          source: "answer",
+          verified: true,
+          createdAt: "2026-12-05T00:00:00.000Z",
+        },
+      ],
+      person: samplePerson,
+      company: sampleCompany,
+    });
+
+    const res = factCheckDraft({
+      body: "I focus on AI agents at Razorpay.",
+      allowedFacts: withInterest,
+    });
+    assert.equal(res.allBacked, true);
+    assert.ok(res.sentences[0]?.factIds.includes("user-fact-f-interest-ai"));
+
+    const candidateSignOff = factCheckDraft({
+      body: "Hi Harshil,\n\nBest regards, Candidate",
+      allowedFacts: withInterest,
+    });
+    assert.equal(candidateSignOff.allBacked, false);
+  });
 });

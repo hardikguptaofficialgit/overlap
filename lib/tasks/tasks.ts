@@ -188,6 +188,51 @@ export async function removeTaskFromCalendar({
 }
 
 /**
+ * Marks a task as done, best-effort deleting any linked Google Calendar event
+ * and clearing calendar sync metadata so list_calendar_events no longer shows it.
+ */
+export async function completeTask({
+  store,
+  userId,
+  taskId,
+  fetchFn,
+  authSecret,
+  nowMs = Date.now(),
+}: {
+  store: OverlapStore;
+  userId: string;
+  taskId: string;
+  fetchFn?: FetchLike;
+  authSecret?: string;
+  nowMs?: number;
+}): Promise<Task | null> {
+  const existing = await store.getTask(userId, taskId);
+  if (!existing) return null;
+
+  if (existing.calendarEventId) {
+    try {
+      await deleteEvent({
+        userId,
+        eventId: existing.calendarEventId,
+        store,
+        fetchFn,
+        authSecret,
+        nowMs,
+      });
+    } catch {
+      // Best-effort calendar cleanup; task completion still clears the link
+    }
+  }
+
+  return store.saveTask(userId, {
+    ...existing,
+    status: "done",
+    calendarEventId: null,
+    calendarSyncedAt: null,
+  });
+}
+
+/**
  * Idempotently creates open Day-3 and Day-7 follow-up tasks when a draft moves to Sent.
  * When the user's `autoCalendar` setting is enabled, best-effort adds them to Calendar.
  */

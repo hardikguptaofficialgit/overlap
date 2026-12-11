@@ -9,6 +9,7 @@ import {
   buildFilterUrl,
   countPopoverFilters,
   getActiveFilterChips,
+  resolveCityOption,
 } from "@/lib/filters";
 import type { FilterParams } from "@/lib/validation";
 
@@ -247,7 +248,7 @@ export function FiltersPopover({
                     </label>
                     <select
                       id={cityId}
-                      value={draft.city}
+                      value={resolveCityOption(draft.city, cities)}
                       onChange={(e) =>
                         setDraft((prev) => ({ ...prev, city: e.target.value }))
                       }

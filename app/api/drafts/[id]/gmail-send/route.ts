@@ -71,12 +71,14 @@ export async function POST(
 
   if (result.duplicate) {
     return Response.json({
+      status: "sent",
       duplicate: true,
       ...result.record,
     });
   }
 
   return Response.json({
+    status: "sent",
     duplicate: false,
     draftId: result.draftId,
     gmailMessageId: result.gmailMessageId,

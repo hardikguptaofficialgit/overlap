@@ -39,9 +39,10 @@ const WHY_FOUNDER_SYSTEM_PROMPT = [
   "Write a 1-2 sentence 'why this founder' summary for a candidate.",
   'Return ONLY valid JSON: {"summary": string}.',
   "Strict grounding rules:",
-  "1. Use ONLY the provided overlap reasons and the founder/company public fields.",
-  "2. Every proper noun, school, company, city, skill, year, or number MUST come directly from the provided JSON inputs.",
-  "3. Keep it to 1-2 short, plain sentences (under 300 characters). No hype, no cliches, no em dashes or en dashes.",
+  "1. When overlapReasons is non-empty, you MUST explicitly mention at least one matched overlap reason (the candidate's overlapping fact such as shared college, company, city, skill, interest, or sector) and connect it to the founder/company.",
+  "2. Use ONLY the provided overlap reasons and the founder/company public fields.",
+  "3. Every proper noun, school, company, city, skill, year, or number MUST come directly from the provided JSON inputs.",
+  "4. Keep it to 1-2 short, plain sentences (under 300 characters). No hype, no cliches, no em dashes or en dashes.",
 ].join("\n");
 
 const COMMON_SENTENCE_STARTERS = new Set([
@@ -377,9 +378,56 @@ function isTokenInCorpus(token: string, corpus: string, allowedFacts: AllowedFac
   return false;
 }
 
+function summaryMentionsReason(summary: string, reason: MatchReason): boolean {
+  const targets =
+    reason.kind === "education" ||
+    reason.kind === "location" ||
+    reason.kind === "company"
+      ? [reason.userFact, reason.personFact]
+      : [reason.userFact];
+
+  for (const target of targets.map((t) => t.trim()).filter(Boolean)) {
+    const re = new RegExp(
+      `(?<![a-zA-Z0-9])${escapeRegExp(target)}(?![a-zA-Z0-9])`,
+      target.length <= 3 ? "" : "i"
+    );
+    if (re.test(summary)) return true;
+
+    if (
+      reason.kind === "skill" &&
+      getSkillPatterns(target).some((p) => p.test(summary))
+    ) {
+      return true;
+    }
+
+    if (reason.kind === "location") {
+      const key = canonicalizeCity(target);
+      if (
+        key &&
+        findCitiesInText(summary).some((c) => canonicalizeCity(c) === key)
+      ) {
+        return true;
+      }
+    }
+
+    if (reason.kind === "education") {
+      const key = canonicalizeEducation(target);
+      if (
+        key &&
+        findEducationInText(summary).some((e) => canonicalizeEducation(e) === key)
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 /**
- * Validates that a candidate summary is 1-2 sentences and every proper noun
- * or factual entity appears in the overlap reasons or founder public inputs.
+ * Validates that a candidate summary is 1-2 sentences, references at least one
+ * overlap reason when overlaps exist, and every proper noun or factual entity
+ * appears in the overlap reasons or founder public inputs.
  */
 export function validateWhyFounderSummary(
   rawSummary: string,
@@ -396,6 +444,13 @@ export function validateWhyFounderSummary(
   const sentences = splitIntoSentences(summary);
   if (sentences.length < 1 || sentences.length > 2) {
     return { ok: false, reason: "sentence_count" };
+  }
+
+  if (
+    input.reasons.length > 0 &&
+    !input.reasons.some((reason) => summaryMentionsReason(summary, reason))
+  ) {
+    return { ok: false, reason: "missing_overlap_reason" };
   }
 
   const allowedFacts = buildWhyFounderAllowedFacts(input);
@@ -430,6 +485,18 @@ function lowercaseLeading(value: string): string {
   return value.charAt(0).toLowerCase() + value.slice(1);
 }
 
+function formatOverlapReasonForSummary(reason: MatchReason): string {
+  const label = reason.label.trim();
+  const userFact = reason.userFact.trim();
+  if (!userFact) return label;
+  const escaped = escapeRegExp(userFact);
+  const re = new RegExp(`(?<![a-zA-Z0-9])${escaped}(?![a-zA-Z0-9])`, "i");
+  if (re.test(label)) {
+    return label;
+  }
+  return `${label} (${userFact})`;
+}
+
 /**
  * Deterministic 1-2 sentence fallback built strictly from top overlap reasons
  * and founder/company public fields.
@@ -447,7 +514,7 @@ export function buildRulesWhyFounderSummary({
       : `${person.name} is ${person.role} at ${company.name} in ${company.sector} (${company.city}).`;
   }
 
-  const reasonLabels = top.map((r) => r.label);
+  const reasonLabels = top.map(formatOverlapReasonForSummary);
   const overlapText =
     reasonLabels.length === 1
       ? reasonLabels[0]!

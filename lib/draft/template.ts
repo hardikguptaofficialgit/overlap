@@ -1,3 +1,4 @@
+import { resolveSenderName } from "@/lib/ai/provider";
 import { canonicalizeCity, canonicalizeEducation } from "@/lib/extract";
 import { matchPerson } from "@/lib/match";
 import type {
@@ -18,6 +19,7 @@ export interface PreviousDraftRef {
 
 export interface GenerateTemplateInput {
   profile: Profile | null;
+  sessionUserName?: string | null;
   facts: Fact[];
   person: Person;
   company: Company;
@@ -408,6 +410,7 @@ function pickBestUserClaimSentence(
  */
 export function generateTemplateDraft({
   profile,
+  sessionUserName,
   facts,
   person,
   company,
@@ -419,7 +422,7 @@ export function generateTemplateDraft({
 }: GenerateTemplateInput): GeneratedTemplateDraft {
   const allowedFacts =
     providedAllowedFacts ??
-    buildAllowedFacts({ profile, facts, person, company });
+    buildAllowedFacts({ profile, facts, person, company, sessionUserName });
 
   const profileFacts = facts.filter(
     (f) => f.personId === null && f.companyId === null
@@ -433,9 +436,8 @@ export function generateTemplateDraft({
   );
 
   const firstName = firstNameOf(person.name);
-  const senderName = profile?.name?.trim()
-    ? firstNameOf(profile.name.trim())
-    : "";
+  const resolvedSender = resolveSenderName(profile?.name, sessionUserName);
+  const senderName = resolvedSender ? firstNameOf(resolvedSender) : "";
 
   const companyNameId = allowedFacts.find((f) => f.role === "company_name")?.id;
   const companyOneLinerId = allowedFacts.find(

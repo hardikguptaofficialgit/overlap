@@ -3,6 +3,8 @@ import {
   GEMINI_TIMEOUT_MS,
   META_TIMEOUT_MS,
   callLlmJson,
+  hasPlaceholderCandidateName,
+  resolveSenderName,
   stripJsonCodeFences,
 } from "@/lib/ai/provider";
 import type {
@@ -30,6 +32,7 @@ const STRICT_LLM_RULES = [
   '3. Return ONLY valid JSON matching: {"subject": string, "sentences": [{"text": string, "factIds": string[]}]}.',
   "4. Every factual sentence must list the exact matching ids from ALLOWED_FACTS in factIds[]. Greeting, pure ask, and sign-off sentences must use factIds: [].",
   "5. India-appropriate plain English. No cliches like 'I hope this email finds you well'. No em dashes or en dashes.",
+  "6. Sign-off rule: if a sender name (user-name) is in ALLOWED_FACTS, sign off with that name (e.g. 'Best, <name>'). Otherwise end with 'Best,' or 'Best regards' with NO name line. Never write 'Candidate' or '[Your Name]'.",
 ].join("\n");
 
 const llmDraftResponseSchema = z.object({
@@ -58,6 +61,7 @@ const CLICHE_PATTERNS = [
 
 export interface GenerateDraftWithOptionalLlmInput {
   profile: Profile | null;
+  sessionUserName?: string | null;
   facts: Fact[];
   person: Person;
   company: Company;
@@ -133,6 +137,7 @@ export function buildStrictLlmPrompt(
     '3. Return ONLY valid JSON matching: {"subject": string, "sentences": [{"text": string, "factIds": string[]}]}.',
     "4. Every factual sentence must list the exact matching ids from ALLOWED_FACTS in factIds[]. Greeting, pure ask, and sign-off sentences must use factIds: [].",
     "5. India-appropriate plain English. No cliches like 'I hope this email finds you well'. No em dashes or en dashes.",
+    "6. Sign-off rule: if a sender name (user-name) is in ALLOWED_FACTS, sign off with that name (e.g. 'Best, <name>'). Otherwise end with 'Best,' or 'Best regards' with NO name line. Never write 'Candidate' or '[Your Name]'.",
     "",
     "ALLOWED_FACTS:",
     JSON.stringify(minimalFacts),
@@ -186,6 +191,11 @@ function validateParsedDraftPayload(
   }
 
   const body = formatSentencesToBody(sentences);
+  const resolvedSenderName =
+    allowedFacts.find((f) => f.role === "user_name")?.value ?? null;
+  if (hasPlaceholderCandidateName(body, resolvedSenderName)) {
+    return { ok: false, reason: "invalid_content" };
+  }
   const check = factCheckDraft({
     body,
     allowedFacts,
@@ -239,6 +249,7 @@ export function validateLlmDraft(
  */
 export async function generateDraftWithOptionalLlm({
   profile,
+  sessionUserName,
   facts,
   person,
   company,
@@ -253,13 +264,21 @@ export async function generateDraftWithOptionalLlm({
   timeoutMs = GEMINI_TIMEOUT_MS,
   metaTimeoutMs = META_TIMEOUT_MS,
 }: GenerateDraftWithOptionalLlmInput): Promise<GeneratedDraftOutcome> {
+  const resolvedSenderName = resolveSenderName(profile?.name, sessionUserName);
   const allowedFacts =
     providedAllowedFacts ??
-    buildAllowedFacts({ profile, facts, person, company });
+    buildAllowedFacts({
+      profile,
+      facts,
+      person,
+      company,
+      sessionUserName: resolvedSenderName,
+    });
 
   const templateFallback = () => {
     const generated = generateTemplateDraft({
       profile,
+      sessionUserName: resolvedSenderName,
       facts,
       person,
       company,

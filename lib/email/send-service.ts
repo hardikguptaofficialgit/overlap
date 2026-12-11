@@ -21,6 +21,7 @@ import type { Draft } from "@/lib/types";
 export type SendDraftServiceResult =
   | {
       ok: true;
+      status: "sent";
       duplicate: true;
       record: {
         draftId: string;
@@ -33,6 +34,7 @@ export type SendDraftServiceResult =
     }
   | {
       ok: true;
+      status: "sent";
       duplicate: false;
       draftId: string;
       gmailMessageId: string;
@@ -204,6 +206,7 @@ export async function sendDraftViaGmail(input: {
   if (decision.duplicate) {
     return {
       ok: true,
+      status: "sent",
       duplicate: true,
       record: decision.record,
     };
@@ -316,6 +319,7 @@ export async function sendDraftViaGmail(input: {
 
   return {
     ok: true,
+    status: "sent",
     duplicate: false,
     draftId: draft!.id,
     gmailMessageId: sendResult.gmailMessageId,

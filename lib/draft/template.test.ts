@@ -321,4 +321,30 @@ describe("generateTemplateDraft & generateDraftWithOptionalLlm", () => {
     });
     assert.equal(check.allBacked, true);
   });
+
+  it("uses profile name, else sessionUserName, else omits signature name (never Candidate)", () => {
+    const withSession = generateTemplateDraft({
+      profile: null,
+      sessionUserName: "Aarav Mehta",
+      facts: overlapFacts,
+      person,
+      company,
+      tone: "warm",
+      seed: 0,
+    });
+    assert.ok(withSession.body.includes("Aarav"));
+    assert.equal(withSession.body.includes("Candidate"), false);
+
+    const noName = generateTemplateDraft({
+      profile: null,
+      sessionUserName: null,
+      facts: overlapFacts,
+      person,
+      company,
+      tone: "warm",
+      seed: 0,
+    });
+    assert.equal(noName.body.includes("Candidate"), false);
+    assert.ok(/\n\n(?:Best|Thanks|Regards),$/.test(noName.body));
+  });
 });

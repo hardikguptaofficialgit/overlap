@@ -44,6 +44,44 @@ export function hasDraftCliche(text: string): boolean {
   return CLICHE_PATTERNS.some((re) => re.test(text));
 }
 
+/** Resolves sender display name: profile name, else session user name, else null (never placeholder "Candidate"). */
+export function resolveSenderName(
+  profileName?: string | null,
+  sessionUserName?: string | null
+): string | null {
+  for (const raw of [profileName, sessionUserName]) {
+    const trimmed = raw?.trim();
+    if (trimmed && trimmed.toLowerCase() !== "candidate") {
+      return trimmed;
+    }
+  }
+  return null;
+}
+
+/** Checks whether generated copy contains a placeholder "Candidate" or "[Your Name]" signature. */
+export function hasPlaceholderCandidateName(
+  text: string,
+  resolvedSenderName: string | null
+): boolean {
+  if (resolvedSenderName?.toLowerCase() === "candidate") {
+    return false;
+  }
+  if (
+    /\b(?:best|thanks|thank you|regards|warm regards|best regards|cheers|sincerely|warmly)[\s,]+candidate\b/i.test(
+      text
+    )
+  ) {
+    return true;
+  }
+  if (/(?:^|\n)\s*candidate\s*[.!]?\s*$/i.test(text)) {
+    return true;
+  }
+  if (/\[your\s+name\]/i.test(text)) {
+    return true;
+  }
+  return false;
+}
+
 export interface CallLlmJsonInput<T> {
   system: string;
   user: string;

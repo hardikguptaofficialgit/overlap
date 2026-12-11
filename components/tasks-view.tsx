@@ -217,6 +217,11 @@ export function TasksView({
       setTasks((prev) =>
         prev.map((item) => (item.id === task.id ? data.task! : item))
       );
+      if (nextStatus === "done" && task.calendarEventId) {
+        setEvents((prev) =>
+          prev.filter((evt) => evt.id !== task.calendarEventId)
+        );
+      }
       setNotice(nextStatus === "done" ? "Marked done." : "Reopened task.");
     } catch {
       setError("Could not update task right now.");

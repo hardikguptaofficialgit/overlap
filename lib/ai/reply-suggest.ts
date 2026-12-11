@@ -8,6 +8,8 @@ import {
   type AiEngine,
   callLlmJson,
   hasDraftCliche,
+  hasPlaceholderCandidateName,
+  resolveSenderName,
   sanitizeAiPlainText,
 } from "./provider";
 
@@ -16,6 +18,7 @@ export interface SuggestReplyInput extends AiCallOptions {
   originalSubject: string;
   originalBody?: string;
   profile: Profile | null;
+  sessionUserName?: string | null;
   facts: Fact[];
   person: Person;
   company: Company;
@@ -49,6 +52,8 @@ const REPLY_SUGGEST_SYSTEM_PROMPT = [
   "1. Ground every factual detail ONLY in ALLOWED_FACTS and FOUNDER_REPLY_TEXT.",
   "2. Never invent dates, times, links, companies, colleges, skills, metrics, or commitments not present in the inputs.",
   "3. Keep it short (3-5 sentences including greeting and sign-off), polite, and direct. No cliches, no em dashes or en dashes.",
+  "4. Greet the founder by their first name (FOUNDER_FIRST_NAME, e.g. 'Hi Harshil,'). Never use a bare 'Hello,' or 'Hi,' without their name.",
+  "5. Sign off with SENDER_NAME if provided; if SENDER_NAME is none, end with 'Best regards' with NO name line. Never write 'Candidate' or '[Your Name]'.",
 ].join("\n");
 
 function firstNameOf(fullName: string): string {
@@ -66,6 +71,7 @@ function cleanBaseSubject(raw: string, fallbackCompany: string): string {
  */
 export function buildReplyAllowedFacts({
   profile,
+  sessionUserName,
   facts,
   person,
   company,
@@ -73,11 +79,11 @@ export function buildReplyAllowedFacts({
   baseAllowedFacts,
 }: Pick<
   SuggestReplyInput,
-  "profile" | "facts" | "person" | "company" | "replyText"
+  "profile" | "sessionUserName" | "facts" | "person" | "company" | "replyText"
 > & { baseAllowedFacts?: AllowedFact[] }): AllowedFact[] {
   const base =
     baseAllowedFacts ??
-    buildAllowedFacts({ profile, facts, person, company });
+    buildAllowedFacts({ profile, facts, person, company, sessionUserName });
   const trimmedReply = sanitizeAiPlainText(replyText);
   if (!trimmedReply) return base;
 
@@ -101,6 +107,7 @@ export function buildRulesReplySuggestion({
   replyText,
   originalSubject,
   profile,
+  sessionUserName,
   facts,
   person,
   company,
@@ -110,6 +117,7 @@ export function buildRulesReplySuggestion({
   | "replyText"
   | "originalSubject"
   | "profile"
+  | "sessionUserName"
   | "facts"
   | "person"
   | "company"
@@ -117,6 +125,7 @@ export function buildRulesReplySuggestion({
 >): Omit<SuggestReplyResult, "engine"> {
   const allowedFacts = buildReplyAllowedFacts({
     profile,
+    sessionUserName,
     facts,
     person,
     company,
@@ -127,7 +136,7 @@ export function buildRulesReplySuggestion({
   const firstName = firstNameOf(person.name);
   const baseSubject = cleanBaseSubject(originalSubject, company.name);
   const subject = sanitizeAiPlainText(`Re: ${baseSubject}`).slice(0, 140);
-  const userName = profile?.name?.trim();
+  const userName = resolveSenderName(profile?.name, sessionUserName);
   const signOff = userName ? `Best, ${userName}` : "Best regards";
 
   const asksForTimeOrCall =
@@ -188,8 +197,15 @@ export function buildRulesReplySuggestion({
 export async function suggestReplyWithAi(
   input: SuggestReplyInput
 ): Promise<SuggestReplyResult> {
+  const resolvedSenderName = resolveSenderName(
+    input.profile?.name,
+    input.sessionUserName
+  );
+  const founderFirstName = firstNameOf(input.person.name);
+
   const allowedFacts = buildReplyAllowedFacts({
     profile: input.profile,
+    sessionUserName: resolvedSenderName,
     facts: input.facts,
     person: input.person,
     company: input.company,
@@ -210,6 +226,8 @@ export async function suggestReplyWithAi(
   );
 
   const userPrompt = [
+    `FOUNDER_FIRST_NAME: ${founderFirstName}`,
+    `SENDER_NAME: ${resolvedSenderName ?? "(none - omit name in sign-off)"}`,
     `ORIGINAL_SUBJECT: ${baseSubject}`,
     `FOUNDER_REPLY_TEXT: ${cleanReply}`,
     "ALLOWED_FACTS:",
@@ -248,9 +266,29 @@ export async function suggestReplyWithAi(
         return { ok: false, reason: "invalid_body" };
       }
 
+      if (founderFirstName !== "there") {
+        const escapedFirst = founderFirstName.replace(
+          /[.*+?^${}()|[\]\\]/g,
+          "\\$&"
+        );
+        const firstLine = rawSentences[0]!;
+        if (
+          !new RegExp(
+            `(?<![a-zA-Z0-9])${escapedFirst}(?![a-zA-Z0-9])`,
+            "i"
+          ).test(firstLine)
+        ) {
+          return { ok: false, reason: "missing_founder_greeting" };
+        }
+      }
+
       const body = formatSentencesToBody(
         rawSentences.map((text) => ({ text, factIds: [], neutral: false }))
       );
+
+      if (hasPlaceholderCandidateName(body, resolvedSenderName)) {
+        return { ok: false, reason: "placeholder_name" };
+      }
 
       const bodyCheck = factCheckDraft({ body, allowedFacts });
       if (!bodyCheck.allBacked) {
@@ -295,6 +333,7 @@ export async function suggestReplyWithAi(
     replyText: input.replyText,
     originalSubject: input.originalSubject,
     profile: input.profile,
+    sessionUserName: resolvedSenderName,
     facts: input.facts,
     person: input.person,
     company: input.company,

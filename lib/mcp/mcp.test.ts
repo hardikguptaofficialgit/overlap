@@ -653,7 +653,9 @@ describe("Overlap MCP server, tokens, agent mode, and guards", () => {
         },
       });
       assert.equal(dupRes.isError, undefined);
-      assert.equal(parseToolJson(dupRes as never).duplicate, true);
+      const dupJson = parseToolJson(dupRes as never);
+      assert.equal(dupJson.duplicate, true);
+      assert.equal(dupJson.status, "sent");
       assert.equal(gmailCalls.length, 1);
 
       // 3. Switch to "auto" mode -> sends immediately, cap 2 mid-batch
@@ -1094,4 +1096,250 @@ describe("Overlap MCP server, tokens, agent mode, and guards", () => {
         prevNodeEnv;
     }
   });
+
+  it("covers live agy fixes end-to-end via MCP tools (city alias, board sentAt, follow-up guard+factCheck, duplicate status, calendar cleanup)", async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const prevNodeEnv = env.NODE_ENV;
+    const prevFake = env.OVERLAP_FAKE_GOOGLE;
+    const prevSecret = env.AUTH_SECRET;
+    env.NODE_ENV = "test";
+    env.OVERLAP_FAKE_GOOGLE = "true";
+    env.AUTH_SECRET = "mcp-live-fixes-secret-1234567890";
+
+    const fakeModule = await import("@/lib/integrations/fake-google");
+    const googleModule = await import("@/lib/integrations/google");
+    const stateFile = path.join(tmpDir, "mcp-live-fake-google.json");
+    await fakeModule.resetFakeGoogleState(stateFile);
+    const fakeFetch = fakeModule.createFakeGoogleFetch(stateFile);
+
+    const userLive = `mcp-live-${randomUUID()}`;
+    try {
+      await store.saveProfile(userLive, {
+        id: userLive,
+        userId: userLive,
+        name: "",
+        email: "live@overlap.local",
+        headline: "Bengaluru",
+        summary: "",
+        skills: ["TypeScript", "Next.js"],
+        targetSectors: ["Fintech", "Developer Tools"],
+        targetCities: ["Bengaluru"],
+        proofOfWork: "",
+        cvFileName: null,
+        updatedAt: new Date().toISOString(),
+      });
+      await store.replaceProfileFacts(userLive, [
+        {
+          id: "live-loc-1",
+          userId: userLive,
+          personId: null,
+          companyId: null,
+          label: "location",
+          value: "Bengaluru",
+          source: "answer",
+          verified: true,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: "live-skill-next",
+          userId: userLive,
+          personId: null,
+          companyId: null,
+          label: "skill",
+          value: "Next.js",
+          source: "cv",
+          verified: true,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+
+      await googleModule.connectFakeGoogleFeature({
+        userId: userLive,
+        userEmail: "live@overlap.local",
+        feature: "gmail",
+        store,
+      });
+      await googleModule.connectFakeGoogleFeature({
+        userId: userLive,
+        userEmail: "live@overlap.local",
+        feature: "calendar",
+        store,
+      });
+      await store.saveUserSettings(userLive, {
+        agentMode: "auto",
+        autoCalendar: true,
+      });
+
+      const { rawToken } = await createTokenInStore(store, userLive, [
+        "read",
+        "draft",
+        "send",
+        "calendar",
+      ]);
+
+      const { client, transport } = createInProcessClient({
+        rawToken,
+        store,
+        fetchFn: fakeFetch,
+      });
+      await client.connect(transport);
+
+      // 1. City alias in list_matches
+      const matchesBlr = await client.callTool({
+        name: "list_matches",
+        arguments: { city: "Bangalore", limit: 10 },
+      });
+      assert.equal(matchesBlr.isError, undefined);
+      const blrJson = parseToolJson(matchesBlr as never);
+      assert.ok((blrJson.total as number) > 0, "Bangalore alias must match Bengaluru");
+
+      // 2. create_draft with empty profile name omits "Candidate"
+      const createdRes = await client.callTool({
+        name: "create_draft",
+        arguments: { personId: "harshil-mathur", tone: "short" },
+      });
+      assert.equal(createdRes.isError, undefined);
+      const createdDraft = parseToolJson(createdRes as never).draft as Draft;
+      assert.equal(createdDraft.body.includes("Candidate"), false);
+
+      // 3. write_follow_up on drafted fails cleanly with NOT_SENT
+      const fuDrafted = await client.callTool({
+        name: "write_follow_up",
+        arguments: { draftId: createdDraft.id, day: 3 },
+      });
+      assert.equal(fuDrafted.isError, true);
+      const fuDraftedJson = parseToolJson(fuDrafted as never);
+      assert.equal(fuDraftedJson.code, "NOT_SENT");
+      assert.equal(
+        fuDraftedJson.message,
+        "Send the first email before writing a follow-up."
+      );
+
+      // 4. send_email + duplicate replay includes status: "sent"
+      const s1 = await client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: createdDraft.id,
+          to: "harshil@razorpay.com",
+          idempotencyKey: "live-idem-1",
+        },
+      });
+      assert.equal(s1.isError, undefined);
+      const s1Json = parseToolJson(s1 as never);
+      assert.equal(s1Json.status, "sent");
+      assert.equal(s1Json.duplicate, false);
+
+      const s2 = await client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: createdDraft.id,
+          to: "harshil@razorpay.com",
+          idempotencyKey: "live-idem-1",
+        },
+      });
+      assert.equal(s2.isError, undefined);
+      const s2Json = parseToolJson(s2 as never);
+      assert.equal(s2Json.status, "sent");
+      assert.equal(s2Json.duplicate, true);
+      assert.equal(s2Json.gmailMessageId, s1Json.gmailMessageId);
+
+      // 5. write_follow_up on sent returns factCheck with no synthetic factIds
+      const fuSent = await client.callTool({
+        name: "write_follow_up",
+        arguments: { draftId: createdDraft.id, day: 3 },
+      });
+      assert.equal(fuSent.isError, undefined);
+      const fuSentJson = parseToolJson(fuSent as never);
+      const fuFc = fuSentJson.factCheck as {
+        allBacked: boolean;
+        unsupportedCount: number;
+        pillLabel: string;
+        sentences: Array<{ factIds: string[] }>;
+      };
+      assert.equal(fuFc.allBacked, true);
+      assert.equal(fuFc.unsupportedCount, 0);
+      assert.ok(typeof fuFc.pillLabel === "string");
+      const fuDraft = fuSentJson.followUpDraft as Draft;
+      const fcCheck = await client.callTool({
+        name: "fact_check_draft",
+        arguments: { draftId: fuDraft.id },
+      });
+      assert.equal(parseToolJson(fcCheck as never).allBacked, true);
+
+      // 6. Calendar events exist from autoCalendar -> complete one manually -> list_calendar_events excludes it
+      const calBefore = parseToolJson(
+        (await client.callTool({ name: "list_calendar_events", arguments: {} })) as never
+      );
+      const initialEvents = calBefore.items as Array<{ id: string; overlapTaskId: string | null }>;
+      assert.equal(initialEvents.length, 2);
+
+      const tasksRes = parseToolJson(
+        (await client.callTool({ name: "list_tasks", arguments: { status: "open" } })) as never
+      );
+      const openTasks = tasksRes.items as Array<{ id: string; calendarEventId: string | null }>;
+      assert.equal(openTasks.length, 2);
+
+      const completed = parseToolJson(
+        (await client.callTool({
+          name: "complete_task",
+          arguments: { taskId: openTasks[0]!.id },
+        })) as never
+      );
+      const completedTask = completed.task as { status: string; calendarEventId: string | null };
+      assert.equal(completedTask.status, "done");
+      assert.equal(completedTask.calendarEventId, null);
+
+      const calAfterComplete = parseToolJson(
+        (await client.callTool({ name: "list_calendar_events", arguments: {} })) as never
+      );
+      assert.equal((calAfterComplete.items as unknown[]).length, 1);
+
+      // 7. Auto-cancel remaining task on reply -> list_calendar_events becomes 0
+      const simReply = await fakeModule.simulateFakeGoogleReply({
+        threadId: String(s1Json.threadId),
+        userId: userLive,
+        from: "harshil@razorpay.com",
+        stateFilePath: stateFile,
+      });
+      assert.equal(simReply.ok, true);
+
+      const syncRes = await client.callTool({
+        name: "sync_replies",
+        arguments: {},
+      });
+      assert.equal(syncRes.isError, undefined);
+      const calAfterReply = parseToolJson(
+        (await client.callTool({ name: "list_calendar_events", arguments: {} })) as never
+      );
+      assert.equal((calAfterReply.items as unknown[]).length, 0);
+
+      // 8. move_card sent -> drafted clears sentAt on board card
+      const moveBack = await client.callTool({
+        name: "move_card",
+        arguments: { draftId: createdDraft.id, column: "drafted" },
+      });
+      assert.equal(moveBack.isError, undefined);
+      const moveBoard = parseToolJson(moveBack as never).board as {
+        columns: { drafted: Array<{ draftId: string; sentAt: string | null }> };
+      };
+      const movedCard = moveBoard.columns.drafted.find(
+        (c) => c.draftId === createdDraft.id
+      );
+      assert.ok(movedCard);
+      assert.equal(movedCard.sentAt, null);
+
+      await client.close();
+    } finally {
+      if (prevAllow(prevNodeEnv)) env.NODE_ENV = prevNodeEnv;
+      else delete env.NODE_ENV;
+      if (prevFake !== undefined) env.OVERLAP_FAKE_GOOGLE = prevFake;
+      else delete env.OVERLAP_FAKE_GOOGLE;
+      if (prevSecret !== undefined) env.AUTH_SECRET = prevSecret;
+      else delete env.AUTH_SECRET;
+    }
+  });
 });
+
+function prevAllow(val: string | undefined): val is string {
+  return val !== undefined;
+}

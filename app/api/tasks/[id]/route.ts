@@ -69,12 +69,28 @@ export async function PATCH(
     nextDueAt = normalized;
   }
 
+  const nextStatus = parsed.data.status ?? existing.status;
+
+  if (nextStatus === "done" && existing.calendarEventId) {
+    try {
+      await deleteEvent({
+        userId: user.id,
+        eventId: existing.calendarEventId,
+        store,
+      });
+    } catch {
+      // Best-effort calendar cleanup on completion
+    }
+  }
+
   let updated = await store.saveTask(user.id, {
     ...existing,
-    status: parsed.data.status ?? existing.status,
+    status: nextStatus,
     dueAt: nextDueAt,
     title: parsed.data.title ?? existing.title,
     notes: parsed.data.notes ?? existing.notes,
+    calendarEventId: nextStatus === "done" ? null : existing.calendarEventId,
+    calendarSyncedAt: nextStatus === "done" ? null : existing.calendarSyncedAt,
   });
 
   const contentChanged =
@@ -82,7 +98,7 @@ export async function PATCH(
     parsed.data.title !== undefined ||
     parsed.data.notes !== undefined;
 
-  if (existing.calendarEventId && contentChanged) {
+  if (updated.status !== "done" && updated.calendarEventId && contentChanged) {
     try {
       const synced = await syncTaskToCalendar({
         store,

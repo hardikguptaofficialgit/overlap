@@ -426,4 +426,37 @@ describe("generateDraftWithOptionalLlm fallback chain (Gemini -> Meta -> templat
     assert.equal(result.llmFallback, false);
     assert.equal(result.fallbackReason, undefined);
   });
+
+  it("rejects LLM output ending with placeholder Candidate and uses sessionUserName or omits signature name", async () => {
+    const result = await generateDraftWithOptionalLlm({
+      profile: null,
+      sessionUserName: "Priya Nair",
+      facts,
+      person,
+      company,
+      tone: "warm",
+      apiKey: "gemini-test-key",
+      metaApiKey: null,
+      fetchFn: async () =>
+        geminiOkResponse(
+          JSON.stringify({
+            subject: "Razorpay note",
+            sentences: [
+              { text: "Hi Shashank,", factIds: [] },
+              {
+                text: "I studied at IIT Roorkee and follow Razorpay.",
+                factIds: [getTestIds().eduId, getTestIds().companyId],
+              },
+              { text: "Can we chat?", factIds: [] },
+              { text: "Best regards, Candidate", factIds: [] },
+            ],
+          })
+        ),
+    });
+
+    assert.equal(result.engine, "template");
+    assert.equal(result.llmFallback, true);
+    assert.equal(result.body.includes("Candidate"), false);
+    assert.ok(result.body.includes("Priya"));
+  });
 });

@@ -170,11 +170,14 @@ function isPureGreeting(sentence: string): boolean {
 
 function isPureSignOff(sentence: string, userNameTokens: Set<string>): boolean {
   const trimmed = sentence.trim();
-  if (
-    /^(?:thanks|thank you|best|warm regards|best regards|regards|cheers|sincerely|warmly)(?:,\s*[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*)?)?[,!.]?$/i.test(
-      trimmed
-    )
-  ) {
+  const signOffMatch = trimmed.match(
+    /^(?:thanks|thank you|best|warm regards|best regards|regards|cheers|sincerely|warmly)(?:,\s*([A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*)?))?[,!.]?$/i
+  );
+  if (signOffMatch) {
+    const signedName = signOffMatch[1]?.trim().toLowerCase() ?? "";
+    if (signedName === "candidate" && !userNameTokens.has("candidate")) {
+      return false;
+    }
     return true;
   }
   const cleanName = trimmed.replace(/[,!.]/g, "").trim().toLowerCase();
@@ -603,6 +606,25 @@ function checkUserEditedSentence(
       matchedFactIds.add(hit.id);
     } else {
       markOffending(candidate);
+    }
+  }
+
+  // 7. Saved interests, sectors, proof-of-work, and custom user facts present verbatim in sentence
+  for (const fact of allowedFacts) {
+    if (
+      fact.role !== "user_fact" &&
+      fact.role !== "user_sector" &&
+      fact.role !== "user_proof" &&
+      fact.role !== "person_interest" &&
+      fact.role !== "company_sector"
+    ) {
+      continue;
+    }
+    const val = fact.value.trim();
+    if (val.length < 2) continue;
+    const re = boundaryRegex(val, val.length <= 3);
+    if (re.test(sentence)) {
+      matchedFactIds.add(fact.id);
     }
   }
 

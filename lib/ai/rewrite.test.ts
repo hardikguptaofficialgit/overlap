@@ -227,4 +227,44 @@ describe("lib/ai/rewrite", () => {
     assert.equal(rulesResult.fallbackUsed, true);
     assert.ok(rulesResult.note?.includes("AI unavailable"));
   });
+
+  it("retains still-present interest factId (e.g. AI agents) in rewritten sentence factCheck", async () => {
+    const interestFact: Fact = {
+      id: "f-ai-agents",
+      userId: "u1",
+      personId: null,
+      companyId: null,
+      label: "interest",
+      value: "AI agents",
+      source: "answer",
+      verified: true,
+      createdAt: "2026-12-05T00:00:00.000Z",
+    };
+    const factsWithInterest = buildAllowedFacts({
+      profile,
+      facts: [...facts, interestFact],
+      person,
+      company,
+    });
+
+    const result = await rewriteSentenceWithAi({
+      sentence:
+        "I wanted to reach out and share my interest in AI agents with Razorpay.",
+      mode: "shorter",
+      allowedFacts: factsWithInterest,
+      apiKey: "gemini-key",
+      metaApiKey: null,
+      fetchFn: async () =>
+        geminiOkResponse({
+          rewritten: "I focus on AI agents and follow Razorpay closely.",
+        }),
+    });
+
+    assert.equal(result.engine, "gemini");
+    assert.equal(result.factCheck.allBacked, true);
+    assert.equal(result.factCheck.sentences[0]?.status, "supported");
+    assert.ok(
+      result.factCheck.sentences[0]?.factIds.includes("user-fact-f-ai-agents")
+    );
+  });
 });

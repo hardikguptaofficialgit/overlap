@@ -5,6 +5,7 @@ import { suggestReplyWithAi } from "@/lib/ai/reply-suggest";
 import { rewriteSentenceWithAi } from "@/lib/ai/rewrite";
 import { suggestSubjectsWithAi } from "@/lib/ai/subjects";
 import { getWhyFounderSummaryForUser } from "@/lib/ai/why-founder-service";
+import { getAuthAdapter } from "@/lib/auth/adapter";
 import { diffWords } from "@/lib/draft/diff";
 import { factCheckDraft } from "@/lib/draft/factcheck";
 import { buildAllowedFacts } from "@/lib/draft/facts";
@@ -22,6 +23,7 @@ import {
   preflightDraftGmailSend,
   sendDraftViaGmail,
 } from "@/lib/email/send-service";
+import { filterMatches } from "@/lib/filters";
 import { CalendarError, listUpcoming } from "@/lib/integrations/calendar";
 import {
   CALENDAR_EVENTS_SCOPE,
@@ -31,6 +33,7 @@ import { listEnrichedMatchesForUser } from "@/lib/matches-service";
 import {
   createFollowUpDraft,
   filterActiveDrafts,
+  FollowUpError,
   loadUserBoardState,
   markDraftReplied,
   markDraftSent,
@@ -48,6 +51,7 @@ import {
 } from "@/lib/rate-limit";
 import type { OverlapStore } from "@/lib/store";
 import {
+  completeTask,
   enrichTasks,
   normalizeTaskDueAt,
   syncTaskToCalendar,
@@ -61,16 +65,31 @@ import {
   taskKindSchema,
   taskStatusSchema,
 } from "@/lib/validation";
-import { hasHiringSignal } from "@/lib/whynow";
 
 export interface McpToolExecutionContext {
   userId: string;
+  userName?: string | null;
   token: ApiToken;
   origin: string;
   store: OverlapStore;
   fetchFn?: typeof fetch;
   dailyCap?: number;
   signal?: AbortSignal;
+}
+
+async function resolveSessionUserName(
+  ctx: McpToolExecutionContext
+): Promise<string | null> {
+  if (ctx.userName !== undefined) {
+    return ctx.userName?.trim() || null;
+  }
+  try {
+    const adapter = getAuthAdapter();
+    const user = adapter.getUser ? await adapter.getUser(ctx.userId) : null;
+    return user?.name?.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 export interface McpToolSuccess {
@@ -269,22 +288,12 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
     }),
     async execute(args, ctx) {
       const result = await listEnrichedMatchesForUser(ctx.userId, ctx.store);
-      let filtered = result.matches;
+      let filtered = filterMatches(result.matches, {
+        stage: args.stage,
+        city: args.city,
+        hiring: args.hiring,
+      });
 
-      if (args.stage) {
-        const stageLower = args.stage.toLowerCase();
-        filtered = filtered.filter(
-          (m) => m.company.stage.trim().toLowerCase() === stageLower
-        );
-      }
-      if (args.city) {
-        const cityLower = args.city.toLowerCase();
-        filtered = filtered.filter(
-          (m) =>
-            m.company.city.trim().toLowerCase() === cityLower ||
-            m.person.location.trim().toLowerCase() === cityLower
-        );
-      }
       if (args.domain) {
         const domainLower = args.domain.toLowerCase();
         filtered = filtered.filter(
@@ -292,9 +301,6 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
             m.company.sector.trim().toLowerCase() === domainLower ||
             m.company.website.toLowerCase().includes(domainLower)
         );
-      }
-      if (args.hiring) {
-        filtered = filtered.filter((m) => hasHiringSignal(m.company));
       }
 
       const page = paginateItems(filtered, args.limit, args.cursor);
@@ -420,13 +426,15 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       if (!personRecord) {
         return mcpErr("NOT_FOUND", "Founder not found.");
       }
-      const [profile, allFacts] = await Promise.all([
+      const [profile, allFacts, sessionUserName] = await Promise.all([
         ctx.store.getProfile(ctx.userId),
         ctx.store.listFacts(ctx.userId),
+        resolveSessionUserName(ctx),
       ]);
       const tone = args.tone ?? profile?.preferences?.preferredTone ?? "short";
       const generated = await generateDraftWithOptionalLlm({
         profile,
+        sessionUserName,
         facts: allFacts,
         person: personRecord.person,
         company: personRecord.company,
@@ -470,10 +478,11 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       if (!draft) {
         return mcpErr("NOT_FOUND", "Draft not found.");
       }
-      const [personRecord, profile, allFacts] = await Promise.all([
+      const [personRecord, profile, allFacts, sessionUserName] = await Promise.all([
         ctx.store.getPerson(draft.personId),
         ctx.store.getProfile(ctx.userId),
         ctx.store.listFacts(ctx.userId),
+        resolveSessionUserName(ctx),
       ]);
       const allowedFacts = personRecord
         ? buildAllowedFacts({
@@ -481,6 +490,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
             facts: allFacts,
             person: personRecord.person,
             company: personRecord.company,
+            sessionUserName,
           })
         : [];
       const factCheck = factCheckDraft({
@@ -508,11 +518,12 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       ...paginationFields,
     }),
     async execute(args, ctx) {
-      const [drafts, people, profile, allFacts] = await Promise.all([
+      const [drafts, people, profile, allFacts, sessionUserName] = await Promise.all([
         ctx.store.listDrafts(ctx.userId),
         ctx.store.listPeople(),
         ctx.store.getProfile(ctx.userId),
         ctx.store.listFacts(ctx.userId),
+        resolveSessionUserName(ctx),
       ]);
       const peopleMap = new Map(people.map((entry) => [entry.person.id, entry]));
       const sorted = filterActiveDrafts(drafts, peopleMap).sort((a, b) =>
@@ -532,6 +543,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
                 facts: allFacts,
                 person: personRecord.person,
                 company: personRecord.company,
+                sessionUserName,
               }),
               generatedSentences: draft.generatedSentences,
             })
@@ -596,10 +608,11 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       };
       await ctx.store.saveDraft(ctx.userId, updated);
 
-      const [personRecord, profile, allFacts] = await Promise.all([
+      const [personRecord, profile, allFacts, sessionUserName] = await Promise.all([
         ctx.store.getPerson(updated.personId),
         ctx.store.getProfile(ctx.userId),
         ctx.store.listFacts(ctx.userId),
+        resolveSessionUserName(ctx),
       ]);
       const allowedFacts = personRecord
         ? buildAllowedFacts({
@@ -607,6 +620,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
             facts: allFacts,
             person: personRecord.person,
             company: personRecord.company,
+            sessionUserName,
           })
         : [];
       const factCheck = factCheckDraft({
@@ -642,10 +656,11 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       if (!draft) {
         return mcpErr("NOT_FOUND", "Draft not found.");
       }
-      const [personRecord, profile, allFacts] = await Promise.all([
+      const [personRecord, profile, allFacts, sessionUserName] = await Promise.all([
         ctx.store.getPerson(draft.personId),
         ctx.store.getProfile(ctx.userId),
         ctx.store.listFacts(ctx.userId),
+        resolveSessionUserName(ctx),
       ]);
       if (!personRecord) {
         return mcpErr("NOT_FOUND", "Founder not found.");
@@ -655,6 +670,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         facts: allFacts,
         person: personRecord.person,
         company: personRecord.company,
+        sessionUserName,
       });
       const result = await rewriteSentenceWithAi({
         sentence: args.sentence,
@@ -721,10 +737,11 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       if (!draft) {
         return mcpErr("NOT_FOUND", "Draft not found.");
       }
-      const [personRecord, profile, allFacts] = await Promise.all([
+      const [personRecord, profile, allFacts, sessionUserName] = await Promise.all([
         ctx.store.getPerson(draft.personId),
         ctx.store.getProfile(ctx.userId),
         ctx.store.listFacts(ctx.userId),
+        resolveSessionUserName(ctx),
       ]);
       const allowedFacts = personRecord
         ? buildAllowedFacts({
@@ -732,6 +749,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
             facts: allFacts,
             person: personRecord.person,
             company: personRecord.company,
+            sessionUserName,
           })
         : [];
       const factCheck = factCheckDraft({
@@ -788,6 +806,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
 
         if (decision.duplicate) {
           return mcpOk({
+            status: "sent",
             duplicate: true,
             ...decision.record,
           });
@@ -864,6 +883,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
 
       if (result.duplicate) {
         return mcpOk({
+          status: "sent",
           duplicate: true,
           ...result.record,
         });
@@ -1095,13 +1115,23 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         return mcpErr("RATE_LIMITED", "AI rate limit exceeded. Try again later.");
       }
 
-      const created = await createFollowUpDraft({
-        store: ctx.store,
-        userId: ctx.userId,
-        draftId: args.draftId,
-        day: args.day,
-        signal: ctx.signal,
-      });
+      const sessionUserName = await resolveSessionUserName(ctx);
+      let created: Awaited<ReturnType<typeof createFollowUpDraft>>;
+      try {
+        created = await createFollowUpDraft({
+          store: ctx.store,
+          userId: ctx.userId,
+          draftId: args.draftId,
+          day: args.day,
+          sessionUserName,
+          signal: ctx.signal,
+        });
+      } catch (err) {
+        if (err instanceof FollowUpError) {
+          return mcpErr(err.code, err.message);
+        }
+        throw err;
+      }
       if (!created) {
         return mcpErr("NOT_FOUND", "Draft not found.");
       }
@@ -1109,6 +1139,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       return mcpOk({
         followUpDraft: created.followUpDraft,
         event: created.event,
+        factCheck: created.factCheck,
         day: created.day,
         engine: created.followUpDraft.engine ?? "rules",
         board,
@@ -1137,10 +1168,11 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       if (!draft) {
         return mcpErr("NOT_FOUND", "Draft not found.");
       }
-      const [personRecord, profile, allFacts] = await Promise.all([
+      const [personRecord, profile, allFacts, sessionUserName] = await Promise.all([
         ctx.store.getPerson(draft.personId),
         ctx.store.getProfile(ctx.userId),
         ctx.store.listFacts(ctx.userId),
+        resolveSessionUserName(ctx),
       ]);
       if (!personRecord) {
         return mcpErr("NOT_FOUND", "Founder not found.");
@@ -1150,6 +1182,7 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
         originalSubject: draft.subject,
         originalBody: draft.body,
         profile,
+        sessionUserName,
         facts: allFacts,
         person: personRecord.person,
         company: personRecord.company,
@@ -1271,14 +1304,15 @@ export const MCP_TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
       taskId: routeIdSchema,
     }),
     async execute(args, ctx) {
-      const existing = await ctx.store.getTask(ctx.userId, args.taskId);
-      if (!existing) {
+      const updated = await completeTask({
+        store: ctx.store,
+        userId: ctx.userId,
+        taskId: args.taskId,
+        fetchFn: ctx.fetchFn,
+      });
+      if (!updated) {
         return mcpErr("NOT_FOUND", "Task not found.");
       }
-      const updated = await ctx.store.saveTask(ctx.userId, {
-        ...existing,
-        status: "done",
-      });
       return mcpOk({ task: updated });
     },
   }),

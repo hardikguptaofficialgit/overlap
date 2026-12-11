@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   buildFilterUrl,
+  cityMatches,
   countPopoverFilters,
   filterCompanies,
   filterMatches,
   getActiveFilterChips,
+  normalizeCityAlias,
+  resolveCityOption,
 } from "./filters";
 import type { Company, Person } from "./types";
 import { parseFilterParams } from "./validation";
@@ -183,5 +186,50 @@ describe("lib/filters & URL param parsing", () => {
       "/matches?stage=Series+C&city=Bengaluru&sector=Fintech&hiring=1&recentFunding=1"
     );
     assert.equal(buildFilterUrl("/matches", {}), "/matches");
+  });
+
+  it("normalizes city aliases case-insensitively across companies and matches", () => {
+    assert.equal(normalizeCityAlias("Bangalore"), "bengaluru");
+    assert.equal(normalizeCityAlias("BENGALURU"), "bengaluru");
+    assert.equal(normalizeCityAlias("bombay"), "mumbai");
+    assert.equal(normalizeCityAlias("Gurgaon"), "gurugram");
+    assert.equal(normalizeCityAlias("NCR"), "delhi");
+    assert.equal(normalizeCityAlias("New Delhi"), "delhi");
+    assert.equal(normalizeCityAlias("SF"), "san francisco");
+    assert.equal(normalizeCityAlias("Bay Area"), "san francisco");
+    assert.equal(cityMatches("Bengaluru", "bangalore"), true);
+    assert.equal(resolveCityOption("bangalore", ["Bengaluru", "Mumbai"]), "Bengaluru");
+
+    assert.deepEqual(
+      filterCompanies(COMPANIES, { city: "bangalore" }, NOW).map((c) => c.id),
+      ["co-a", "co-c"]
+    );
+    assert.deepEqual(
+      filterCompanies(COMPANIES, { city: "Bombay" }, NOW).map((c) => c.id),
+      ["co-b"]
+    );
+
+    const aliasCompanies: Company[] = [
+      { ...COMPANIES[0]!, id: "co-del", city: "New Delhi" },
+      { ...COMPANIES[0]!, id: "co-ggn", city: "Gurugram" },
+      { ...COMPANIES[0]!, id: "co-sf", city: "San Francisco" },
+    ];
+    const rows = aliasCompanies.map((company) => ({
+      company,
+      person: makePerson(company.id, company.city),
+    }));
+
+    assert.deepEqual(
+      filterMatches(rows, { city: "NCR" }, NOW).map((r) => r.company.id),
+      ["co-del"]
+    );
+    assert.deepEqual(
+      filterMatches(rows, { city: "gurgaon" }, NOW).map((r) => r.company.id),
+      ["co-ggn"]
+    );
+    assert.deepEqual(
+      filterMatches(rows, { city: "bay area" }, NOW).map((r) => r.company.id),
+      ["co-sf"]
+    );
   });
 });

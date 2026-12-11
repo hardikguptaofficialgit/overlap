@@ -1,5 +1,6 @@
 import { Funnel, MagnifyingGlass, X } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { resolveCityOption } from "@/lib/filters";
 
 interface BrowseFiltersProps {
   action: string;
@@ -88,7 +89,7 @@ export function BrowseFilters({
           <select
             id="browse-city"
             name="city"
-            defaultValue={city}
+            defaultValue={resolveCityOption(city, cities)}
             className="clay-inset clay-focus w-full px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
           >
             <option value="">All cities</option>

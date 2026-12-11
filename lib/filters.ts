@@ -16,6 +16,45 @@ export interface ActiveFilterChip {
   tone: "sage" | "lilac" | "sky" | "peach" | "butter";
 }
 
+const CITY_ALIASES: Record<string, string> = {
+  bangalore: "bengaluru",
+  bengaluru: "bengaluru",
+  bombay: "mumbai",
+  mumbai: "mumbai",
+  gurgaon: "gurugram",
+  gurugram: "gurugram",
+  delhi: "delhi",
+  "new delhi": "delhi",
+  ncr: "delhi",
+  "delhi ncr": "delhi",
+  "delhi-ncr": "delhi",
+  sf: "san francisco",
+  "san francisco": "san francisco",
+  "bay area": "san francisco",
+  "sf bay area": "san francisco",
+};
+
+/** Normalizes known city aliases case-insensitively to a shared canonical key. */
+export function normalizeCityAlias(city: string): string {
+  const cleaned = city.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  return CITY_ALIASES[cleaned] ?? cleaned;
+}
+
+/** Returns true when two city names match case-insensitively or via known aliases. */
+export function cityMatches(candidate: string, filter: string): boolean {
+  const normFilter = normalizeCityAlias(filter);
+  if (!normFilter) return true;
+  return normalizeCityAlias(candidate) === normFilter;
+}
+
+/** Resolves a city filter value to the matching dropdown option if one exists. */
+export function resolveCityOption(city: string, options: string[]): string {
+  const trimmed = city.trim();
+  if (!trimmed) return "";
+  return options.find((option) => cityMatches(option, trimmed)) ?? trimmed;
+}
+
 function equalsIgnoreCase(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
@@ -23,6 +62,7 @@ function equalsIgnoreCase(a: string, b: string): boolean {
 function matchesQuery(company: Company, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
+  if (cityMatches(company.city, q)) return true;
   return [company.name, company.sector, company.city, company.stage, company.oneLiner]
     .some((field) => field.toLowerCase().includes(q));
 }
@@ -44,7 +84,7 @@ export function filterCompanies(
     if (sector && !equalsIgnoreCase(company.sector, sector)) {
       return false;
     }
-    if (city && !equalsIgnoreCase(company.city, city)) {
+    if (city && !cityMatches(company.city, city)) {
       return false;
     }
     if (stage && !equalsIgnoreCase(company.stage, stage)) {
@@ -83,8 +123,8 @@ export function filterMatches<
     }
     if (
       city &&
-      !equalsIgnoreCase(company.city, city) &&
-      !equalsIgnoreCase(person.location, city)
+      !cityMatches(company.city, city) &&
+      !cityMatches(person.location, city)
     ) {
       return false;
     }

@@ -59,6 +59,7 @@ export async function POST(
     facts: allFacts,
     person: personRecord.person,
     company: personRecord.company,
+    sessionUserName: user.name,
   });
 
   const result = await rewriteSentenceWithAi({

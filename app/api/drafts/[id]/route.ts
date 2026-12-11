@@ -38,6 +38,7 @@ export async function GET(
         facts: allFacts,
         person: personRecord.person,
         company: personRecord.company,
+        sessionUserName: user.name,
       })
     : [];
 
@@ -123,6 +124,7 @@ export async function PATCH(
         facts: allFacts,
         person: personRecord.person,
         company: personRecord.company,
+        sessionUserName: user.name,
       })
     : [];
 

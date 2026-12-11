@@ -14,6 +14,8 @@ import {
   type AiEngine,
   callLlmJson,
   hasDraftCliche,
+  hasPlaceholderCandidateName,
+  resolveSenderName,
   sanitizeAiPlainText,
 } from "./provider";
 
@@ -24,6 +26,7 @@ export interface GenerateFollowUpInput extends AiCallOptions {
   originalSubject: string;
   originalBody?: string;
   profile: Profile | null;
+  sessionUserName?: string | null;
   facts: Fact[];
   person: Person;
   company: Company;
@@ -60,6 +63,7 @@ const FOLLOW_UP_SYSTEM_PROMPT = [
   "2. Reference the original draft subject (for example in Re: <original subject> or in the opening line).",
   "3. Use ONLY facts present in ALLOWED_FACTS. Do NOT introduce any new companies, colleges, cities, skills, years, or metrics.",
   "4. No cliches like 'hope this email finds you well', 'circle back', or 'touching base'. No em dashes or en dashes.",
+  "5. Greet the founder by first name (FOUNDER_FIRST_NAME) and sign off with SENDER_NAME if provided; if SENDER_NAME is none, end with 'Best regards' with NO name line. Never write 'Candidate' or '[Your Name]'.",
 ].join("\n");
 
 function cleanBaseSubject(raw: string, fallbackCompany: string): string {
@@ -90,6 +94,7 @@ export function buildRulesFollowUp({
   day,
   originalSubject,
   profile,
+  sessionUserName,
   facts,
   person,
   company,
@@ -99,6 +104,7 @@ export function buildRulesFollowUp({
   | "day"
   | "originalSubject"
   | "profile"
+  | "sessionUserName"
   | "facts"
   | "person"
   | "company"
@@ -106,12 +112,12 @@ export function buildRulesFollowUp({
 >): Omit<GenerateFollowUpResult, "engine"> {
   const allowedFacts =
     providedAllowedFacts ??
-    buildAllowedFacts({ profile, facts, person, company });
+    buildAllowedFacts({ profile, facts, person, company, sessionUserName });
 
   const baseSubject = cleanBaseSubject(originalSubject, company.name);
   const subject = sanitizeAiPlainText(`Re: ${baseSubject}`).slice(0, 140);
   const firstName = firstNameOf(person.name);
-  const userName = profile?.name?.trim();
+  const userName = resolveSenderName(profile?.name, sessionUserName);
   const signOff = userName ? `Best, ${userName}` : "Best regards";
 
   // Quote original subject in the opening only if it passes fact-check cleanly
@@ -160,6 +166,11 @@ export function buildRulesFollowUp({
 export async function generateFollowUpWithAi(
   input: GenerateFollowUpInput
 ): Promise<GenerateFollowUpResult> {
+  const resolvedSenderName = resolveSenderName(
+    input.profile?.name,
+    input.sessionUserName
+  );
+  const founderFirstName = firstNameOf(input.person.name);
   const allowedFacts =
     input.allowedFacts ??
     buildAllowedFacts({
@@ -167,6 +178,7 @@ export async function generateFollowUpWithAi(
       facts: input.facts,
       person: input.person,
       company: input.company,
+      sessionUserName: resolvedSenderName,
     });
 
   const baseSubject = cleanBaseSubject(
@@ -186,6 +198,8 @@ export async function generateFollowUpWithAi(
 
   const userPrompt = [
     `FOLLOW_UP_DAY: ${input.day}`,
+    `FOUNDER_FIRST_NAME: ${founderFirstName}`,
+    `SENDER_NAME: ${resolvedSenderName ?? "(none - omit name in sign-off)"}`,
     `GUIDANCE: ${dayGuidance}`,
     `ORIGINAL_SUBJECT: ${baseSubject}`,
     "ALLOWED_FACTS:",
@@ -228,6 +242,10 @@ export async function generateFollowUpWithAi(
       const body = formatSentencesToBody(
         rawSentences.map((text) => ({ text, factIds: [], neutral: false }))
       );
+
+      if (hasPlaceholderCandidateName(body, resolvedSenderName)) {
+        return { ok: false, reason: "placeholder_name" };
+      }
 
       // Must reference original subject in subject or body
       const baseLower = baseSubject.toLowerCase();
@@ -289,6 +307,7 @@ export async function generateFollowUpWithAi(
     day: input.day,
     originalSubject: input.originalSubject,
     profile: input.profile,
+    sessionUserName: resolvedSenderName,
     facts: input.facts,
     person: input.person,
     company: input.company,

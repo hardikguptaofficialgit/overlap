@@ -36,6 +36,7 @@ export async function GET() {
             facts: allFacts,
             person: personRecord.person,
             company: personRecord.company,
+            sessionUserName: user.name,
           }),
           generatedSentences: draft.generatedSentences,
         })
@@ -102,6 +103,7 @@ export async function POST(request: Request) {
       parsed.data.tone ?? profile?.preferences?.preferredTone ?? "short";
     const generated = await generateDraftWithOptionalLlm({
       profile,
+      sessionUserName: user.name,
       facts: allFacts,
       person: personRecord.person,
       company: personRecord.company,

@@ -58,6 +58,7 @@ export async function POST(
     originalSubject: draft.subject,
     originalBody: draft.body,
     profile,
+    sessionUserName: user.name,
     facts: allFacts,
     person: personRecord.person,
     company: personRecord.company,

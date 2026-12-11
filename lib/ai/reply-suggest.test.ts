@@ -259,4 +259,45 @@ describe("lib/ai/reply-suggest", () => {
     assert.equal(res.factCheck.allBacked, true);
     assert.ok(res.body.toLowerCase().includes("happy to share more about that"));
   });
+
+  it("rejects bare Hello or Candidate sign-off from LLM and greets founder by first name using sessionUserName or omitting name", async () => {
+    const res = await suggestReplyWithAi({
+      replyText: "Let's chat next week.",
+      originalSubject: "Razorpay note",
+      profile: null,
+      sessionUserName: "Neha Gupta",
+      facts,
+      person,
+      company,
+      apiKey: "gemini-key",
+      metaApiKey: null,
+      fetchFn: async () =>
+        geminiOkResponse({
+          subject: "Re: Razorpay note",
+          sentences: [
+            { text: "Hello," },
+            { text: "Thanks for replying on Razorpay, happy to chat next week." },
+            { text: "Best regards, Candidate" },
+          ],
+        }),
+    });
+
+    assert.equal(res.engine, "rules");
+    assert.ok(res.body.startsWith("Hi Shashank,"));
+    assert.ok(res.body.includes("Best, Neha Gupta"));
+    assert.equal(res.body.includes("Candidate"), false);
+
+    const noName = buildRulesReplySuggestion({
+      replyText: "Let's chat next week.",
+      originalSubject: "Razorpay note",
+      profile: null,
+      sessionUserName: null,
+      facts,
+      person,
+      company,
+    });
+    assert.ok(noName.body.startsWith("Hi Shashank,"));
+    assert.ok(noName.body.endsWith("Best regards"));
+    assert.equal(noName.body.includes("Candidate"), false);
+  });
 });

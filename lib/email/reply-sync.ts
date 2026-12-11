@@ -241,6 +241,7 @@ export async function syncGmailReplies({
         userId,
         draftId: sent.draftId,
         note: `Reply detected from ${earliestReply.fromEmail}`,
+        fetchFn: resolvedFetch,
         now: repliedAtIso,
       });
       repliesFound += 1;
