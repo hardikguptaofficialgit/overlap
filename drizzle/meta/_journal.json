@@ -22,6 +22,13 @@
       "when": 1797001464761,
       "tag": "0002_eager_crystal",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797002344799,
+      "tag": "0003_even_madelyne_pryor",
+      "breakpoints": true
     }
   ]
 }

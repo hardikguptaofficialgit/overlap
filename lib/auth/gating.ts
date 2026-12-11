@@ -5,6 +5,8 @@ const PUBLIC_EXACT_PATHS = new Set<string>([
   "/sign-in",
   "/privacy",
   "/terms",
+  "/docs/mcp",
+  "/api/mcp",
   "/favicon.ico",
   "/icon.png",
   "/apple-icon.png",

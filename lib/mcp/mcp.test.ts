@@ -1,0 +1,912 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { getRequestOrigin } from "@/lib/integrations/google";
+import { handleMcpHttpRequest } from "@/lib/mcp/server";
+import {
+  authenticateMcpBearerToken,
+  constantTimeHashEqual,
+  generateApiTokenMaterial,
+  hashApiToken,
+} from "@/lib/mcp/tokens";
+import { mcpTokenRateLimiter } from "@/lib/rate-limit";
+import { createFileStore, type OverlapStore } from "@/lib/store";
+import type { ApiToken, ApiTokenScope, Draft } from "@/lib/types";
+
+function parseToolJson(result: {
+  content?: Array<{ type: string; text?: string }>;
+  structuredContent?: Record<string, unknown>;
+  isError?: boolean;
+}) {
+  const text = result.content?.[0]?.text ?? "{}";
+  return JSON.parse(text) as Record<string, unknown>;
+}
+
+async function createTokenInStore(
+  store: OverlapStore,
+  userId: string,
+  scopes: ApiTokenScope[],
+  overrides?: Partial<ApiToken>
+): Promise<{ rawToken: string; token: ApiToken }> {
+  const { rawToken, prefix, hash } = generateApiTokenMaterial();
+  const now = new Date().toISOString();
+  const token: ApiToken = {
+    id: randomUUID(),
+    userId,
+    name: "Test Token",
+    prefix,
+    hash,
+    scopes,
+    createdAt: now,
+    lastUsedAt: null,
+    expiresAt: null,
+    revokedAt: null,
+    ...overrides,
+  };
+  const saved = await store.saveApiToken(userId, token);
+  return { rawToken, token: saved };
+}
+
+function createInProcessClient(input: {
+  rawToken: string;
+  store: OverlapStore;
+  fetchFn?: typeof fetch;
+  dailyCap?: number;
+}) {
+  const transport = new StreamableHTTPClientTransport(
+    new URL("http://127.0.0.1:3000/api/mcp"),
+    {
+      requestInit: {
+        headers: {
+          Authorization: `Bearer ${input.rawToken}`,
+        },
+      },
+      fetch: async (url, init) => {
+        const req = new Request(url.toString(), init);
+        return handleMcpHttpRequest(req, {
+          store: input.store,
+          fetchFn: input.fetchFn,
+          dailyCap: input.dailyCap,
+        });
+      },
+    }
+  );
+  const client = new Client({ name: "mcp-test-client", version: "1.0.0" });
+  return { client, transport };
+}
+
+describe("Overlap MCP server, tokens, agent mode, and guards", () => {
+  let tmpDir: string;
+  let store: OverlapStore;
+  const userA = "mcp-user-a";
+  const userB = "mcp-user-b";
+  let draftAId: string;
+  let draftBId: string;
+  let taskBId: string;
+  let prevGeminiKey: string | undefined;
+  let prevMetaKey: string | undefined;
+
+  before(async () => {
+    prevGeminiKey = process.env.GEMINI_API_KEY;
+    prevMetaKey = process.env.META_LLAMA_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.META_LLAMA_API_KEY;
+    tmpDir = await mkdtemp(path.join(os.tmpdir(), "overlap-mcp-test-"));
+    store = createFileStore(tmpDir);
+    const now = new Date().toISOString();
+
+    await store.saveProfile(userA, {
+      id: userA,
+      userId: userA,
+      name: "Aarav Test",
+      email: "aarav@overlap.local",
+      headline: "IIT Bombay · Fintech",
+      summary: "Built UPI payments infrastructure.",
+      skills: ["TypeScript", "Payments"],
+      targetSectors: ["Fintech"],
+      targetCities: ["Bengaluru"],
+      proofOfWork: "Built UPI payments engine",
+      cvFileName: null,
+      cvText: "IIT Bombay\nTypeScript\nPayments",
+      answers: {
+        hometown: "Pune",
+        collegeCity: "Mumbai",
+        activities: "Open source payments",
+        interests: "Fintech",
+        targetSectors: ["Fintech"],
+      },
+      updatedAt: now,
+    });
+
+    await store.saveFact(userA, {
+      id: "fact-a-1",
+      userId: userA,
+      personId: null,
+      companyId: null,
+      label: "education",
+      value: "IIT Bombay",
+      source: "cv",
+      verified: true,
+      createdAt: now,
+    });
+
+    const draftA: Draft = {
+      id: "draft-a-1",
+      userId: userA,
+      personId: "harshil-mathur",
+      companyId: "razorpay",
+      toEmail: "harshil@razorpay.com",
+      subject: "Quick note on Razorpay",
+      body: "Hi Harshil, I studied at IIT Bombay and work on payments.",
+      status: "draft",
+      tone: "short",
+      engine: "template",
+      seed: 0,
+      generatedSubject: "Quick note on Razorpay",
+      generatedBody: "Hi Harshil, I studied at IIT Bombay and work on payments.",
+      generatedSentences: [
+        {
+          text: "Hi Harshil, I studied at IIT Bombay and work on payments.",
+          factIds: ["fact-a-1"],
+          neutral: true,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+    await store.saveDraft(userA, draftA);
+    draftAId = draftA.id;
+
+    const draftB: Draft = {
+      id: "draft-b-1",
+      userId: userB,
+      personId: "harshil-mathur",
+      companyId: "razorpay",
+      toEmail: "harshil@razorpay.com",
+      subject: "Secret draft B",
+      body: "Hi Harshil, private draft B.",
+      status: "draft",
+      createdAt: now,
+      updatedAt: now,
+    };
+    await store.saveDraft(userB, draftB);
+    draftBId = draftB.id;
+
+    const taskB = await store.saveTask(userB, {
+      id: "task-b-1",
+      userId: userB,
+      draftId: draftBId,
+      personId: "harshil-mathur",
+      title: "User B private task",
+      notes: "",
+      dueAt: now,
+      kind: "custom",
+      status: "open",
+      calendarEventId: null,
+      calendarSyncedAt: null,
+      createdAt: now,
+    });
+    taskBId = taskB.id;
+
+    await store.saveDoNotContact(userB, {
+      id: "dnc-b-1",
+      userId: userB,
+      entry: "blocked-b@example.com",
+      kind: "email",
+      reason: "User B rule",
+      createdAt: now,
+    });
+  });
+
+  after(async () => {
+    if (prevGeminiKey !== undefined) process.env.GEMINI_API_KEY = prevGeminiKey;
+    if (prevMetaKey !== undefined) process.env.META_LLAMA_API_KEY = prevMetaKey;
+    await mcpTokenRateLimiter.reset();
+    await rm(tmpDir, { recursive: true, force: true });
+  });
+
+  it("generates ovl_ tokens, hashes with sha256, verifies constant-time, and rejects missing/malformed/unknown/expired/revoked", async () => {
+    const mat = generateApiTokenMaterial();
+    assert.ok(mat.rawToken.startsWith("ovl_"));
+    assert.equal(mat.prefix, mat.rawToken.slice(0, 8));
+    assert.equal(mat.hash, hashApiToken(mat.rawToken));
+    assert.equal(constantTimeHashEqual(mat.hash, mat.hash), true);
+    assert.equal(constantTimeHashEqual(mat.hash, "0".repeat(64)), false);
+
+    const { rawToken, token } = await createTokenInStore(store, userA, ["read"]);
+    assert.notEqual(token.hash, rawToken);
+
+    const validAuth = await authenticateMcpBearerToken(
+      `Bearer ${rawToken}`,
+      store
+    );
+    assert.equal(validAuth.ok, true);
+    if (validAuth.ok) {
+      assert.equal(validAuth.userId, userA);
+      assert.ok(validAuth.token.lastUsedAt);
+    }
+
+    // Missing / malformed / unknown / expired / revoked -> 401 with WWW-Authenticate
+    const expiredToken = await createTokenInStore(store, userA, ["read"], {
+      expiresAt: new Date(Date.now() - 60_000).toISOString(),
+    });
+    const revokedToken = await createTokenInStore(store, userA, ["read"], {
+      revokedAt: new Date().toISOString(),
+    });
+
+    const badHeaders = [
+      null,
+      "Basic abc",
+      "Bearer not_an_ovl_token",
+      `Bearer ovl_${"a".repeat(43)}`,
+      `Bearer ${expiredToken.rawToken}`,
+      `Bearer ${revokedToken.rawToken}`,
+    ];
+
+    for (const authHeader of badHeaders) {
+      const headers = new Headers({
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      });
+      if (authHeader) headers.set("Authorization", authHeader);
+
+      const res = await handleMcpHttpRequest(
+        new Request("http://127.0.0.1:3000/api/mcp", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: {
+              protocolVersion: "2025-03-26",
+              capabilities: {},
+              clientInfo: { name: "test", version: "1.0" },
+            },
+          }),
+        }),
+        { store }
+      );
+      assert.equal(res.status, 401);
+      assert.equal(
+        res.headers.get("www-authenticate"),
+        'Bearer realm="overlap"'
+      );
+      const body = (await res.json()) as {
+        error?: { code?: number; message?: string };
+      };
+      assert.equal(body.error?.message, "Authentication required.");
+    }
+  });
+
+  it("supports end-to-end in-process SDK Client + StreamableHTTPClientTransport tools/list and tools/call", async () => {
+    const { rawToken } = await createTokenInStore(store, userA, [
+      "read",
+      "draft",
+    ]);
+    const { client, transport } = createInProcessClient({ rawToken, store });
+    await client.connect(transport);
+
+    const listRes = await client.listTools();
+    assert.ok(listRes.tools.length >= 30);
+    assert.ok(listRes.tools.some((t) => t.name === "get_profile"));
+    assert.ok(listRes.tools.some((t) => t.name === "send_email"));
+
+    const profileRes = await client.callTool({
+      name: "get_profile",
+      arguments: {},
+    });
+    assert.equal(profileRes.isError, undefined);
+    const profileJson = parseToolJson(profileRes as never);
+    assert.equal(
+      (profileJson.profile as { name?: string })?.name,
+      "Aarav Test"
+    );
+
+    // JSON response negotiation when Accept: application/json only
+    const jsonOnlyRes = await handleMcpHttpRequest(
+      new Request("http://127.0.0.1:3000/api/mcp", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${rawToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 99,
+          method: "tools/call",
+          params: { name: "get_profile", arguments: {} },
+        }),
+      }),
+      { store }
+    );
+    assert.equal(jsonOnlyRes.status, 200);
+    assert.ok(
+      jsonOnlyRes.headers.get("content-type")?.includes("application/json")
+    );
+
+    await client.close();
+  });
+
+  it("enforces user isolation (user A cannot read/mutate user B draft, task, or DNC), scopes, Zod bad input, empty lists, and pagination", async () => {
+    const { rawToken } = await createTokenInStore(store, userA, ["read"]);
+    const { client, transport } = createInProcessClient({ rawToken, store });
+    await client.connect(transport);
+
+    // Cross-user isolation -> NOT_FOUND
+    const foreignDraft = await client.callTool({
+      name: "get_draft",
+      arguments: { draftId: draftBId },
+    });
+    assert.equal(foreignDraft.isError, true);
+    assert.equal(parseToolJson(foreignDraft as never).code, "NOT_FOUND");
+
+    // Scope enforcement -> FORBIDDEN_SCOPE
+    const forbiddenSend = await client.callTool({
+      name: "send_email",
+      arguments: {
+        draftId: draftAId,
+        to: "harshil@razorpay.com",
+        idempotencyKey: "k-scope",
+      },
+    });
+    assert.equal(forbiddenSend.isError, true);
+    assert.equal(
+      parseToolJson(forbiddenSend as never).code,
+      "FORBIDDEN_SCOPE"
+    );
+
+    // Empty lists return [] not errors
+    const dncList = await client.callTool({
+      name: "list_do_not_contact",
+      arguments: {},
+    });
+    assert.equal(dncList.isError, undefined);
+    assert.deepEqual(parseToolJson(dncList as never).items, []);
+
+    const tasksList = await client.callTool({
+      name: "list_tasks",
+      arguments: {},
+    });
+    assert.equal(tasksList.isError, undefined);
+    assert.deepEqual(parseToolJson(tasksList as never).items, []);
+
+    // Pagination on matches
+    const page1 = await client.callTool({
+      name: "list_matches",
+      arguments: { limit: 2 },
+    });
+    assert.equal(page1.isError, undefined);
+    const p1Json = parseToolJson(page1 as never);
+    assert.equal((p1Json.items as unknown[]).length, 2);
+    assert.equal(p1Json.nextCursor, "2");
+
+    const page2 = await client.callTool({
+      name: "list_matches",
+      arguments: { limit: 2, cursor: "2" },
+    });
+    const p2Json = parseToolJson(page2 as never);
+    assert.equal((p2Json.items as unknown[]).length, 2);
+
+    // Zod bad input -> clean isError: true with { code, message } without stack trace
+    const badInput = await client.callTool({
+      name: "list_matches",
+      arguments: { limit: 999 },
+    });
+    assert.equal(badInput.isError, true);
+    const badJson = parseToolJson(badInput as never);
+    assert.equal(badJson.code, "VALIDATION_ERROR");
+    assert.ok(!String(badJson.message).includes("\n    at "));
+
+    await client.close();
+
+    // User A with draft scope still gets NOT_FOUND on User B's task and DNC
+    const { rawToken: draftToken } = await createTokenInStore(store, userA, [
+      "read",
+      "draft",
+    ]);
+    const draftClient = createInProcessClient({ rawToken: draftToken, store });
+    await draftClient.client.connect(draftClient.transport);
+
+    const foreignTask = await draftClient.client.callTool({
+      name: "complete_task",
+      arguments: { taskId: taskBId },
+    });
+    assert.equal(foreignTask.isError, true);
+    assert.equal(parseToolJson(foreignTask as never).code, "NOT_FOUND");
+
+    const foreignDnc = await draftClient.client.callTool({
+      name: "remove_do_not_contact",
+      arguments: { entry: "blocked-b@example.com" },
+    });
+    assert.equal(foreignDnc.isError, true);
+    assert.equal(parseToolJson(foreignDnc as never).code, "NOT_FOUND");
+
+    await draftClient.client.close();
+  });
+
+  it("handles rate limits per token (60/min), CORS allow/deny/preflight, and 1MB request body limit", async () => {
+    const { rawToken, token } = await createTokenInStore(store, userA, ["read"]);
+    await mcpTokenRateLimiter.reset(token.id);
+    const now = Date.now();
+    for (let i = 0; i < 60; i++) {
+      const check = await mcpTokenRateLimiter.check(token.id, now);
+      assert.equal(check.allowed, true);
+    }
+
+    const { client, transport } = createInProcessClient({ rawToken, store });
+    await client.connect(transport);
+    const rateLimited = await client.callTool({
+      name: "get_profile",
+      arguments: {},
+    });
+    assert.equal(rateLimited.isError, true);
+    const rlJson = parseToolJson(rateLimited as never);
+    assert.equal(rlJson.code, "RATE_LIMITED");
+    assert.ok(typeof rlJson.retryAfter === "number" && rlJson.retryAfter >= 1);
+    await client.close();
+
+    // CORS disallowed origin -> 403
+    const denied = await handleMcpHttpRequest(
+      new Request("http://127.0.0.1:3000/api/mcp", {
+        method: "POST",
+        headers: {
+          Origin: "https://evil.example",
+          Authorization: `Bearer ${rawToken}`,
+        },
+      }),
+      { store }
+    );
+    assert.equal(denied.status, 403);
+
+    // CORS allowed origin via MCP_ALLOWED_ORIGINS + OPTIONS preflight
+    const prevOrigins = process.env.MCP_ALLOWED_ORIGINS;
+    process.env.MCP_ALLOWED_ORIGINS = "https://claude.ai";
+    try {
+      const preflight = await handleMcpHttpRequest(
+        new Request("http://127.0.0.1:3000/api/mcp", {
+          method: "OPTIONS",
+          headers: { Origin: "https://claude.ai" },
+        }),
+        { store }
+      );
+      assert.equal(preflight.status, 204);
+      assert.equal(
+        preflight.headers.get("access-control-allow-origin"),
+        "https://claude.ai"
+      );
+      assert.equal(
+        preflight.headers.get("access-control-expose-headers"),
+        "Mcp-Session-Id"
+      );
+    } finally {
+      if (prevOrigins === undefined) delete process.env.MCP_ALLOWED_ORIGINS;
+      else process.env.MCP_ALLOWED_ORIGINS = prevOrigins;
+    }
+
+    // Body > 1 MB -> 413 JSON-RPC error
+    const bigPayload = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "get_profile", arguments: { pad: "x".repeat(1_100_000) } },
+    });
+    const tooLarge = await handleMcpHttpRequest(
+      new Request("http://127.0.0.1:3000/api/mcp", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${rawToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: bigPayload,
+      }),
+      { store }
+    );
+    assert.equal(tooLarge.status, 413);
+    const tlBody = (await tooLarge.json()) as {
+      error?: { code?: number; message?: string };
+    };
+    assert.equal(tlBody.error?.code, -32000);
+  });
+
+  it("supports ask mode pending -> approve, auto mode, mid-batch daily cap, duplicate idempotencyKey, DNC, and revoked Gmail", async () => {
+    const userSend = "mcp-send-user";
+    const now = new Date().toISOString();
+    const gmailCalls: Array<{ url: string; body: unknown }> = [];
+    const fakeFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      gmailCalls.push({ url, body: init?.body });
+      return new Response(
+        JSON.stringify({
+          id: `gm-${gmailCalls.length}`,
+          threadId: `th-${gmailCalls.length}`,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+
+    const prevSecret = process.env.AUTH_SECRET;
+    process.env.AUTH_SECRET = "mcp-test-secret-32-bytes-minimum!!";
+    try {
+      const { encryptToken } = await import("@/lib/integrations/google");
+      await store.saveIntegration(userSend, {
+        id: "int-send-user",
+        userId: userSend,
+        provider: "google",
+        grantedScopes: [
+          "openid",
+          "email",
+          "https://www.googleapis.com/auth/gmail.send",
+        ],
+        accessTokenEncrypted: encryptToken(
+          "fake-access-token",
+          process.env.AUTH_SECRET
+        ),
+        refreshTokenEncrypted: encryptToken(
+          "fake-refresh-token",
+          process.env.AUTH_SECRET
+        ),
+        expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+        googleEmail: "sender@overlap.local",
+        status: "connected",
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const mkDraft = async (id: string) => {
+        const d: Draft = {
+          id,
+          userId: userSend,
+          personId: "harshil-mathur",
+          companyId: "razorpay",
+          toEmail: "harshil@razorpay.com",
+          subject: `Subject ${id}`,
+          body: "Hi Harshil, thanks for building Razorpay.",
+          status: "draft",
+          generatedSentences: [
+            {
+              text: "Hi Harshil, thanks for building Razorpay.",
+              factIds: [],
+              neutral: true,
+            },
+          ],
+          createdAt: now,
+          updatedAt: now,
+        };
+        return store.saveDraft(userSend, d);
+      };
+
+      const dAsk = await mkDraft("d-ask-1");
+      const dAuto1 = await mkDraft("d-auto-1");
+      const dAuto2 = await mkDraft("d-auto-2");
+      const dAuto3 = await mkDraft("d-auto-3");
+      const dDnc = await mkDraft("d-dnc-1");
+
+      const { rawToken } = await createTokenInStore(store, userSend, [
+        "read",
+        "draft",
+        "send",
+        "calendar",
+      ]);
+
+      // 1. Default "ask" mode -> creates pending send, no Gmail call
+      const askClient = createInProcessClient({
+        rawToken,
+        store,
+        fetchFn: fakeFetch,
+        dailyCap: 2,
+      });
+      await askClient.client.connect(askClient.transport);
+
+      const askRes = await askClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: dAsk.id,
+          to: "founder1@example.com",
+          idempotencyKey: "idem-ask-1",
+        },
+      });
+      assert.equal(askRes.isError, undefined);
+      const askJson = parseToolJson(askRes as never);
+      assert.equal(askJson.status, "pending_approval");
+      assert.ok(String(askJson.approveUrl).includes("/settings#agent-requests"));
+      assert.equal(gmailCalls.length, 0);
+
+      // Simulate human approval -> sends once
+      const { sendDraftViaGmail } = await import("@/lib/email/send-service");
+      const pending = await store.getPendingSend(
+        userSend,
+        String(askJson.pendingSendId)
+      );
+      assert.equal(pending?.status, "pending");
+      const approveSend = await sendDraftViaGmail({
+        userId: userSend,
+        draftId: pending!.draftId,
+        to: pending!.to,
+        confirm: true,
+        idempotencyKey: pending!.idempotencyKey!,
+        origin: getRequestOrigin(new Request("http://127.0.0.1:3000/")),
+        store,
+        fetchFn: fakeFetch,
+        dailyCap: 2,
+      });
+      assert.equal(approveSend.ok, true);
+      assert.equal(gmailCalls.length, 1);
+
+      // 2. Duplicate idempotencyKey -> duplicate: true, no 2nd Gmail call
+      const dupRes = await askClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: dAsk.id,
+          to: "founder1@example.com",
+          idempotencyKey: "idem-ask-1",
+        },
+      });
+      assert.equal(dupRes.isError, undefined);
+      assert.equal(parseToolJson(dupRes as never).duplicate, true);
+      assert.equal(gmailCalls.length, 1);
+
+      // 3. Switch to "auto" mode -> sends immediately, cap 2 mid-batch
+      await store.saveUserSettings(userSend, { agentMode: "auto" });
+
+      const auto2 = await askClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: dAuto1.id,
+          to: "founder2@example.com",
+          idempotencyKey: "idem-auto-1",
+        },
+      });
+      assert.equal(auto2.isError, undefined);
+      assert.equal(parseToolJson(auto2 as never).status, "sent");
+      assert.equal(gmailCalls.length, 2);
+
+      // Cap=2 reached -> 3rd send fails with DAILY_CAP + resetAt
+      const overCap = await askClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: dAuto2.id,
+          to: "founder3@example.com",
+          idempotencyKey: "idem-auto-2",
+        },
+      });
+      assert.equal(overCap.isError, true);
+      const overCapJson = parseToolJson(overCap as never);
+      assert.equal(overCapJson.code, "DAILY_CAP");
+      assert.ok(overCapJson.resetAt);
+      assert.equal(gmailCalls.length, 2);
+
+      // 4. DNC blocked
+      await store.saveDoNotContact(userSend, {
+        id: "dnc-send-1",
+        userId: userSend,
+        entry: "@blocked.example",
+        kind: "domain",
+        createdAt: now,
+      });
+      const dncRes = await askClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: dDnc.id,
+          to: "ceo@blocked.example",
+          idempotencyKey: "idem-dnc-1",
+        },
+      });
+      assert.equal(dncRes.isError, true);
+      assert.equal(parseToolJson(dncRes as never).code, "DO_NOT_CONTACT");
+
+      // 5. Calendar not connected -> CALENDAR_NOT_CONNECTED with settingsUrl
+      const calRes = await askClient.client.callTool({
+        name: "list_calendar_events",
+        arguments: {},
+      });
+      assert.equal(calRes.isError, true);
+      const calJson = parseToolJson(calRes as never);
+      assert.equal(calJson.code, "CALENDAR_NOT_CONNECTED");
+      assert.ok(String(calJson.settingsUrl).endsWith("/settings"));
+
+      // 6. Gmail revoked -> RECONNECT_REQUIRED with settingsUrl
+      const currentInt = await store.getIntegration(userSend, "google");
+      await store.saveIntegration(userSend, {
+        ...currentInt!,
+        status: "revoked",
+      });
+      const revokedClient = createInProcessClient({
+        rawToken,
+        store,
+        fetchFn: fakeFetch,
+        dailyCap: 10,
+      });
+      await revokedClient.client.connect(revokedClient.transport);
+      const revokedSend = await revokedClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          draftId: dAuto3.id,
+          to: "founder4@example.com",
+          idempotencyKey: "idem-revoked-1",
+        },
+      });
+      assert.equal(revokedSend.isError, true);
+      const revJson = parseToolJson(revokedSend as never);
+      assert.equal(revJson.code, "RECONNECT_REQUIRED");
+      assert.ok(String(revJson.settingsUrl).endsWith("/settings"));
+
+      await revokedClient.client.close();
+      await askClient.client.close();
+    } finally {
+      if (prevSecret === undefined) delete process.env.AUTH_SECRET;
+      else process.env.AUTH_SECRET = prevSecret;
+    }
+  });
+
+  it("exercises full Overlap workflow tools and token rotation", async () => {
+    const { rawToken, token } = await createTokenInStore(store, userA, [
+      "read",
+      "draft",
+      "send",
+      "calendar",
+    ]);
+    await mcpTokenRateLimiter.reset(token.id);
+    const { client, transport } = createInProcessClient({ rawToken, store });
+    await client.connect(transport);
+
+    const factsRes = await client.callTool({
+      name: "update_profile_facts",
+      arguments: { add: [{ kind: "skill", value: "Go" }] },
+    });
+    assert.equal(factsRes.isError, undefined);
+    const factsJson = parseToolJson(factsRes as never);
+    assert.equal((factsJson.added as unknown[]).length, 1);
+
+    const founderRes = await client.callTool({
+      name: "get_founder",
+      arguments: { personId: "harshil-mathur" },
+    });
+    assert.equal(founderRes.isError, undefined);
+
+    const companyRes = await client.callTool({
+      name: "get_company",
+      arguments: { companyId: "razorpay" },
+    });
+    assert.equal(companyRes.isError, undefined);
+
+    const whyRes = await client.callTool({
+      name: "why_this_founder",
+      arguments: { personId: "harshil-mathur" },
+    });
+    assert.equal(whyRes.isError, undefined);
+
+    const emailConf = await client.callTool({
+      name: "find_email",
+      arguments: { personId: "harshil-mathur" },
+    });
+    assert.equal(emailConf.isError, undefined);
+
+    const createdDraft = await client.callTool({
+      name: "create_draft",
+      arguments: { personId: "harshil-mathur", tone: "warm" },
+    });
+    assert.equal(createdDraft.isError, undefined);
+    const draftId = (parseToolJson(createdDraft as never).draft as { id: string }).id;
+
+    const updatedDraft = await client.callTool({
+      name: "update_draft",
+      arguments: { draftId, subject: "Updated subject" },
+    });
+    assert.equal(updatedDraft.isError, undefined);
+
+    const fc = await client.callTool({
+      name: "fact_check_draft",
+      arguments: { draftId },
+    });
+    assert.equal(fc.isError, undefined);
+
+    const subj = await client.callTool({
+      name: "suggest_subjects",
+      arguments: { draftId },
+    });
+    assert.equal(subj.isError, undefined);
+    assert.equal((parseToolJson(subj as never).subjects as unknown[]).length, 3);
+
+    const rewrite = await client.callTool({
+      name: "rewrite_sentence",
+      arguments: {
+        draftId,
+        sentence: "I studied at IIT Bombay.",
+        mode: "shorter",
+      },
+    });
+    assert.equal(rewrite.isError, undefined);
+
+    const listDrafts = await client.callTool({
+      name: "list_drafts",
+      arguments: { limit: 5 },
+    });
+    assert.equal(listDrafts.isError, undefined);
+
+    const sendStatus = await client.callTool({
+      name: "get_send_status",
+      arguments: {},
+    });
+    assert.equal(sendStatus.isError, undefined);
+    assert.equal(parseToolJson(sendStatus as never).agentMode, "ask");
+
+    const moveSent = await client.callTool({
+      name: "move_card",
+      arguments: { draftId, column: "sent", note: "Sent manually" },
+    });
+    assert.equal(moveSent.isError, undefined);
+
+    const followUp = await client.callTool({
+      name: "write_follow_up",
+      arguments: { draftId, day: 3 },
+    });
+    assert.equal(followUp.isError, undefined);
+
+    const suggestReply = await client.callTool({
+      name: "suggest_reply",
+      arguments: { draftId, replyText: "Sure, let's chat next week." },
+    });
+    assert.equal(suggestReply.isError, undefined);
+
+    const board = await client.callTool({
+      name: "get_board",
+      arguments: {},
+    });
+    assert.equal(board.isError, undefined);
+
+    const pendingList = await client.callTool({
+      name: "list_pending_sends",
+      arguments: {},
+    });
+    assert.equal(pendingList.isError, undefined);
+
+    const createdTask = await client.callTool({
+      name: "create_task",
+      arguments: { title: "Follow up manually", dueAt: "2026-12-22" },
+    });
+    assert.equal(createdTask.isError, undefined);
+    const taskId = (parseToolJson(createdTask as never).task as { id: string }).id;
+
+    const completedTask = await client.callTool({
+      name: "complete_task",
+      arguments: { taskId },
+    });
+    assert.equal(completedTask.isError, undefined);
+
+    const addDnc = await client.callTool({
+      name: "add_do_not_contact",
+      arguments: { entry: "@skip.example", note: "Requested opt out" },
+    });
+    assert.equal(addDnc.isError, undefined);
+
+    const rmDnc = await client.callTool({
+      name: "remove_do_not_contact",
+      arguments: { entry: "@skip.example" },
+    });
+    assert.equal(rmDnc.isError, undefined);
+
+    await client.close();
+
+    // Rotate revokes old token immediately
+    await store.saveApiToken(userA, {
+      ...token,
+      revokedAt: new Date().toISOString(),
+    });
+    const oldAuthAfterRotate = await authenticateMcpBearerToken(
+      `Bearer ${rawToken}`,
+      store
+    );
+    assert.equal(oldAuthAfterRotate.ok, false);
+    if (!oldAuthAfterRotate.ok) {
+      assert.equal(oldAuthAfterRotate.reason, "mcp_auth_revoked");
+    }
+  });
+});

@@ -14,7 +14,13 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { useState } from "react";
-import type { DoNotContactEntry, UserSettings } from "@/lib/types";
+import { McpSettingsCard } from "@/components/mcp-settings-card";
+import type { EnrichedPendingSend } from "@/lib/mcp/agent-requests";
+import type {
+  DoNotContactEntry,
+  SanitizedApiToken,
+  UserSettings,
+} from "@/lib/types";
 
 export interface SanitizedIntegration {
   provider: "google";
@@ -35,6 +41,8 @@ interface SettingsClientProps {
   sentTodayCount: number;
   resetAt: string;
   initialDncEntries: DoNotContactEntry[];
+  initialApiTokens: SanitizedApiToken[];
+  initialPendingSends: EnrichedPendingSend[];
   oauthBanner: {
     type: "success" | "warning" | "error";
     message: string;
@@ -70,6 +78,8 @@ export function SettingsClient({
   sentTodayCount,
   resetAt,
   initialDncEntries,
+  initialApiTokens,
+  initialPendingSends,
   oauthBanner,
 }: SettingsClientProps) {
   const [settings, setSettings] = useState<UserSettings>(initialSettings);
@@ -668,6 +678,15 @@ export function SettingsClient({
           </ul>
         )}
       </section>
+
+      {/* 4. AI agents (MCP) card */}
+      <McpSettingsCard
+        initialSettings={settings}
+        initialTokens={initialApiTokens}
+        initialRequests={initialPendingSends}
+        onSettingsUpdated={setSettings}
+        onBanner={setBanner}
+      />
     </div>
   );
 }

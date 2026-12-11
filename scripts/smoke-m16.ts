@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { extractFromAnswers, extractFromText } from "../lib/extract";
 import {
   SAMPLE_ANSWERS,
@@ -776,8 +778,117 @@ async function main() {
     assert.equal(tasksPageRes.status, 200, "GET /tasks must return 200");
   }
 
+  // --- M16e MCP HTTP smoke ---
+  const docsRes = await fetch(`${BASE_URL}/docs/mcp`);
+  assert.equal(docsRes.status, 200, "GET /docs/mcp must be public 200");
+
+  const unauthMcpRes = await fetch(`${BASE_URL}/api/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-03-26",
+        capabilities: {},
+        clientInfo: { name: "smoke", version: "1.0" },
+      },
+    }),
+  });
+  assert.equal(unauthMcpRes.status, 401, "Unauthenticated /api/mcp must return 401");
+  assert.equal(
+    unauthMcpRes.headers.get("www-authenticate"),
+    'Bearer realm="overlap"'
+  );
+
+  // Create API token via session API (jarA)
+  const createTokenRes = await fetchWithJar(jarA, "/api/tokens", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: `Smoke MCP ${suffix}`,
+      scopes: ["read", "draft", "send", "calendar"],
+      expiresInDays: 30,
+    }),
+  });
+  assert.equal(createTokenRes.status, 201, "POST /api/tokens must return 201");
+  const { token: createdToken, rawToken } = (await createTokenRes.json()) as {
+    token: { id: string; prefix: string };
+    rawToken: string;
+  };
+  assert.ok(rawToken.startsWith("ovl_"), "rawToken must start with ovl_");
+
+  // Connect official SDK Client over HTTP
+  const mcpTransport = new StreamableHTTPClientTransport(
+    new URL(`${BASE_URL}/api/mcp`),
+    {
+      requestInit: {
+        headers: { Authorization: `Bearer ${rawToken}` },
+      },
+    }
+  );
+  const mcpClient = new Client({ name: "smoke-mcp", version: "1.0.0" });
+  await mcpClient.connect(mcpTransport);
+
+  const toolsResult = await mcpClient.listTools();
+  assert.ok(
+    toolsResult.tools.length >= 30,
+    "tools/list must expose all Overlap MCP tools"
+  );
+
+  const mcpProfile = await mcpClient.callTool({
+    name: "get_profile",
+    arguments: {},
+  });
+  assert.equal(mcpProfile.isError, undefined);
+
+  const mcpMatches = await mcpClient.callTool({
+    name: "list_matches",
+    arguments: { limit: 3 },
+  });
+  assert.equal(mcpMatches.isError, undefined);
+
+  const mcpDraft = await mcpClient.callTool({
+    name: "create_draft",
+    arguments: { personId: "harshil-mathur", tone: "short" },
+  });
+  assert.equal(mcpDraft.isError, undefined);
+
+  const mcpBoard = await mcpClient.callTool({
+    name: "get_board",
+    arguments: {},
+  });
+  assert.equal(mcpBoard.isError, undefined);
+
+  await mcpClient.close();
+
+  // Revoke token -> subsequent /api/mcp call returns 401
+  const revokeRes = await fetchWithJar(
+    jarA,
+    `/api/tokens/${createdToken.id}`,
+    { method: "DELETE" }
+  );
+  assert.equal(revokeRes.status, 200, "DELETE /api/tokens/[id] must return 200");
+
+  const revokedMcpRes = await fetch(`${BASE_URL}/api/mcp`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${rawToken}`,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/list",
+      params: {},
+    }),
+  });
+  assert.equal(revokedMcpRes.status, 401, "Revoked token must return 401");
+
   console.log(
-    "M16 smoke check passed: M16b AI endpoints, foreign 404, 400 validation, settings, DNC CRUD, gmail-send guards (400/409/412), open tracking pixel, and fake Google Gmail+Calendar+Tasks lifecycle verified."
+    "M16 smoke check passed: M16b AI endpoints, foreign 404, 400 validation, settings, DNC CRUD, gmail-send guards (400/409/412), open tracking pixel, fake Google Gmail+Calendar+Tasks lifecycle, and MCP HTTP server verified."
   );
 }
 

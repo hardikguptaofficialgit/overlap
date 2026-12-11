@@ -13,6 +13,8 @@ import {
   isGoogleIntegrationConfigured,
   sanitizeIntegrationForClient,
 } from "@/lib/integrations/google";
+import { listEnrichedPendingSends } from "@/lib/mcp/agent-requests";
+import { sanitizeApiToken } from "@/lib/mcp/tokens";
 import { getStore } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -48,12 +50,17 @@ async function SettingsContent({
   const params = await searchParams;
   const store = getStore();
 
-  const [settings, integration, sentEmails, dncEntries] = await Promise.all([
-    store.getUserSettings(user.id),
-    store.getIntegration(user.id, "google"),
-    store.listSentEmails(user.id),
-    store.listDoNotContact(user.id),
-  ]);
+  const [settings, integration, sentEmails, dncEntries, apiTokens, pendingSends] =
+    await Promise.all([
+      store.getUserSettings(user.id),
+      store.getIntegration(user.id, "google"),
+      store.listSentEmails(user.id),
+      store.listDoNotContact(user.id),
+      store.listApiTokens(user.id),
+      listEnrichedPendingSends(user.id, store),
+    ]);
+
+  const sanitizedTokens = apiTokens.map((token) => sanitizeApiToken(token));
 
   const dailyCap = getGmailDailyCap();
   const sentTodayCount = countSentTodayKolkata(sentEmails);
@@ -117,6 +124,8 @@ async function SettingsContent({
       sentTodayCount={sentTodayCount}
       resetAt={resetAt}
       initialDncEntries={dncEntries}
+      initialApiTokens={sanitizedTokens}
+      initialPendingSends={pendingSends}
       oauthBanner={oauthBanner}
     />
   );

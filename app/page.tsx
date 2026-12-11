@@ -1,6 +1,7 @@
-import { GithubLogo, LockSimple } from "@phosphor-icons/react/ssr";
+import { BookOpen, GithubLogo, LockSimple } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -105,6 +106,13 @@ async function LandingContent() {
           <LegalLinks />
 
           <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/docs/mcp"
+              className="clay-btn-secondary clay-focus inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm font-medium"
+            >
+              <BookOpen size={17} weight="bold" aria-hidden="true" />
+              <span>MCP docs</span>
+            </Link>
             <a
               href="https://github.com/hardikguptaofficialgit/overlap"
               target="_blank"

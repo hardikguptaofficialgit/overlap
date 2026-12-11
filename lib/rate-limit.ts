@@ -245,3 +245,10 @@ export const calendarRateLimiter = createPersistentRateLimiter({
   windowMs: 60_000,
   maxRequests: 30,
 });
+
+/** Shared rate limiter for MCP API tokens (60 tool calls per 60s per token). */
+export const mcpTokenRateLimiter = createPersistentRateLimiter({
+  namespace: "mcp-token",
+  windowMs: 60_000,
+  maxRequests: 60,
+});

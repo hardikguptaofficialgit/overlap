@@ -18,6 +18,8 @@ describe("auth gating rules", () => {
       "/sign-in",
       "/privacy",
       "/terms",
+      "/docs/mcp",
+      "/api/mcp",
       "/api/auth/providers",
       "/api/auth/callback/google",
       "/api/t/o/random-32-byte-token",

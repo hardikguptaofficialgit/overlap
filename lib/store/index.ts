@@ -1,6 +1,7 @@
 import path from "node:path";
 import { getDatabaseUrl } from "@/lib/db";
 import type {
+  ApiToken,
   Company,
   DoNotContactEntry,
   Draft,
@@ -9,6 +10,7 @@ import type {
   IntegrationProvider,
   Match,
   OutreachEvent,
+  PendingSend,
   Person,
   Profile,
   SentEmailRecord,
@@ -82,9 +84,19 @@ export interface OverlapStore {
   saveUserSettings(
     userId: string,
     patch: Partial<
-      Pick<UserSettings, "openTracking" | "autoCalendar" | "lastReplySyncAt">
+      Pick<
+        UserSettings,
+        "openTracking" | "autoCalendar" | "agentMode" | "lastReplySyncAt"
+      >
     >
   ): Promise<UserSettings>;
+  listApiTokens(userId: string): Promise<ApiToken[]>;
+  getApiToken(userId: string, id: string): Promise<ApiToken | null>;
+  getApiTokenByHash(hash: string): Promise<ApiToken | null>;
+  saveApiToken(userId: string, token: ApiToken): Promise<ApiToken>;
+  listPendingSends(userId: string): Promise<PendingSend[]>;
+  getPendingSend(userId: string, id: string): Promise<PendingSend | null>;
+  savePendingSend(userId: string, pendingSend: PendingSend): Promise<PendingSend>;
   listTasks(userId: string): Promise<Task[]>;
   getTask(userId: string, id: string): Promise<Task | null>;
   saveTask(userId: string, task: Task): Promise<Task>;
@@ -341,6 +353,7 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
         userId,
         openTracking: false,
         autoCalendar: false,
+        agentMode: "ask",
         lastReplySyncAt: null,
         updatedAt: new Date(0).toISOString(),
       };
@@ -349,6 +362,7 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
       userId,
       openTracking: Boolean(saved.openTracking),
       autoCalendar: Boolean(saved.autoCalendar),
+      agentMode: saved.agentMode === "auto" ? "auto" : "ask",
       lastReplySyncAt: saved.lastReplySyncAt ?? null,
       updatedAt: saved.updatedAt ?? new Date(0).toISOString(),
     };
@@ -357,7 +371,10 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
   async saveUserSettings(
     userId: string,
     patch: Partial<
-      Pick<UserSettings, "openTracking" | "autoCalendar" | "lastReplySyncAt">
+      Pick<
+        UserSettings,
+        "openTracking" | "autoCalendar" | "agentMode" | "lastReplySyncAt"
+      >
     >
   ): Promise<UserSettings> {
     const current = await this.getUserSettings(userId);
@@ -371,6 +388,8 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
         patch.autoCalendar !== undefined
           ? patch.autoCalendar
           : current.autoCalendar,
+      agentMode:
+        patch.agentMode !== undefined ? patch.agentMode : current.agentMode,
       lastReplySyncAt:
         patch.lastReplySyncAt !== undefined
           ? patch.lastReplySyncAt
@@ -379,6 +398,99 @@ class FileOverlapStore extends ReadOnlyDatasetStore implements OverlapStore {
     };
     await atomicWriteJson(this.userFilePath(userId, "settings.json"), next);
     return next;
+  }
+
+  async listApiTokens(userId: string): Promise<ApiToken[]> {
+    const items = await readJsonOrDefault<ApiToken[]>(
+      this.userFilePath(userId, "api-tokens.json"),
+      []
+    );
+    return items
+      .filter((item) => item.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async getApiToken(userId: string, id: string): Promise<ApiToken | null> {
+    const items = await this.listApiTokens(userId);
+    return items.find((item) => item.id === id) ?? null;
+  }
+
+  async getApiTokenByHash(hash: string): Promise<ApiToken | null> {
+    const trimmed = hash.trim().toLowerCase();
+    if (!trimmed) return null;
+    const indexPath = path.join(this.runtimeDataDir, "api-tokens.json");
+    const index = await readJsonOrDefault<Record<string, string>>(
+      indexPath,
+      {}
+    );
+    const userId = index[trimmed];
+    if (!userId) return null;
+    const items = await this.listApiTokens(userId);
+    return items.find((item) => item.hash === trimmed) ?? null;
+  }
+
+  async saveApiToken(userId: string, token: ApiToken): Promise<ApiToken> {
+    const scoped: ApiToken = {
+      ...token,
+      userId,
+      hash: token.hash.trim().toLowerCase(),
+      lastUsedAt: token.lastUsedAt ?? null,
+      expiresAt: token.expiresAt ?? null,
+      revokedAt: token.revokedAt ?? null,
+    };
+    const items = await this.listApiTokens(userId);
+    const next = upsertById(items, scoped);
+    await atomicWriteJson(this.userFilePath(userId, "api-tokens.json"), next);
+
+    const indexPath = path.join(this.runtimeDataDir, "api-tokens.json");
+    const index = await readJsonOrDefault<Record<string, string>>(
+      indexPath,
+      {}
+    );
+    if (index[scoped.hash] !== userId) {
+      index[scoped.hash] = userId;
+      await atomicWriteJson(indexPath, index);
+    }
+    return scoped;
+  }
+
+  async listPendingSends(userId: string): Promise<PendingSend[]> {
+    const items = await readJsonOrDefault<PendingSend[]>(
+      this.userFilePath(userId, "pending-sends.json"),
+      []
+    );
+    return items
+      .filter((item) => item.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async getPendingSend(
+    userId: string,
+    id: string
+  ): Promise<PendingSend | null> {
+    const items = await this.listPendingSends(userId);
+    return items.find((item) => item.id === id) ?? null;
+  }
+
+  async savePendingSend(
+    userId: string,
+    pendingSend: PendingSend
+  ): Promise<PendingSend> {
+    const scoped: PendingSend = {
+      ...pendingSend,
+      userId,
+      idempotencyKey: pendingSend.idempotencyKey ?? null,
+      resolvedAt: pendingSend.resolvedAt ?? null,
+      errorMessage: pendingSend.errorMessage ?? null,
+      gmailMessageId: pendingSend.gmailMessageId ?? null,
+    };
+    const items = await this.listPendingSends(userId);
+    const next = upsertById(items, scoped);
+    await atomicWriteJson(
+      this.userFilePath(userId, "pending-sends.json"),
+      next
+    );
+    return scoped;
   }
 
   async listTasks(userId: string): Promise<Task[]> {

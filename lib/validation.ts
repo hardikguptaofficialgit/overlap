@@ -371,16 +371,40 @@ export const dncCreateSchema = z.object({
     .optional(),
 });
 
+export const agentModeSchema = z.enum(["ask", "auto"]);
+
 export const settingsPatchSchema = z
   .object({
     openTracking: z.boolean().optional(),
     autoCalendar: z.boolean().optional(),
+    agentMode: agentModeSchema.optional(),
   })
   .refine(
     (data) =>
-      data.openTracking !== undefined || data.autoCalendar !== undefined,
-    { message: "Provide openTracking or autoCalendar to update." }
+      data.openTracking !== undefined ||
+      data.autoCalendar !== undefined ||
+      data.agentMode !== undefined,
+    { message: "Provide openTracking, autoCalendar, or agentMode to update." }
   );
+
+export const apiTokenScopeSchema = z.enum(["read", "draft", "send", "calendar"]);
+
+export const apiTokenCreateSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Token name is required.")
+    .max(80, "Token name must be 80 characters or fewer."),
+  scopes: z
+    .array(apiTokenScopeSchema)
+    .min(1, "Select at least one scope.")
+    .max(4)
+    .transform((items) => Array.from(new Set(items))),
+  expiresInDays: z
+    .union([z.literal(30), z.literal(90), z.null()])
+    .optional()
+    .default(90),
+});
 
 export const taskKindSchema = z.enum([
   "followup_day3",

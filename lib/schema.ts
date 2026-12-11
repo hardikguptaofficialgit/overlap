@@ -12,6 +12,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
+  AgentMode,
+  ApiTokenScope,
   CompanySignals,
   DoNotContactKind,
   DraftEngine,
@@ -25,6 +27,7 @@ import type {
   IntegrationStatus,
   MatchReason,
   OutreachEventStatus,
+  PendingSendStatus,
   ProfileAnswers,
   ProfilePreferences,
   TaskKind,
@@ -305,6 +308,7 @@ export const userSettings = pgTable("user_settings", {
     .references(() => users.id, { onDelete: "cascade" }),
   openTracking: boolean("open_tracking").notNull().default(false),
   autoCalendar: boolean("auto_calendar").notNull().default(false),
+  agentMode: text("agent_mode").$type<AgentMode>().notNull().default("ask"),
   lastReplySyncAt: timestamp("last_reply_sync_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
@@ -414,5 +418,62 @@ export const tasks = pgTable(
   (task) => [
     index("tasks_user_id_idx").on(task.userId),
     index("tasks_draft_id_idx").on(task.draftId),
+  ]
+);
+
+/** Per-user hashed bearer tokens for MCP AI client access. */
+export const apiTokens = pgTable(
+  "api_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    prefix: text("prefix").notNull(),
+    hash: text("hash").notNull(),
+    scopes: jsonb("scopes").$type<ApiTokenScope[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (token) => [
+    index("api_tokens_user_id_idx").on(token.userId),
+    uniqueIndex("api_tokens_hash_uidx").on(token.hash),
+  ]
+);
+
+/** Pending outbound email requests created by MCP agents in "ask" mode. */
+export const pendingSends = pgTable(
+  "pending_sends",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    draftId: text("draft_id")
+      .notNull()
+      .references(() => drafts.id, { onDelete: "cascade" }),
+    to: text("to").notNull(),
+    subject: text("subject").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    status: text("status")
+      .$type<PendingSendStatus>()
+      .notNull()
+      .default("pending"),
+    tokenId: text("token_id").notNull(),
+    idempotencyKey: text("idempotency_key"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    errorMessage: text("error_message"),
+    gmailMessageId: text("gmail_message_id"),
+  },
+  (row) => [
+    index("pending_sends_user_id_idx").on(row.userId),
+    index("pending_sends_draft_id_idx").on(row.draftId),
   ]
 );

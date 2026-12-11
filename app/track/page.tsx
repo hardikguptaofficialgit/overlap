@@ -17,12 +17,18 @@ async function TrackContent() {
   await connection();
   const user = await requireUser("/track");
   const store = getStore();
-  const [board, integration, settings, dncEntries] = await Promise.all([
-    loadUserBoardState(user.id, store),
-    store.getIntegration(user.id, "google"),
-    store.getUserSettings(user.id),
-    store.listDoNotContact(user.id),
-  ]);
+  const [board, integration, settings, dncEntries, pendingSends] =
+    await Promise.all([
+      loadUserBoardState(user.id, store),
+      store.getIntegration(user.id, "google"),
+      store.getUserSettings(user.id),
+      store.listDoNotContact(user.id),
+      store.listPendingSends(user.id),
+    ]);
+
+  const pendingSendsCount = pendingSends.filter(
+    (item) => item.status === "pending"
+  ).length;
 
   const gmailConnected = Boolean(
     integration &&
@@ -39,6 +45,7 @@ async function TrackContent() {
       initialLastSyncedAt={settings.lastReplySyncAt}
       dncEntries={dncEntries}
       openTrackingEnabled={settings.openTracking}
+      pendingSendsCount={pendingSendsCount}
     />
   );
 }

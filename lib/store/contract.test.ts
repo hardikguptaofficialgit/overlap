@@ -325,17 +325,21 @@ function runStoreContractSuite(
       const defaultSettingsB = await store.getUserSettings(userB);
       assert.equal(defaultSettingsB.openTracking, false);
       assert.equal(defaultSettingsB.autoCalendar, false);
+      assert.equal(defaultSettingsB.agentMode, "ask");
       assert.equal(defaultSettingsB.lastReplySyncAt, null);
       const updatedSettingsA = await store.saveUserSettings(userA, {
         openTracking: true,
         autoCalendar: true,
+        agentMode: "auto",
         lastReplySyncAt: now,
       });
       assert.equal(updatedSettingsA.openTracking, true);
       assert.equal(updatedSettingsA.autoCalendar, true);
+      assert.equal(updatedSettingsA.agentMode, "auto");
       assert.equal(updatedSettingsA.lastReplySyncAt, now);
       assert.equal((await store.getUserSettings(userB)).openTracking, false);
       assert.equal((await store.getUserSettings(userB)).autoCalendar, false);
+      assert.equal((await store.getUserSettings(userB)).agentMode, "ask");
 
       // Do-not-contact
       const dnc1 = await store.saveDoNotContact(userA, {
@@ -445,6 +449,62 @@ function runStoreContractSuite(
       assert.equal(await store.deleteTask(userA, task1.id), true);
       assert.equal(await store.deleteTask(userA, task1.id), false);
       assert.deepEqual(await store.listTasks(userA), []);
+
+      // API tokens CRUD, hash lookup & isolation
+      const tokenHash = `hash-${randomUUID()}`;
+      const apiTokenA = await store.saveApiToken(userA, {
+        id: `tok-1-${userA}`,
+        userId: userA,
+        name: "Claude Code",
+        prefix: "ovl_1234",
+        hash: tokenHash,
+        scopes: ["read", "draft"],
+        createdAt: now,
+        lastUsedAt: null,
+        expiresAt: null,
+        revokedAt: null,
+      });
+      assert.equal(apiTokenA.name, "Claude Code");
+      assert.deepEqual(apiTokenA.scopes, ["read", "draft"]);
+      assert.equal((await store.listApiTokens(userA)).length, 1);
+      assert.equal((await store.getApiToken(userA, apiTokenA.id))?.prefix, "ovl_1234");
+      assert.equal(await store.getApiToken(userB, apiTokenA.id), null);
+      assert.deepEqual(await store.listApiTokens(userB), []);
+      assert.equal((await store.getApiTokenByHash(tokenHash))?.userId, userA);
+      assert.equal(await store.getApiTokenByHash("unknown-hash"), null);
+
+      await store.saveApiToken(userA, {
+        ...apiTokenA,
+        lastUsedAt: now,
+        revokedAt: now,
+      });
+      assert.equal((await store.getApiToken(userA, apiTokenA.id))?.revokedAt, now);
+
+      // Pending sends CRUD & isolation
+      const pendingA = await store.savePendingSend(userA, {
+        id: `ps-1-${userA}`,
+        userId: userA,
+        draftId: sentDraftId,
+        to: "harshil@razorpay.com",
+        subject: "Hello",
+        createdAt: now,
+        status: "pending",
+        tokenId: apiTokenA.id,
+        idempotencyKey: `ps-idem-${userA}`,
+      });
+      assert.equal(pendingA.status, "pending");
+      assert.equal((await store.listPendingSends(userA)).length, 1);
+      assert.equal((await store.getPendingSend(userA, pendingA.id))?.to, "harshil@razorpay.com");
+      assert.equal(await store.getPendingSend(userB, pendingA.id), null);
+      assert.deepEqual(await store.listPendingSends(userB), []);
+      const updatedPendingA = await store.savePendingSend(userA, {
+        ...pendingA,
+        status: "sent",
+        resolvedAt: now,
+        gmailMessageId: "gm-pending-1",
+      });
+      assert.equal(updatedPendingA.status, "sent");
+      assert.equal(updatedPendingA.gmailMessageId, "gm-pending-1");
 
       // Delete integration
       assert.equal(await store.deleteIntegration(userB, "google"), false);

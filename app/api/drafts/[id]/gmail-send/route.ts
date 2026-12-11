@@ -1,22 +1,7 @@
-import { randomBytes, randomUUID } from "node:crypto";
 import { apiError } from "@/lib/api-error";
 import { requireApiUser } from "@/lib/auth/session";
-import { buildAllowedFacts } from "@/lib/draft/facts";
-import { GmailSendError, sendGmailMessage } from "@/lib/email/gmail";
-import {
-  evaluateGmailSendPolicy,
-  shouldCheckRateLimit,
-} from "@/lib/email/send-policy";
-import {
-  getAccessToken,
-  getRequestOrigin,
-  GMAIL_SEND_SCOPE,
-  IntegrationError,
-  markGoogleIntegrationRevoked,
-} from "@/lib/integrations/google";
-import { markDraftSent } from "@/lib/outreach/board";
-import { gmailSendRateLimiter } from "@/lib/rate-limit";
-import { getStore } from "@/lib/store";
+import { sendDraftViaGmail } from "@/lib/email/send-service";
+import { getRequestOrigin } from "@/lib/integrations/google";
 import { gmailSendSchema, routeIdSchema } from "@/lib/validation";
 
 export async function POST(
@@ -48,198 +33,56 @@ export async function POST(
     );
   }
 
-  const store = getStore();
-  const draft = await store.getDraft(user.id, validId.data);
-
-  const [
-    dncEntries,
-    existingByKey,
-    existingByDraft,
-    sentEmails,
-    integration,
-    settings,
-    personRecord,
-    profile,
-    allFacts,
-  ] = await Promise.all([
-    store.listDoNotContact(user.id),
-    parsed.data.idempotencyKey
-      ? store.getSentEmailByIdempotencyKey(user.id, parsed.data.idempotencyKey)
-      : Promise.resolve(null),
-    draft ? store.getSentEmailByDraftId(user.id, draft.id) : Promise.resolve(null),
-    store.listSentEmails(user.id),
-    store.getIntegration(user.id, "google"),
-    store.getUserSettings(user.id),
-    draft ? store.getPerson(draft.personId) : Promise.resolve(null),
-    store.getProfile(user.id),
-    store.listFacts(user.id),
-  ]);
-
-  const profileFacts = allFacts.filter(
-    (f) => f.personId === null && f.companyId === null
-  );
-  const allowedFacts = personRecord
-    ? buildAllowedFacts({
-        profile,
-        facts: profileFacts,
-        person: personRecord.person,
-        company: personRecord.company,
-      })
-    : [];
-
-  const basePolicyInput = {
+  const result = await sendDraftViaGmail({
     userId: user.id,
-    draft,
+    draftId: validId.data,
     to: parsed.data.to,
     confirm: parsed.data.confirm,
     idempotencyKey: parsed.data.idempotencyKey,
-    dncEntries,
-    existingByKey,
-    existingByDraft,
-    sentEmails,
-    integration,
-    allowedFacts,
-  };
-
-  let rateLimitAllowed = true;
-  let rateLimitRetryAfterSeconds: number | undefined;
-  if (shouldCheckRateLimit(basePolicyInput)) {
-    const limit = await gmailSendRateLimiter.check(user.id);
-    rateLimitAllowed = limit.allowed;
-    rateLimitRetryAfterSeconds = limit.retryAfterSeconds;
-  }
-
-  const decision = evaluateGmailSendPolicy({
-    ...basePolicyInput,
-    rateLimitAllowed,
-    rateLimitRetryAfterSeconds,
+    origin: getRequestOrigin(request),
   });
 
-  if (!decision.ok) {
-    if (decision.code === "DAILY_CAP") {
+  if (!result.ok) {
+    if (result.code === "DAILY_CAP") {
       return Response.json(
         {
-          error: { code: decision.code, message: decision.message },
-          resetAt: decision.resetAt,
+          error: { code: result.code, message: result.message },
+          resetAt: result.resetAt,
         },
         { status: 429 }
       );
     }
-    if (decision.code === "UNSUPPORTED_FACTS") {
+    if (result.code === "UNSUPPORTED_FACTS") {
       return Response.json(
         {
-          error: { code: decision.code, message: decision.message },
-          unsupportedSentences: decision.unsupportedSentences ?? [],
+          error: { code: result.code, message: result.message },
+          unsupportedSentences: result.unsupportedSentences ?? [],
         },
         { status: 422 }
       );
     }
-    if (decision.code === "RATE_LIMITED") {
-      return apiError(429, decision.code, decision.message, {
-        "Retry-After": String(decision.retryAfterSeconds ?? 60),
+    if (result.code === "RATE_LIMITED") {
+      return apiError(429, result.code, result.message, {
+        "Retry-After": String(result.retryAfterSeconds ?? 60),
       });
     }
-    return apiError(decision.status, decision.code, decision.message);
+    return apiError(result.status, result.code, result.message);
   }
 
-  if (decision.duplicate) {
+  if (result.duplicate) {
     return Response.json({
       duplicate: true,
-      ...decision.record,
+      ...result.record,
     });
   }
-
-  let accessToken: string;
-  try {
-    accessToken = await getAccessToken(user.id, GMAIL_SEND_SCOPE, { store });
-  } catch (err) {
-    if (err instanceof IntegrationError) {
-      if (err.code === "reconnect_required") {
-        return apiError(412, "reconnect_required", err.message);
-      }
-      if (err.code === "not_connected" || err.code === "scope_missing") {
-        return apiError(412, "GMAIL_NOT_CONNECTED", err.message);
-      }
-      if (err.code === "not_configured") {
-        return apiError(503, "GOOGLE_NOT_CONFIGURED", err.message);
-      }
-      return apiError(502, "TOKEN_REFRESH_FAILED", err.message);
-    }
-    return apiError(502, "TOKEN_REFRESH_FAILED", "Could not verify Gmail access.");
-  }
-
-  const openToken = settings.openTracking
-    ? randomBytes(32).toString("base64url")
-    : null;
-  const origin = getRequestOrigin(request);
-  const openPixelUrl = openToken ? `${origin}/api/t/o/${openToken}` : null;
-
-  let sendResult: { gmailMessageId: string; threadId: string };
-  try {
-    sendResult = await sendGmailMessage({
-      accessToken,
-      from: decision.fromEmail,
-      to: decision.to,
-      subject: draft!.subject,
-      text: draft!.body,
-      openPixelUrl,
-    });
-  } catch (err) {
-    if (err instanceof GmailSendError) {
-      if (err.code === "reconnect_required") {
-        await markGoogleIntegrationRevoked(user.id, store);
-        return apiError(412, "reconnect_required", err.message);
-      }
-      return apiError(err.status, err.code, err.message);
-    }
-    return apiError(
-      502,
-      "GMAIL_SEND_FAILED",
-      "Could not send email through Gmail right now."
-    );
-  }
-
-  const sentAtIso = new Date().toISOString();
-  await store.saveSentEmail(user.id, {
-    id: randomUUID(),
-    userId: user.id,
-    draftId: draft!.id,
-    gmailMessageId: sendResult.gmailMessageId,
-    threadId: sendResult.threadId,
-    toEmail: decision.to,
-    fromEmail: decision.fromEmail,
-    subject: draft!.subject,
-    idempotencyKey: parsed.data.idempotencyKey,
-    openToken,
-    sentAt: sentAtIso,
-    repliedAt: null,
-    replyFrom: null,
-  });
-
-  if (draft!.toEmail !== decision.to) {
-    await store.saveDraft(user.id, {
-      ...draft!,
-      toEmail: decision.to,
-    });
-  }
-
-  await markDraftSent({
-    store,
-    userId: user.id,
-    draftId: draft!.id,
-    note: `Sent from Gmail (${decision.fromEmail}) to ${decision.to}`,
-    providerMessageId: sendResult.gmailMessageId,
-    origin,
-    now: sentAtIso,
-  });
 
   return Response.json({
     duplicate: false,
-    draftId: draft!.id,
-    gmailMessageId: sendResult.gmailMessageId,
-    threadId: sendResult.threadId,
-    to: decision.to,
-    sentAt: sentAtIso,
-    idempotencyKey: parsed.data.idempotencyKey,
+    draftId: result.draftId,
+    gmailMessageId: result.gmailMessageId,
+    threadId: result.threadId,
+    to: result.to,
+    sentAt: result.sentAt,
+    idempotencyKey: result.idempotencyKey,
   });
 }

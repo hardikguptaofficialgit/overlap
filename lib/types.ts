@@ -248,12 +248,67 @@ export interface UserIntegration {
   updatedAt: string;
 }
 
+export type AgentMode = "ask" | "auto";
+
 export interface UserSettings {
   userId: string;
   openTracking: boolean;
   autoCalendar: boolean;
+  agentMode: AgentMode;
   lastReplySyncAt: string | null;
   updatedAt: string;
+}
+
+export type ApiTokenScope = "read" | "draft" | "send" | "calendar";
+
+export type ApiTokenStatus = "active" | "revoked" | "expired";
+
+export interface ApiToken {
+  id: string;
+  userId: string;
+  name: string;
+  prefix: string;
+  hash: string;
+  scopes: ApiTokenScope[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface SanitizedApiToken {
+  id: string;
+  userId: string;
+  name: string;
+  prefix: string;
+  scopes: ApiTokenScope[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  status: ApiTokenStatus;
+}
+
+export type PendingSendStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "sent"
+  | "failed";
+
+export interface PendingSend {
+  id: string;
+  userId: string;
+  draftId: string;
+  to: string;
+  subject: string;
+  createdAt: string;
+  status: PendingSendStatus;
+  tokenId: string;
+  idempotencyKey?: string | null;
+  resolvedAt?: string | null;
+  errorMessage?: string | null;
+  gmailMessageId?: string | null;
 }
 
 export type TaskKind = "followup_day3" | "followup_day7" | "custom";

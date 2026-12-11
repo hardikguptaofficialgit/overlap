@@ -2,6 +2,7 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { getDb, type OverlapDb } from "@/lib/db";
 import * as schema from "@/lib/schema";
 import type {
+  ApiToken,
   DoNotContactEntry,
   Draft,
   EmailOpenRecord,
@@ -9,6 +10,7 @@ import type {
   IntegrationProvider,
   Match,
   OutreachEvent,
+  PendingSend,
   Profile,
   ProfileAnswers,
   SentEmailRecord,
@@ -180,10 +182,47 @@ function mapUserSettingsRow(
     userId: row.userId,
     openTracking: row.openTracking,
     autoCalendar: row.autoCalendar,
+    agentMode: row.agentMode === "auto" ? "auto" : "ask",
     lastReplySyncAt: row.lastReplySyncAt
       ? row.lastReplySyncAt.toISOString()
       : null,
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function mapApiTokenRow(
+  row: typeof schema.apiTokens.$inferSelect
+): ApiToken {
+  return {
+    id: row.id,
+    userId: row.userId,
+    name: row.name,
+    prefix: row.prefix,
+    hash: row.hash,
+    scopes: row.scopes ?? [],
+    createdAt: row.createdAt.toISOString(),
+    lastUsedAt: row.lastUsedAt ? row.lastUsedAt.toISOString() : null,
+    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+    revokedAt: row.revokedAt ? row.revokedAt.toISOString() : null,
+  };
+}
+
+function mapPendingSendRow(
+  row: typeof schema.pendingSends.$inferSelect
+): PendingSend {
+  return {
+    id: row.id,
+    userId: row.userId,
+    draftId: row.draftId,
+    to: row.to,
+    subject: row.subject,
+    createdAt: row.createdAt.toISOString(),
+    status: row.status,
+    tokenId: row.tokenId,
+    idempotencyKey: row.idempotencyKey ?? null,
+    resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+    errorMessage: row.errorMessage ?? null,
+    gmailMessageId: row.gmailMessageId ?? null,
   };
 }
 
@@ -806,6 +845,7 @@ export class DrizzleOverlapStore
         userId: uid,
         openTracking: false,
         autoCalendar: false,
+        agentMode: "ask",
         lastReplySyncAt: null,
         updatedAt: new Date(0).toISOString(),
       };
@@ -816,7 +856,10 @@ export class DrizzleOverlapStore
   async saveUserSettings(
     userId: string,
     patch: Partial<
-      Pick<UserSettings, "openTracking" | "autoCalendar" | "lastReplySyncAt">
+      Pick<
+        UserSettings,
+        "openTracking" | "autoCalendar" | "agentMode" | "lastReplySyncAt"
+      >
     >
   ): Promise<UserSettings> {
     const uid = assertValidUserId(userId);
@@ -829,6 +872,8 @@ export class DrizzleOverlapStore
       patch.autoCalendar !== undefined
         ? patch.autoCalendar
         : current.autoCalendar;
+    const agentMode =
+      patch.agentMode !== undefined ? patch.agentMode : current.agentMode;
     const lastReplySyncAt =
       patch.lastReplySyncAt !== undefined
         ? patch.lastReplySyncAt
@@ -840,6 +885,7 @@ export class DrizzleOverlapStore
         userId: uid,
         openTracking,
         autoCalendar,
+        agentMode,
         lastReplySyncAt: lastReplySyncAt ? toDateOrNow(lastReplySyncAt) : null,
         updatedAt: now,
       })
@@ -848,6 +894,7 @@ export class DrizzleOverlapStore
         set: {
           openTracking,
           autoCalendar,
+          agentMode,
           lastReplySyncAt: lastReplySyncAt
             ? toDateOrNow(lastReplySyncAt)
             : null,
@@ -856,6 +903,141 @@ export class DrizzleOverlapStore
       })
       .returning();
     return mapUserSettingsRow(row);
+  }
+
+  async listApiTokens(userId: string): Promise<ApiToken[]> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .select()
+      .from(schema.apiTokens)
+      .where(eq(schema.apiTokens.userId, uid))
+      .orderBy(desc(schema.apiTokens.createdAt));
+    return rows.map(mapApiTokenRow);
+  }
+
+  async getApiToken(userId: string, id: string): Promise<ApiToken | null> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .select()
+      .from(schema.apiTokens)
+      .where(and(eq(schema.apiTokens.id, id), eq(schema.apiTokens.userId, uid)))
+      .limit(1);
+    return row ? mapApiTokenRow(row) : null;
+  }
+
+  async getApiTokenByHash(hash: string): Promise<ApiToken | null> {
+    const trimmed = hash.trim().toLowerCase();
+    if (!trimmed) return null;
+    const [row] = await this.db
+      .select()
+      .from(schema.apiTokens)
+      .where(eq(schema.apiTokens.hash, trimmed))
+      .limit(1);
+    return row ? mapApiTokenRow(row) : null;
+  }
+
+  async saveApiToken(userId: string, token: ApiToken): Promise<ApiToken> {
+    const uid = assertValidUserId(userId);
+    const normalizedHash = token.hash.trim().toLowerCase();
+    const rows = await this.db
+      .insert(schema.apiTokens)
+      .values({
+        id: token.id,
+        userId: uid,
+        name: token.name,
+        prefix: token.prefix,
+        hash: normalizedHash,
+        scopes: token.scopes,
+        createdAt: toDateOrNow(token.createdAt),
+        lastUsedAt: token.lastUsedAt ? toDateOrNow(token.lastUsedAt) : null,
+        expiresAt: token.expiresAt ? toDateOrNow(token.expiresAt) : null,
+        revokedAt: token.revokedAt ? toDateOrNow(token.revokedAt) : null,
+      })
+      .onConflictDoUpdate({
+        target: schema.apiTokens.id,
+        set: {
+          name: token.name,
+          scopes: token.scopes,
+          lastUsedAt: token.lastUsedAt ? toDateOrNow(token.lastUsedAt) : null,
+          expiresAt: token.expiresAt ? toDateOrNow(token.expiresAt) : null,
+          revokedAt: token.revokedAt ? toDateOrNow(token.revokedAt) : null,
+        },
+        setWhere: eq(schema.apiTokens.userId, uid),
+      })
+      .returning();
+
+    if (rows.length === 0) {
+      throw new Error("API token belongs to another user.");
+    }
+    return mapApiTokenRow(rows[0]);
+  }
+
+  async listPendingSends(userId: string): Promise<PendingSend[]> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .select()
+      .from(schema.pendingSends)
+      .where(eq(schema.pendingSends.userId, uid))
+      .orderBy(desc(schema.pendingSends.createdAt));
+    return rows.map(mapPendingSendRow);
+  }
+
+  async getPendingSend(
+    userId: string,
+    id: string
+  ): Promise<PendingSend | null> {
+    const uid = assertValidUserId(userId);
+    const [row] = await this.db
+      .select()
+      .from(schema.pendingSends)
+      .where(
+        and(eq(schema.pendingSends.id, id), eq(schema.pendingSends.userId, uid))
+      )
+      .limit(1);
+    return row ? mapPendingSendRow(row) : null;
+  }
+
+  async savePendingSend(
+    userId: string,
+    pendingSend: PendingSend
+  ): Promise<PendingSend> {
+    const uid = assertValidUserId(userId);
+    const rows = await this.db
+      .insert(schema.pendingSends)
+      .values({
+        id: pendingSend.id,
+        userId: uid,
+        draftId: pendingSend.draftId,
+        to: pendingSend.to,
+        subject: pendingSend.subject,
+        createdAt: toDateOrNow(pendingSend.createdAt),
+        status: pendingSend.status,
+        tokenId: pendingSend.tokenId,
+        idempotencyKey: pendingSend.idempotencyKey ?? null,
+        resolvedAt: pendingSend.resolvedAt
+          ? toDateOrNow(pendingSend.resolvedAt)
+          : null,
+        errorMessage: pendingSend.errorMessage ?? null,
+        gmailMessageId: pendingSend.gmailMessageId ?? null,
+      })
+      .onConflictDoUpdate({
+        target: schema.pendingSends.id,
+        set: {
+          status: pendingSend.status,
+          resolvedAt: pendingSend.resolvedAt
+            ? toDateOrNow(pendingSend.resolvedAt)
+            : null,
+          errorMessage: pendingSend.errorMessage ?? null,
+          gmailMessageId: pendingSend.gmailMessageId ?? null,
+        },
+        setWhere: eq(schema.pendingSends.userId, uid),
+      })
+      .returning();
+
+    if (rows.length === 0) {
+      throw new Error("Pending send belongs to another user.");
+    }
+    return mapPendingSendRow(rows[0]);
   }
 
   async listTasks(userId: string): Promise<Task[]> {

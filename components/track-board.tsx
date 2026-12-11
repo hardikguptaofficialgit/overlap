@@ -19,6 +19,7 @@ import {
   NotePencil,
   PaperPlaneTilt,
   Prohibit,
+  Robot,
   Sparkle,
   WarningCircle,
 } from "@phosphor-icons/react";
@@ -38,6 +39,7 @@ interface TrackBoardProps {
   initialLastSyncedAt?: string | null;
   dncEntries?: DoNotContactEntry[];
   openTrackingEnabled?: boolean;
+  pendingSendsCount?: number;
 }
 
 const COLUMNS: Array<{
@@ -106,6 +108,7 @@ export function TrackBoard({
   initialLastSyncedAt = null,
   dncEntries = [],
   openTrackingEnabled = false,
+  pendingSendsCount = 0,
 }: TrackBoardProps) {
   const [board, setBoard] = useState<BoardState>(initialBoard);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(
@@ -507,20 +510,35 @@ export function TrackBoard({
           ) : null}
         </div>
 
-        <button
-          type="button"
-          disabled={syncing || !gmailConnected}
-          onClick={() => void runReplySync(false)}
-          className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <ArrowsClockwise
-            size={13}
-            weight="bold"
-            aria-hidden="true"
-            className={syncing ? "animate-spin" : ""}
-          />
-          <span>{syncing ? "Syncing..." : "Sync replies"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {pendingSendsCount > 0 ? (
+            <Link
+              href="/settings#agent-requests"
+              className="clay-chip-butter clay-focus inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+            >
+              <Robot size={13} weight="bold" aria-hidden="true" />
+              <span>
+                {pendingSendsCount} pending agent{" "}
+                {pendingSendsCount === 1 ? "send" : "sends"}
+              </span>
+            </Link>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={syncing || !gmailConnected}
+            onClick={() => void runReplySync(false)}
+            className="clay-btn-secondary clay-focus inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ArrowsClockwise
+              size={13}
+              weight="bold"
+              aria-hidden="true"
+              className={syncing ? "animate-spin" : ""}
+            />
+            <span>{syncing ? "Syncing..." : "Sync replies"}</span>
+          </button>
+        </div>
       </div>
 
       {error ? (

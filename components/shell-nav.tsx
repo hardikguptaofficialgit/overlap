@@ -22,6 +22,7 @@ const PUBLIC_NAV_HIDDEN_PATHS = new Set([
   "/signin",
   "/privacy",
   "/terms",
+  "/docs/mcp",
 ]);
 
 /** Client navigation links that highlight the active Overlap route. */

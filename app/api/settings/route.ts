@@ -59,12 +59,19 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const patch: { openTracking?: boolean; autoCalendar?: boolean } = {};
+  const patch: {
+    openTracking?: boolean;
+    autoCalendar?: boolean;
+    agentMode?: "ask" | "auto";
+  } = {};
   if (parsed.data.openTracking !== undefined) {
     patch.openTracking = parsed.data.openTracking;
   }
   if (parsed.data.autoCalendar !== undefined) {
     patch.autoCalendar = parsed.data.autoCalendar;
+  }
+  if (parsed.data.agentMode !== undefined) {
+    patch.agentMode = parsed.data.agentMode;
   }
 
   const settings = await getStore().saveUserSettings(user.id, patch);
